@@ -1,0 +1,16 @@
+{
+    "name": "Facturacion",
+    "alias": "facturacion",
+    "description": "Facturacion Electronica SUNAT usando Greenter (Factura y Boleta)",
+    "keywords": [],
+    "active": 1,
+    "order": 0,
+    "providers": [
+        "Modules\\Facturacion\\Providers\\FacturacionServiceProvider"
+    ],
+    "aliases": {},
+    "files": [
+        "start.php"
+    ],
+    "requires": []
+}

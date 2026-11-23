@@ -1,0 +1,128 @@
+.ui-icon,
+.ui-widget-content .ui-icon,
+.ui-widget-header .ui-icon,
+.ui-button .ui-icon {
+    color: #444;
+}
+
+.ui-state-hover .ui-icon,
+.ui-state-focus .ui-icon,
+.ui-button:hover .ui-icon,
+.ui-button:focus .ui-icon {
+    color: #555;
+}
+
+.ui-state-active .ui-icon,
+.ui-button:active .ui-icon {
+    color: #fff;
+}
+
+.ui-state-highlight .ui-icon,
+.ui-button .ui-state-highlight.ui-icon {
+    color: #777620;
+}
+
+.ui-state-error .ui-icon,
+.ui-state-error-text .ui-icon {
+    color: #cc0000;
+}
+
+.ui-datepicker .ui-icon,
+.ui-dialog .ui-icon,
+.ui-selectmenu-icon.ui-icon,
+.ui-spinner-button .ui-icon {
+    background-image: none !important;
+    position: relative;
+    text-indent: -99999px;
+    overflow: hidden;
+}
+
+.ui-datepicker .ui-icon::before,
+.ui-dialog .ui-icon::before,
+.ui-selectmenu-icon.ui-icon::before,
+.ui-spinner-button .ui-icon::before,
+.ui-dialog .ui-icon::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+}
+
+.ui-icon-circle-triangle-w::before,
+.ui-icon-triangle-1-w::before,
+.ui-icon-caret-1-w::before {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 5px 7px 5px 0;
+    border-color: transparent currentColor transparent transparent;
+}
+
+.ui-icon-circle-triangle-e::before,
+.ui-icon-triangle-1-e::before,
+.ui-icon-caret-1-e::before {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 5px 0 5px 7px;
+    border-color: transparent transparent transparent currentColor;
+}
+
+.ui-icon-circle-triangle-n::before,
+.ui-icon-triangle-1-n::before,
+.ui-icon-caret-1-n::before {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0 5px 7px 5px;
+    border-color: transparent transparent currentColor transparent;
+}
+
+.ui-icon-circle-triangle-s::before,
+.ui-icon-triangle-1-s::before,
+.ui-icon-caret-1-s::before {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 7px 5px 0 5px;
+    border-color: currentColor transparent transparent transparent;
+}
+
+.ui-icon-close::before,
+.ui-icon-closethick::before,
+.ui-icon-close::after,
+.ui-icon-closethick::after {
+    width: 12px;
+    height: 2px;
+    background: currentColor;
+}
+
+.ui-icon-close::before,
+.ui-icon-closethick::before {
+    transform: rotate(45deg);
+}
+
+.ui-icon-close::after,
+.ui-icon-closethick::after {
+    transform: rotate(-45deg);
+}
+
+.ui-icon-plus::before,
+.ui-icon-plusthick::before,
+.ui-icon-minus::before,
+.ui-icon-minusthick::before {
+    width: 12px;
+    height: 2px;
+    background: currentColor;
+}
+
+.ui-icon-plus::after,
+.ui-icon-plusthick::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 2px;
+    height: 12px;
+    background: currentColor;
+}

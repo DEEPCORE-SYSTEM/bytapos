@@ -1,0 +1,24 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+class CreateVariationTemplatesTable extends Migration
+{
+    public function up()
+    {
+        Schema::create('variation_templates', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('name');
+            $table->integer('business_id')->unsigned();
+            $table->foreign('business_id')->references('id')->on('business')->onDelete('cascade');
+            $table->timestamps();
+        });
+    }
+
+    public function down()
+    {
+        Schema::dropIfExists('variation_templates');
+    }
+}

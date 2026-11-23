@@ -1,0 +1,22 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+class AddUserContactAccess extends Migration
+{
+    public function up()
+    {
+        Schema::create('user_contact_access', function (Blueprint $table) {
+            $table->increments('id');
+            $table->integer('user_id');
+            $table->integer('contact_id');
+        });
+    }
+
+    public function down()
+    {
+        Schema::dropIfExists('user_contact_access');
+    }
+}

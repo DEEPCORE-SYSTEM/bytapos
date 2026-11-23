@@ -1,0 +1,1 @@
+{"name":"ProductOcr","alias":"productocr","description":"Registro de productos desde etiquetas","keywords":[],"active":1,"order":0,"version":"1.0.0","providers":["Modules\\ProductOcr\\Providers\\ProductOcrServiceProvider"],"aliases":{},"files":[],"requires":[]}

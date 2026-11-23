@@ -1,0 +1,26 @@
+{
+  "Resources/assets/css/styles/index.css": {
+    "file": "assets/index-BsrRdQOx.css",
+    "src": "Resources/assets/css/styles/index.css",
+    "isEntry": true,
+    "name": "index",
+    "names": [
+      "index.css"
+    ]
+  },
+  "Resources/assets/css/styles/theme.css": {
+    "file": "assets/theme-BM6PlMtz.css",
+    "src": "Resources/assets/css/styles/theme.css",
+    "isEntry": true,
+    "name": "theme",
+    "names": [
+      "theme.css"
+    ]
+  },
+  "Resources/assets/js/performance.js": {
+    "file": "assets/performance-BkqHajLt.js",
+    "name": "performance",
+    "src": "Resources/assets/js/performance.js",
+    "isEntry": true
+  }
+}

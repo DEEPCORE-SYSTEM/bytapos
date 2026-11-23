@@ -1,0 +1,72 @@
+.product-image-camera-button {
+    width: 40px;
+    min-width: 40px;
+    height: 38px;
+}
+
+.product-image-upload,
+.product-image-upload-field {
+    min-width: 0;
+}
+
+.product-image-upload-field .file-input,
+.product-image-upload-field .file-preview {
+    max-width: 100%;
+}
+
+.product-image-upload-field .file-preview {
+    overflow: hidden;
+}
+
+.product-image-upload-field .file-drop-zone {
+    min-height: 230px;
+    max-height: 230px;
+    overflow: auto;
+}
+
+.product-image-upload-field .file-preview-thumbnails {
+    display: flex;
+    justify-content: center;
+}
+
+.product-image-upload-field .krajee-default.file-preview-frame {
+    flex: 0 0 auto;
+    float: none;
+    max-width: calc(100% - 16px);
+}
+
+.product-image-upload-field .krajee-default.file-preview-frame .kv-file-content {
+    width: 140px;
+    height: 140px;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.product-image-upload-field .file-preview-image {
+    display: block;
+    width: 140px !important;
+    height: 140px !important;
+    max-width: 100%;
+    object-fit: cover;
+}
+
+.product-image-camera-viewport {
+    width: min(100%, 430px);
+    aspect-ratio: 1 / 1;
+}
+
+.product-image-camera-frame {
+    position: absolute;
+    inset: 8%;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+    border-radius: 12px;
+    box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.2);
+    pointer-events: none;
+}
+
+@media (max-width: 575.98px) and (orientation: portrait) {
+    .product-image-camera-viewport {
+        width: min(100%, 380px);
+        max-height: 65vh;
+    }
+}

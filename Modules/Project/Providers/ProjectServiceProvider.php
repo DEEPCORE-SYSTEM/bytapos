@@ -1,0 +1,139 @@
+<?php
+
+namespace Modules\Project\Providers;
+
+use App\Contracts\AdminMenuContributor;
+use App\Utils\Util;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Modules\Project\Http\Controllers\DataController;
+
+class ProjectServiceProvider extends ServiceProvider
+{
+    /**
+     * Indicates if loading of the provider is deferred.
+     *
+     * @var bool
+     */
+    protected $defer = false;
+
+    /**
+     * Boot the application events.
+     *
+     * @return void
+     */
+    public function boot()
+    {
+        $this->loadRoutesFrom(__DIR__.'/../Http/routes.php');
+
+        $this->registerTranslations();
+        $this->registerConfig();
+        $this->registerViews();
+        $this->registerFactories();
+        $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        View::composer(
+            ['project::layouts.nav'],
+            function ($view) {
+                $commonUtil = new Util;
+                $is_admin = $commonUtil->is_admin(auth()->user(), auth()->user()->business_id);
+                $view->with('__is_admin', $is_admin);
+            }
+        );
+    }
+
+    /**
+     * Register the service provider.
+     *
+     * @return void
+     */
+    public function register()
+    {
+        $this->app->tag([DataController::class], AdminMenuContributor::TAG);
+    }
+
+    /**
+     * Register config.
+     *
+     * @return void
+     */
+    protected function registerConfig()
+    {
+        $this->publishes([
+            __DIR__.'/../Config/config.php' => config_path('project.php'),
+        ], 'config');
+        $this->mergeConfigFrom(
+            __DIR__.'/../Config/config.php', 'project'
+        );
+    }
+
+    /**
+     * Register views.
+     *
+     * @return void
+     */
+    public function registerViews()
+    {
+        $viewPath = resource_path('views/modules/project');
+
+        $sourcePath = __DIR__.'/../Resources/views';
+
+        if (is_dir($sourcePath)) {
+            $this->publishes([
+                $sourcePath => $viewPath,
+            ], 'views');
+        }
+
+        $paths = array_filter(
+            array_merge(array_map(function ($path) {
+                return $path.'/modules/project';
+            }, \Config::get('view.paths')), [$sourcePath]),
+            'is_dir'
+        );
+
+        if (! empty($paths)) {
+            $this->loadViewsFrom($paths, 'project');
+        }
+    }
+
+    /**
+     * Register translations.
+     *
+     * @return void
+     */
+    public function registerTranslations()
+    {
+        $langPath = resource_path('lang/modules/project');
+
+        if (is_dir($langPath)) {
+            $this->loadTranslationsFrom($langPath, 'project');
+        } else {
+            $this->loadTranslationsFrom(__DIR__.'/../Resources/lang', 'project');
+        }
+    }
+
+    /**
+     * Register an additional directory of factories.
+     *
+     * @return void
+     */
+    public function registerFactories()
+    {
+        if (! app()->environment('production')) {
+            Factory::guessFactoryNamesUsing(function ($modelName) {
+                return 'Modules\\Project\\Database\\Factories\\'.class_basename($modelName).'Factory';
+            });
+        }
+    }
+
+    /**
+     * Get the services provided by the provider.
+     *
+     * @return array
+     */
+    public function provides()
+    {
+        return [];
+    }
+}

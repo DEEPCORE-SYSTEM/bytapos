@@ -1,0 +1,1 @@
+{"name":"nwidart/product-ocr","type":"library","autoload":{"psr-4":{"Modules\\ProductOcr\\":""}},"extra":{"laravel":{"providers":["Modules\\ProductOcr\\Providers\\ProductOcrServiceProvider"]}}}

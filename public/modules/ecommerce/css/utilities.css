@@ -1,0 +1,564 @@
+/**
+ * Ecommerce Module - Global Utilities & Animations
+ * Performance-optimized animations and utility classes
+ */
+
+/* ========== CONTAINER QUERIES (Modern Responsive) ========== */
+@supports (container-type: inline-size) {
+    .container-sm {
+        container-type: inline-size;
+    }
+
+    @container (max-width: 400px) {
+        .sm\:text-sm {
+            font-size: var(--text-sm);
+        }
+    }
+}
+
+/* ========== ANIMATIONS (GPU-accelerated) ========== */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInDown {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideInLeft {
+    from {
+        opacity: 0;
+        transform: translateX(-30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -1000px 0;
+    }
+    100% {
+        background-position: 1000px 0;
+    }
+}
+
+@keyframes float {
+    0%,
+    100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@keyframes glow {
+    0%,
+    100% {
+        box-shadow: 0 0 5px rgba(201, 168, 76, 0.3);
+    }
+    50% {
+        box-shadow: 0 0 20px rgba(201, 168, 76, 0.6);
+    }
+}
+
+/* Animation utility classes */
+.animate-fade-in {
+    animation: fadeIn var(--transition-base);
+}
+
+.animate-slide-up {
+    animation: slideInUp var(--transition-slow);
+}
+
+.animate-slide-down {
+    animation: slideInDown var(--transition-slow);
+}
+
+.animate-slide-left {
+    animation: slideInLeft var(--transition-slow);
+}
+
+.animate-slide-right {
+    animation: slideInRight var(--transition-slow);
+}
+
+.animate-scale-in {
+    animation: scaleIn var(--transition-base);
+}
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-shimmer {
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.1),
+        transparent
+    );
+    background-size: 1000px 100%;
+    animation: shimmer 2s infinite;
+}
+
+.animate-float {
+    animation: float 3s ease-in-out infinite;
+}
+
+.animate-glow {
+    animation: glow 2s ease-in-out infinite;
+}
+
+/* ========== VISUAL EFFECTS ========== */
+
+/* Glassmorphism */
+.glass-effect {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.glass-effect-lg {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.glass-dark {
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Gradient backgrounds */
+.gradient-primary {
+    background: linear-gradient(
+        135deg,
+        var(--color-primary-600) 0%,
+        var(--color-primary-400) 100%
+    );
+}
+
+.gradient-secondary {
+    background: linear-gradient(
+        135deg,
+        var(--color-secondary-600) 0%,
+        var(--color-secondary-400) 100%
+    );
+}
+
+.gradient-accent {
+    background: linear-gradient(
+        135deg,
+        var(--color-primary-500) 0%,
+        var(--color-tertiary-500) 100%
+    );
+}
+
+/* HUD Corner Accents */
+.hud-corner {
+    position: relative;
+}
+
+.hud-corner::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid rgba(201, 168, 76, 0.3);
+    border-left: 2px solid rgba(201, 168, 76, 0.3);
+}
+
+.hud-corner::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 8px;
+    height: 8px;
+    border-bottom: 2px solid rgba(201, 168, 76, 0.3);
+    border-right: 2px solid rgba(201, 168, 76, 0.3);
+}
+
+.hud-corner.full {
+    border: 1px solid rgba(201, 168, 76, 0.2);
+}
+
+/* Glow effect */
+.glow-primary {
+    box-shadow: 0 0 20px rgba(201, 168, 76, 0.3);
+}
+
+.glow-secondary {
+    box-shadow: 0 0 20px rgba(91, 146, 229, 0.3);
+}
+
+.glow-tertiary {
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+}
+
+/* ========== SCROLLBAR STYLES ========== */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(201, 168, 76, 0.5);
+}
+
+/* ========== SELECTION ========== */
+::selection {
+    background-color: var(--color-primary-500);
+    color: white;
+}
+
+::-moz-selection {
+    background-color: var(--color-primary-500);
+    color: white;
+}
+
+/* ========== FOCUS STATES ========== */
+:focus-visible {
+    outline: 2px solid var(--color-secondary-500);
+    outline-offset: 2px;
+}
+
+/* ========== ACCESSIBILITY ========== */
+/* Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+    }
+}
+
+/* High contrast mode */
+@media (prefers-contrast: more) {
+    body {
+        --color-text-secondary: var(--color-neutral-300);
+        --color-border: var(--color-neutral-500);
+    }
+}
+
+/* ========== UTILITY CLASSES ========== */
+
+/* Truncate and ellipsis */
+.truncate-1 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+}
+
+.truncate-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.truncate-3 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+/* Visually hidden but accessible */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+}
+
+/* Flex utilities */
+.flex-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.flex-col-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Grid utilities */
+.grid-auto-fit {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: var(--spacing-md);
+}
+
+.grid-auto-fill {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: var(--spacing-md);
+}
+
+/* Aspect ratio (modern approach) */
+.aspect-square {
+    aspect-ratio: 1 / 1;
+}
+
+.aspect-video {
+    aspect-ratio: 16 / 9;
+}
+
+.aspect-golden {
+    aspect-ratio: 1.618 / 1;
+}
+
+/* Backdop blur variations */
+.blur-sm {
+    backdrop-filter: blur(4px);
+}
+
+.blur-md {
+    backdrop-filter: blur(12px);
+}
+
+.blur-lg {
+    backdrop-filter: blur(24px);
+}
+
+/* Transform utilities */
+.scale-hover {
+    transition: transform var(--transition-base);
+}
+
+.scale-hover:hover {
+    transform: scale(1.05);
+}
+
+.lift-hover {
+    transition: all var(--transition-base);
+}
+
+.lift-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+/* Z-index utilities */
+.z-base {
+    z-index: var(--z-base);
+}
+.z-dropdown {
+    z-index: var(--z-dropdown);
+}
+.z-sticky {
+    z-index: var(--z-sticky);
+}
+.z-fixed {
+    z-index: var(--z-fixed);
+}
+.z-modal {
+    z-index: var(--z-modal);
+}
+
+/* ========== RESPONSIVE UTILITIES ========== */
+
+/* Hide on mobile, show on desktop */
+.hidden-mobile {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .hidden-mobile {
+        display: block;
+    }
+}
+
+/* Show on mobile, hide on desktop */
+.visible-mobile {
+    display: block;
+}
+
+@media (min-width: 768px) {
+    .visible-mobile {
+        display: none;
+    }
+}
+
+/* Container padding responsive */
+@media (max-width: 640px) {
+    .container-px {
+        padding-left: var(--spacing-md);
+        padding-right: var(--spacing-md);
+    }
+}
+
+@media (min-width: 641px) and (max-width: 768px) {
+    .container-px {
+        padding-left: var(--spacing-lg);
+        padding-right: var(--spacing-lg);
+    }
+}
+
+@media (min-width: 769px) {
+    .container-px {
+        padding-left: var(--spacing-xl);
+        padding-right: var(--spacing-xl);
+    }
+}
+
+/* ========== PERFORMANCE OPTIMIZATION ========== */
+
+/* Force GPU acceleration */
+.gpu-accelerated {
+    transform: translateZ(0);
+    will-change: transform;
+    backface-visibility: hidden;
+    perspective: 1000px;
+}
+
+/* Optimize for smooth scrolling */
+.smooth-scroll {
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Optimize images */
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* Loading state */
+.loading {
+    pointer-events: none;
+    opacity: 0.6;
+}
+
+.loading::after {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ========== PRINT STYLES ========== */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+
+    a {
+        text-decoration: underline;
+    }
+
+    img {
+        max-width: 100%;
+    }
+}

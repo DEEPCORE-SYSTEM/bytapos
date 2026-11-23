@@ -1,0 +1,368 @@
+/* Shared camera scanner for search and SKU fields. Domain actions are adapters. */
+(function (window, document) {
+    "use strict";
+
+    var state = {
+        input: null,
+        stream: null,
+        animationFrame: null,
+        html5Scanner: null,
+        starting: false,
+        scanning: false,
+        processing: false,
+        lastCode: "",
+        lastCodeAt: 0,
+        scanCount: 0,
+        audioContext: null,
+    };
+    var elements = {};
+    var detectionGate = new window.CameraScanGate(600);
+
+    function cacheElements() {
+        elements.modal = document.getElementById("global_qr_scanner_modal");
+        elements.video = document.getElementById("global_qr_scanner_video");
+        elements.reader = document.getElementById("global_qr_reader");
+        elements.loading = document.getElementById("global_qr_loading");
+        elements.alert = document.getElementById("global_qr_scanner_alert");
+        elements.retry = document.getElementById("global_qr_retry");
+        elements.status = document.getElementById("global_qr_status");
+        return Boolean(elements.modal && elements.video);
+    }
+
+    function inputDescriptor(input) {
+        return [input.type, input.id, input.name, input.placeholder,
+            input.getAttribute("aria-label"), input.getAttribute("data-search-field"), input.className]
+            .filter(Boolean).join(" ").toLowerCase();
+    }
+
+    function isCandidate(input) {
+        if (!(input instanceof HTMLInputElement) || input.dataset.qrScannerReady === "true") return false;
+        if (input.dataset.cameraScanIgnore === "true" || input.readOnly) return false;
+        if (input.type !== "text" && input.type !== "search") return false;
+        if (input.closest("#global_qr_scanner_modal, .select2-container, .choices, .ts-wrapper")) return false;
+
+        var group = input.closest(".input-group");
+        if (group && group.querySelector(".camera-scan-trigger, .global-qr-input-button")) {
+            input.dataset.qrScannerReady = "true";
+            return false;
+        }
+        return /(search|buscar|busqueda|búsqueda|sku|barcode|codigo|código)/i.test(inputDescriptor(input));
+    }
+
+    function createButton(input) {
+        input.dataset.qrScannerReady = "true";
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-outline-secondary global-qr-input-button";
+        button.title = "Escanear QR o código con la cámara";
+        button.setAttribute("aria-label", button.title);
+        button.innerHTML = '<i class="fas fa-camera" aria-hidden="true"></i>';
+        button.addEventListener("click", function () { open(input); });
+
+        var parent = input.parentElement;
+        if (parent && parent.classList.contains("input-group")) {
+            input.insertAdjacentElement("afterend", button);
+            return;
+        }
+        var wrapper = document.createElement("div");
+        wrapper.className = "input-group global-qr-input-wrap";
+        input.insertAdjacentElement("beforebegin", wrapper);
+        wrapper.appendChild(input);
+        wrapper.appendChild(button);
+    }
+
+    function enhance(root) {
+        var scope = root && root.querySelectorAll ? root : document;
+        if (root instanceof HTMLInputElement && isCandidate(root)) createButton(root);
+        scope.querySelectorAll('input[type="text"], input[type="search"]').forEach(function (input) {
+            if (isCandidate(input)) createButton(input);
+        });
+    }
+
+    function inputForTrigger(button) {
+        var group = button.closest(".input-group");
+        var input = null;
+        if (group) {
+            input = group.querySelector('input[type="text"], input[type="search"]');
+        }
+        if (!input && button.dataset.cameraScanTarget) {
+            input = document.querySelector(button.dataset.cameraScanTarget);
+        }
+        if (input && button.dataset.cameraScanHandler) {
+            input.dataset.cameraScanHandler = button.dataset.cameraScanHandler;
+        }
+        return input;
+    }
+
+    function modal(method) {
+        if (window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(elements.modal)[method]();
+        } else if (window.jQuery && typeof window.jQuery(elements.modal).modal === "function") {
+            window.jQuery(elements.modal).modal(method === "show" ? "show" : "hide");
+        }
+    }
+
+    function open(input) {
+        state.input = input;
+        state.scanCount = 0;
+        state.lastCode = "";
+        state.lastCodeAt = 0;
+        detectionGate.reset();
+        setStatus("Enfoca un código QR o código de barras dentro del recuadro.", false);
+        modal("show");
+    }
+
+    function extractValue(rawValue) {
+        var value = String(rawValue || "").trim();
+        if (!/^https?:\/\//i.test(value)) return value;
+        try {
+            var url = new URL(value);
+            return url.searchParams.get("sku") || url.searchParams.get("barcode") ||
+                url.searchParams.get("term") || url.pathname.split("/").filter(Boolean).pop() || value;
+        } catch (error) {
+            return value;
+        }
+    }
+
+    function setInputValue(input, value) {
+        var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+        if (setter && setter.set) setter.set.call(input, value);
+        else input.value = value;
+        ["input", "change", "keyup"].forEach(function (name) {
+            input.dispatchEvent(new Event(name, { bubbles: true }));
+        });
+        input.dispatchEvent(new CustomEvent("qr-scanned", { bubbles: true, detail: { value: value } }));
+    }
+
+    function setStatus(message, success) {
+        if (!elements.status) return;
+        elements.status.textContent = message;
+        elements.status.className = "small text-center mt-3 " + (success ? "text-success fw-semibold" : "text-muted");
+    }
+
+    function playScanBeep() {
+        try {
+            var AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            state.audioContext = state.audioContext || new AudioContext();
+            if (state.audioContext.state === "suspended") state.audioContext.resume();
+
+            var now = state.audioContext.currentTime;
+            var oscillator = state.audioContext.createOscillator();
+            var gain = state.audioContext.createGain();
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(720, now);
+            gain.gain.setValueAtTime(0.045, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+            oscillator.connect(gain);
+            gain.connect(state.audioContext.destination);
+            oscillator.start(now);
+            oscillator.stop(now + 0.11);
+        } catch (error) {}
+    }
+
+    function notifySuccess(message) {
+        playScanBeep();
+        if (window.toastr) window.toastr.success(message);
+        try { navigator.vibrate(55); } catch (error) {}
+    }
+
+    function handlerFor(input) {
+        var name = input && input.dataset.cameraScanHandler;
+        return name && window.CameraScanHandlers ? window.CameraScanHandlers[name] : null;
+    }
+
+    async function processCode(rawValue) {
+        var value = extractValue(rawValue);
+        if (!value || !state.input || state.processing) return;
+        var now = Date.now();
+        if (value === state.lastCode && now - state.lastCodeAt < 500) return;
+        state.lastCode = value;
+        state.lastCodeAt = now;
+        state.processing = true;
+        setStatus("Procesando: " + value, false);
+
+        try {
+            var handler = handlerFor(state.input);
+            var result;
+            if (typeof handler === "function") result = await handler({ code: value, input: state.input });
+            else {
+                setInputValue(state.input, value);
+                result = { keepOpen: false, message: "Código capturado" };
+            }
+            state.scanCount += 1;
+            var successMessage = (result && result.message) || (state.scanCount + " producto(s) escaneado(s)");
+            setStatus(successMessage, true);
+            notifySuccess(successMessage);
+            if (!result || result.keepOpen !== true) modal("hide");
+        } catch (error) {
+            setStatus(error && error.message ? error.message : "No se pudo procesar el código.", false);
+            if (window.toastr) window.toastr.error(elements.status.textContent);
+        } finally {
+            state.processing = false;
+        }
+    }
+
+    function registerDetection(rawValue) {
+        var value = extractValue(rawValue);
+        if (!value) return;
+
+        if (detectionGate.detect(value, state.processing)) processCode(value);
+    }
+
+    function registerEmptyFrame() {
+        detectionGate.emptyFrame();
+    }
+
+    function showCameraError(error) {
+        var message = "No se pudo iniciar la cámara.";
+        if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+            message = "La cámara requiere una conexión HTTPS segura.";
+        } else if (error && (error.name === "NotAllowedError" || error.name === "PermissionDeniedError")) {
+            message = "El permiso de cámara fue denegado. Permítelo desde la barra del navegador y reintenta.";
+        } else if (error && (error.name === "NotFoundError" || error.name === "DevicesNotFoundError")) {
+            message = "No se encontró una cámara en este dispositivo.";
+        } else if (error && error.message) message = error.message;
+        elements.loading.classList.add("d-none");
+        elements.alert.textContent = message;
+        elements.alert.classList.remove("d-none");
+        elements.retry.classList.remove("d-none");
+        state.starting = false;
+    }
+
+    function loadFallback() {
+        if (window.Html5Qrcode) return Promise.resolve();
+        if (window.__html5QrcodePromise) return window.__html5QrcodePromise;
+        var source = elements.modal.dataset.fallbackSrc;
+        window.__html5QrcodePromise = new Promise(function (resolve, reject) {
+            if (!source) return reject(new Error("No se encontró el lector QR local."));
+            var script = document.createElement("script");
+            script.src = source;
+            script.async = true;
+            script.onload = resolve;
+            script.onerror = function () {
+                script.remove();
+                reject(new Error("No se pudo cargar el lector QR local."));
+            };
+            document.head.appendChild(script);
+        });
+        return window.__html5QrcodePromise;
+    }
+
+    async function startNative() {
+        var portrait = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
+        var videoConstraints = portrait ? {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 720 },
+            height: { ideal: 1280 },
+            aspectRatio: { ideal: 0.5625 },
+        } : {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            aspectRatio: { ideal: 1.7778 },
+        };
+        state.stream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraints,
+            audio: false,
+        });
+        elements.video.srcObject = state.stream;
+        await elements.video.play();
+        elements.loading.classList.add("d-none");
+        state.scanning = true;
+        state.starting = false;
+        var formats = ["qr_code", "ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "data_matrix"];
+        var detector;
+        try { detector = new window.BarcodeDetector({ formats: formats }); }
+        catch (error) { detector = new window.BarcodeDetector(); }
+        async function detect() {
+            if (!state.scanning) return;
+            try {
+                var results = await detector.detect(elements.video);
+                if (results && results[0]) registerDetection(results[0].rawValue);
+                else registerEmptyFrame();
+            } catch (error) {}
+            state.animationFrame = window.requestAnimationFrame(detect);
+        }
+        detect();
+    }
+
+    async function startFallback() {
+        await loadFallback();
+        elements.video.classList.add("d-none");
+        elements.reader.classList.remove("d-none");
+        state.html5Scanner = new window.Html5Qrcode("global_qr_reader");
+        var portrait = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
+        await state.html5Scanner.start({ facingMode: "environment" }, {
+            fps: 12,
+            qrbox: portrait ? { width: 220, height: 260 } : { width: 220, height: 180 },
+            aspectRatio: portrait ? 0.75 : 1.2,
+        }, registerDetection, registerEmptyFrame);
+        elements.loading.classList.add("d-none");
+        state.scanning = true;
+        state.starting = false;
+    }
+
+    async function start() {
+        if (state.starting || state.scanning) return;
+        state.starting = true;
+        elements.alert.classList.add("d-none");
+        elements.retry.classList.add("d-none");
+        elements.loading.classList.remove("d-none");
+        elements.video.classList.remove("d-none");
+        elements.reader.classList.add("d-none");
+        try {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Este navegador no permite usar la cámara.");
+            if ("BarcodeDetector" in window) await startNative();
+            else await startFallback();
+        } catch (error) {
+            stop();
+            showCameraError(error);
+        }
+    }
+
+    function stop() {
+        state.scanning = false;
+        state.starting = false;
+        state.processing = false;
+        detectionGate.reset();
+        if (state.animationFrame) window.cancelAnimationFrame(state.animationFrame);
+        state.animationFrame = null;
+        if (state.stream) state.stream.getTracks().forEach(function (track) { track.stop(); });
+        state.stream = null;
+        elements.video.srcObject = null;
+        if (state.html5Scanner) {
+            try {
+                var result = state.html5Scanner.stop();
+                if (result && result.catch) result.catch(function () {});
+            } catch (error) {}
+        }
+        state.html5Scanner = null;
+        elements.reader.innerHTML = "";
+    }
+
+    function initialize() {
+        if (!cacheElements()) return;
+        elements.modal.addEventListener("shown.bs.modal", start);
+        elements.modal.addEventListener("hidden.bs.modal", function () { stop(); if (state.input) state.input.focus(); });
+        elements.retry.addEventListener("click", function () { stop(); start(); });
+        document.addEventListener("click", function (event) {
+            var trigger = event.target.closest(".camera-scan-trigger");
+            if (!trigger) return;
+            event.preventDefault();
+            var input = inputForTrigger(trigger);
+            if (input) open(input);
+        });
+        enhance(document);
+        new MutationObserver(function (mutations) {
+            mutations.forEach(function (mutation) {
+                mutation.addedNodes.forEach(function (node) {
+                    if (node.nodeType === Node.ELEMENT_NODE) enhance(node);
+                });
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initialize);
+    else initialize();
+})(window, document);

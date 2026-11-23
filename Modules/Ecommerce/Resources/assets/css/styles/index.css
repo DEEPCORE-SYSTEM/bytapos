@@ -1,0 +1,11 @@
+/* Ecommerce module styles — pure CSS, compiled by Vite */
+
+/* 1. Design system variables (custom properties) */
+@import '../_variables.css';
+
+/* 2. Base theme overrides */
+@import './theme.css';
+
+/* 3. Utility classes & animations */
+@import '../_utilities.css';
+@import '../_tailwind_compat.css';

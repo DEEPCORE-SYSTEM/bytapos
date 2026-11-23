@@ -1,0 +1,23 @@
+{
+    "name": "twf/project",
+    "description": "",
+    "authors": [
+        {
+            "name": "The Web Labs",
+            "email": "thewebLabs@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Project\\Providers\\ProjectServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Project\\": ""
+        }
+    }
+}

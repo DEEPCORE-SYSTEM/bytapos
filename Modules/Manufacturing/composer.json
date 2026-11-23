@@ -1,0 +1,23 @@
+{
+    "name": "twf/manufacturing",
+    "description": "",
+    "authors": [
+        {
+            "name": "The Web Labs",
+            "email": "thewebLabs@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Manufacturing\\Providers\\ManufacturingServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Manufacturing\\": ""
+        }
+    }
+}

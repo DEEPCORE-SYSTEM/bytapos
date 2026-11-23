@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
+use Spatie\Activitylog\ActivityLogger;
+use App\Utils\SecurityUtil;
+
+class AuditAccessMiddleware
+{
+    public function handle(Request $request, Closure $next)
+    {
+        $startTime = microtime(true);
+        
+        $requestData = $this->captureRequestData($request);
+        
+        $response = $next($request);
+        
+        $responseData = $this->captureResponseData($response);
+        
+        $executionTime = microtime(true) - $startTime;
+        
+        $this->logActivity($requestData, $responseData, $executionTime);
+        
+        return $response;
+    }
+
+    protected function captureRequestData(Request $request): array
+    {
+        $user = Auth::user();
+        
+        return [
+            'user_id' => $user ? $user->id : null,
+            'user_email' => $user ? $user->email : null,
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'method' => $request->method(),
+            'url' => $this->sanitizePath($request->url()),
+            'path' => $this->sanitizePath($request->path()),
+            'route_name' => $request->route() ? $request->route()->getName() : null,
+            'parameters' => $this->sanitizeParameters($request->all()),
+            'headers' => $this->sanitizeHeaders($request->headers->all()),
+            'business_id' => $user?->business_id ?? session('user.business_id'),
+            'timestamp' => now()->toISOString(),
+        ];
+    }
+
+    protected function captureResponseData($response): array
+    {
+        $content = method_exists($response, 'getContent') ? $response->getContent() : null;
+
+        return [
+            'status_code' => $response->getStatusCode(),
+            'content_type' => $response->headers->get('Content-Type'),
+            'response_size' => is_string($content) ? strlen($content) : null,
+            'timestamp' => now()->toISOString(),
+        ];
+    }
+
+    protected function sanitizeParameters(array $parameters): array
+    {
+        $sensitiveFields = [
+            'password', 'password_confirmation', 'current_password',
+            'new_password', 'token', 'api_key', 'secret', 'credit_card',
+            'cvv', 'ssn', 'card_security', 'card_number', 'bank_account_number',
+            'stripe_token', 'stripetoken', 'razorpay_payment_id', 'clave_sol', 'sol_password',
+            'certificate_password', 'client_secret', 'access_token', 'refresh_token',
+            'authorization', 'cookie'
+        ];
+
+        foreach ($parameters as $field => $value) {
+            $normalizedField = strtolower((string) $field);
+            if (in_array($normalizedField, $sensitiveFields, true)
+                || str_contains($normalizedField, 'password')
+                || str_contains($normalizedField, 'secret')
+                || str_ends_with($normalizedField, '_token')) {
+                $parameters[$field] = '***REDACTED***';
+            } elseif (is_array($value)) {
+                $parameters[$field] = $this->sanitizeParameters($value);
+            } elseif ($value instanceof \Illuminate\Http\UploadedFile) {
+                $parameters[$field] = [
+                    'name' => basename($value->getClientOriginalName()),
+                    'size' => $value->getSize(),
+                ];
+            }
+        }
+
+        return $parameters;
+    }
+
+    protected function sanitizeHeaders(array $headers): array
+    {
+        $sensitiveHeaders = [
+            'authorization', 'cookie', 'x-api-key', 'api-token',
+            'x-csrf-token', 'x-xsrf-token'
+        ];
+
+        foreach ($sensitiveHeaders as $header) {
+            if (isset($headers[$header])) {
+                $headers[$header] = ['***REDACTED***'];
+            }
+        }
+
+        return $headers;
+    }
+
+    protected function sanitizePath(string $path): string
+    {
+        return SecurityUtil::sanitizeUrlForLog($path);
+    }
+
+    protected function logActivity(array $requestData, array $responseData, float $executionTime): void
+    {
+        try {
+            if (class_exists(ActivityLogger::class)) {
+                activity('access_audit')
+                    ->withProperties([
+                        'request' => $requestData,
+                        'response' => $responseData,
+                        'execution_time' => round($executionTime * 1000, 2), // en milisegundos
+                        'memory_usage' => memory_get_usage(true),
+                        'peak_memory' => memory_get_peak_usage(true),
+                    ])
+                    ->log('User access logged');
+            } else {
+                Log::channel('audit')->info('Access audit', [
+                    'request' => $requestData,
+                    'response' => $responseData,
+                    'execution_time' => round($executionTime * 1000, 2),
+                    'memory_usage' => memory_get_usage(true),
+                    'peak_memory' => memory_get_peak_usage(true),
+                ]);
+            }
+        } catch (\Exception $e) {
+            Log::error('Failed to log access audit: ' . $e->getMessage(), [
+                'request_data' => $requestData,
+                'error' => $e->getMessage()
+            ]);
+        }
+    }
+}

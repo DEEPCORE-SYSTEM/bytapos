@@ -1,0 +1,15 @@
+{
+    "name": "Ai",
+    "alias": "ai",
+    "description": "Centralized AI operations, datasets, knowledge base, and training control panel",
+    "keywords": [],
+    "active": 1,
+    "order": 0,
+    "version": "0.1.0",
+    "providers": [
+        "Modules\\Ai\\Providers\\AiServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

@@ -1,0 +1,24 @@
+
+@use "@fortawesome/fontawesome-free/scss/fontawesome" with (
+    $fa-font-path: "@fortawesome/fontawesome-free/webfonts"
+);
+@use "@fortawesome/fontawesome-free/scss/brands" with (
+    $fa-font-path: "@fortawesome/fontawesome-free/webfonts"
+);
+@use "@fortawesome/fontawesome-free/scss/solid" with (
+    $fa-font-path: "@fortawesome/fontawesome-free/webfonts"
+);
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap");
+
+//@import "node_modules/bootstrap-sass/assets/stylesheets/bootstrap";
+
+@import "../../node_modules/choices.js/public/assets/styles/choices.min.css";
+@import "../../node_modules/dragula/dist/dragula.min.css";
+@import "../../node_modules/overlayscrollbars/styles/overlayscrollbars.css";
+@import "../../node_modules/patternlock/dist/patternlock.min.css";
+@import "../../node_modules/@yaireo/tagify/dist/tagify.css";
+@import "../../node_modules/sweetalert2/dist/sweetalert2.min.css";
+@import "../../node_modules/notyf/notyf.min.css";
+@import "../../node_modules/animate.css/animate.min.css";
+@import "../../node_modules/simplebar/dist/simplebar.css";
+@import "../../node_modules/aos/dist/aos.css";

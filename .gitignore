@@ -1,0 +1,13 @@
+/node_modules
+.env
+/graphify_out
+/storage/framework/views
+/storage/framework/sessions
+/storage/framework/cache/data
+/storage/framework/testing
+/vendor
+/storage/oauth-*.key
+/.bytapos-git/
+/.gitconfig
+/.phpunit.result.cache
+/public/uploads/

@@ -1,0 +1,21 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+class AddIndexingTransactionSellLinesPurchaseLinesTable extends Migration
+{
+    public function up()
+    {
+        Schema::table('transaction_sell_lines_purchase_lines', function (Blueprint $table) {
+            $table->index('sell_line_id', 'sell_line_id');
+            $table->index('stock_adjustment_line_id', 'stock_adjustment_line_id');
+            $table->index('purchase_line_id', 'purchase_line_id');
+        });
+    }
+
+    public function down()
+    {
+    }
+}

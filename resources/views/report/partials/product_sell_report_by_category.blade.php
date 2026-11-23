@@ -1,0 +1,23 @@
+<div class="tab-pane" id="psr_by_cat_tab">
+<div class="table-responsive">
+<table class="table table-sm align-middle table-striped table-hover w-100"
+id="product_sell_report_by_category" style="width: 100%;">
+<thead>
+<tr>
+<th>@lang('category.category')</th>
+<th>@lang('report.current_stock')</th>
+<th>@lang('report.total_unit_sold')</th>
+<th>@lang('sale.total')</th>
+</tr>
+</thead>
+<tfoot>
+<tr class="bg-body-secondary fs-6 footer-total text-center">
+<td><strong>@lang('sale.total'):</strong></td>
+<td id="footer_psr_by_cat_total_stock"></td>
+<td id="footer_psr_by_cat_total_sold"></td>
+<td><span class="display_currency" id="footer_psr_by_cat_total_sell" data-currency_symbol ="true"></span></td>
+</tr>
+</tfoot>
+</table>
+</div>
+</div>

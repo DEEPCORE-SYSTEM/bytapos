@@ -1,0 +1,17 @@
+{
+  "Resources/assets/js/productcatalogue.js": {
+    "file": "assets/productcatalogue-l0sNRNKZ.js",
+    "name": "productcatalogue",
+    "src": "Resources/assets/js/productcatalogue.js",
+    "isEntry": true
+  },
+  "Resources/assets/sass/app.scss": {
+    "file": "assets/app-tn0RQdqM.css",
+    "src": "Resources/assets/sass/app.scss",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  }
+}

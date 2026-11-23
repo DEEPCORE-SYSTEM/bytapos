@@ -1,0 +1,18 @@
+{
+    "name": "twf/facturacion",
+    "description": "Modulo de Facturacion Electronica SUNAT",
+    "authors": [],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Facturacion\\Providers\\FacturacionServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Facturacion\\": ""
+        }
+    }
+}

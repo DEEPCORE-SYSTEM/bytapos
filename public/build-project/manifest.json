@@ -1,0 +1,17 @@
+{
+  "Resources/assets/js/project.js": {
+    "file": "assets/project-JbkpL2Co.js",
+    "name": "project",
+    "src": "Resources/assets/js/project.js",
+    "isEntry": true
+  },
+  "Resources/assets/sass/project.css": {
+    "file": "assets/project-cp9e1T9_.css",
+    "src": "Resources/assets/sass/project.css",
+    "isEntry": true,
+    "name": "project",
+    "names": [
+      "project.css"
+    ]
+  }
+}

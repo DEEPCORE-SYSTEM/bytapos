@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+class AddRecurringInvoiceFieldsToTransactionsTable extends Migration
+{
+    public function up()
+    {
+        Schema::table('transactions', function (Blueprint $table) {
+            $table->boolean('is_recurring')->default(0)->after('created_by');
+            $table->float('recur_interval', 22, 4)->nullable()->after('is_recurring');
+            $table->enum('recur_interval_type', ['days', 'months', 'years'])->nullable()->after('recur_interval');
+            $table->integer('recur_repetitions')->nullable()->after('recur_interval_type');
+            $table->dateTime('recur_stopped_on')->nullable()->after('recur_repetitions');
+            $table->integer('recur_parent_id')->nullable()->after('recur_stopped_on');
+        });
+    }
+
+    public function down()
+    {
+        Schema::table('transactions', function (Blueprint $table) {
+        });
+    }
+}

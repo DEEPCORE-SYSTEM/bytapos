@@ -1,0 +1,6 @@
+{
+    "name": "twf/security-alerts",
+    "description": "Alertas privadas de seguridad",
+    "autoload": {"psr-4": {"Modules\\SecurityAlerts\\": ""}},
+    "extra": {"laravel": {"providers": ["Modules\\SecurityAlerts\\Providers\\SecurityAlertsServiceProvider"]}}
+}

@@ -1,0 +1,12 @@
+{
+    "name": "SecurityAlerts",
+    "alias": "securityalerts",
+    "description": "Alertas privadas de seguridad",
+    "keywords": [],
+    "active": 1,
+    "order": 0,
+    "providers": ["Modules\\SecurityAlerts\\Providers\\SecurityAlertsServiceProvider"],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

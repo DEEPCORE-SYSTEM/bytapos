@@ -1,0 +1,8 @@
+{
+    "private": true,
+    "name": "ecommerce",
+    "scripts": {
+        "dev": "node ../../node_modules/vite/bin/vite.js --config vite.config.js",
+        "build": "node ../../node_modules/vite/bin/vite.js build --config vite.config.js"
+    }
+}

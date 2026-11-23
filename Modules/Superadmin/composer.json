@@ -1,0 +1,23 @@
+{
+    "name": "twf/superadmin",
+    "description": "",
+    "authors": [
+        {
+            "name": "The Web Labs",
+            "email": "thewebLabs@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Superadmin\\Providers\\SuperadminServiceProvider"
+            ],
+            "aliases": {}
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Superadmin\\": ""
+        }
+    }
+}

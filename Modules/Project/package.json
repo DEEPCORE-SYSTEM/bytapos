@@ -1,0 +1,14 @@
+{
+    "private": true,
+    "scripts": {
+        "dev": "node ../../node_modules/vite/bin/vite.js --config vite.config.js",
+        "development": "npm run dev",
+        "watch": "node ../../node_modules/vite/bin/vite.js build --watch --config vite.config.js",
+        "watch-poll": "node ../../node_modules/vite/bin/vite.js build --watch --config vite.config.js",
+        "hot": "npm run dev",
+        "build": "node ../../node_modules/vite/bin/vite.js build --config vite.config.js",
+        "prod": "npm run build",
+        "production": "npm run build",
+        "verify:assets": "npm --prefix ../../ run verify:assets"
+    }
+}
