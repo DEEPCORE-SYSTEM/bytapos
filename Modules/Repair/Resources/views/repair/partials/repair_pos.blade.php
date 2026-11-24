@@ -41,6 +41,19 @@
 <input type="hidden" id="repair_job_sheet_id" name="repair_job_sheet_id"
     value="@if (!empty($repair['repair_job_sheet_id'])) {{ $repair['repair_job_sheet_id'] }} @endif">
 
+<div class="mb-3 d-print-none">
+    <button type="button" id="add_repair_labor" class="btn btn-outline-primary btn-sm">
+        <i class="fas fa-plus me-1" aria-hidden="true"></i>Agregar servicio / mano de obra
+    </button>
+</div>
+<div class="modal fade" id="repair_labor_modal" tabindex="-1" aria-labelledby="repair_labor_modal_title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="repair_labor_modal_title">Agregar servicio / mano de obra</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+        <div class="modal-body"><label for="repair_labor_price" class="form-label">Indicar precio</label><input type="number" id="repair_labor_price" class="form-control" min="0.01" step="0.01" inputmode="decimal" required><div id="repair_labor_error" class="text-danger small mt-2" role="alert" hidden></div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button type="button" id="confirm_repair_labor" class="btn btn-primary">Aceptar</button></div>
+    </div></div>
+</div>
+
 @if (!empty($repair['res_waiter_id']))
     <input type="hidden" id="repair_technician" value="{{ $repair['res_waiter_id'] }}">
 @endif

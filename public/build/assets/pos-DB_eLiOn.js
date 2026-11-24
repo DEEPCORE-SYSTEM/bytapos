@@ -1790,7 +1790,8 @@ function pos_product_row(
     variation_id = null,
     purchase_line_id = null,
     weighing_scale_barcode = null,
-    quantity = 1
+    quantity = 1,
+    force_new_row = false
 ) {
     //Get item addition method
     var item_addtn_method = 0;
@@ -1800,7 +1801,7 @@ function pos_product_row(
         item_addtn_method = $("#item_addition_method").val();
     }
 
-    if (item_addtn_method == 0) {
+    if (item_addtn_method == 0 || force_new_row) {
         add_via_ajax = true;
     } else {
         var is_added = false;

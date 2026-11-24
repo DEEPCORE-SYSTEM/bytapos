@@ -1406,6 +1406,7 @@ class StorefrontController extends Controller
     private function baseProductQuery($business_id, $location_id)
     {
         return Product::where('business_id', $business_id)
+            ->where('is_repair_service', 0)
             ->active()
             ->ProductForSales()
             ->forLocation($location_id)
@@ -1729,18 +1730,19 @@ class StorefrontController extends Controller
         $featuredProducts = $products->take(4)->values();
         $heroProducts = $products->take(3)->values();
         $categoryIcons = ['Factory', 'Cog', 'Droplets', 'Eye', 'Fan', 'Package'];
-        $categoryCards = $categories->take(6)->values()->map(function ($name, $index) use ($categories, $business, $location, $categoryIcons) {
-            $categoryId = $categories->search($name);
+        $index = 0;
+        $categoryCards = $categories->map(function ($name, $categoryId) use ($business, $location, $categoryIcons, &$index) {
+            $index++;
 
             return [
                 'id' => (int) $categoryId,
-                'code' => str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT),
+                'code' => str_pad((string) $index, 2, '0', STR_PAD_LEFT),
                 'name' => $name,
                 'description' => 'Variedad de opciones y soluciones disponibles en nuestra línea de '.$name.'.',
-                'icon' => $categoryIcons[$index % count($categoryIcons)],
+                'icon' => $categoryIcons[($index - 1) % count($categoryIcons)],
                 'url' => route('ecommerce.storefront', [$business->id, $location->id]).'?'.http_build_query(['category_id' => $categoryId]),
             ];
-        })->all();
+        })->values()->all();
         $catalogProducts = $products->map(function ($product) use ($allowOverselling, $business, $location) {
             return $this->serializeProductCard($product, $allowOverselling, $business, $location);
         })->values()->all();
@@ -1945,10 +1947,9 @@ class StorefrontController extends Controller
     ): array {
         $storefrontUrl = route('ecommerce.storefront', [$business->id, $location->id]);
         $catalogUrl = route('ecommerce.storefront.catalog', [$business->id, $location->id]);
-        $footerCategories = Category::where('business_id', $business->id)
+        $navigationCategories = Category::where('business_id', $business->id)
             ->where('category_type', 'product')
             ->orderBy('name')
-            ->limit(5)
             ->pluck('name', 'id')
             ->map(function ($name, $id) use ($catalogUrl) {
                 return [
@@ -1958,6 +1959,7 @@ class StorefrontController extends Controller
             })
             ->values()
             ->all();
+        $footerCategories = array_slice($navigationCategories, 0, 5);
         $cartUrl = route('ecommerce.cart', [$business->id, $location->id]);
         $accountUrl = route('ecommerce.storefront.account', [$business->id, $location->id]);
         $currentCustomer = $this->currentCustomerContact($business);
@@ -2035,6 +2037,7 @@ class StorefrontController extends Controller
                 'visionUrl' => ! empty($automation['vision_enabled']) ? route('ecommerce.storefront.ai.vision', [$business->id, $location->id]) : null,
             ],
             'footerCategories' => $footerCategories,
+            'navigationCategories' => $navigationCategories,
             'storeSettings' => [
                 'enableFreeShippingBar' => ! empty($settings['enable_free_shipping_bar']),
                 'freeShippingThreshold' => (float) ($settings['free_shipping_threshold'] ?? 5000),

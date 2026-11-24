@@ -19,6 +19,7 @@ Route::middleware(['web', 'throttle:10,1'])->group(function () {
         ->name('post-repair-status');
 });
 Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscription.module:repair_module', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'repair', 'namespace' => 'Modules\Repair\Http\Controllers'], function () {
+    Route::post('quick-service', 'RepairQuickServiceController@store')->name('repair.quick-service.store');
     Route::get('edit-repair/{id}/status', 'RepairController@editRepairStatus');
     Route::post('update-repair-status', 'RepairController@updateRepairStatus');
     Route::delete('delete-media/{id}', 'RepairController@deleteMedia');

@@ -1241,6 +1241,7 @@ class ProductUtil extends Util
             $query->where('products.not_for_selling', $not_for_selling);
         }
 
+
         if (!empty($price_group_id)) {
             $query->leftjoin(
                 'variation_group_prices AS VGP',
@@ -1252,6 +1253,7 @@ class ProductUtil extends Util
         }
 
         $query->where('products.business_id', $business_id)
+                ->where('products.is_repair_service', 0)
                 ->where('products.type', '!=', 'modifier');
 
         if (!empty($product_types)) {

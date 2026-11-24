@@ -12,7 +12,7 @@
     $brandName  = $biz['name'] ?? 'Tienda Online';
     $whatsAppUrl = $biz['whatsAppUrl'] ?? null;
     $whatsAppLabel = $biz['whatsAppLabel'] ?? ($biz['contactPhone'] ?? null);
-    $topCategories = $frontendData['footerCategories'] ?? ($frontendData['categories'] ?? []);
+    $topCategories = $frontendData['navigationCategories'] ?? ($frontendData['categories'] ?? []);
     $searchQ = request('q', '');
 @endphp
 
@@ -95,20 +95,22 @@
                 </button>
 
                 {{-- Dropdown Menu --}}
-                <div id="store-cat-dropdown" style="display: none; position: absolute; top: calc(100% + 10px); left: 0; width: 280px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.12); padding: 8px 0; z-index: 1100;">
-                    <a href="{{ $catalogUrl }}" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; color: #0284c7; font-weight: 800; font-size: 0.85rem; text-decoration: none; border-bottom: 1px solid #f1f5f9;">
+                <div id="store-cat-dropdown" style="display: none; position: absolute; top: calc(100% + 10px); left: 0; width: min(900px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow-y: auto; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.12); padding: 12px; z-index: 1100;">
+                    <a href="{{ $catalogUrl }}" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; color: #0284c7; font-weight: 800; font-size: 0.85rem; text-decoration: none; border-bottom: 1px solid #f1f5f9;">
                         <span>Ver Todos los Productos</span>
                         <i data-lucide="arrow-right" style="width: 14px; height: 14px;"></i>
                     </a>
-                    @foreach($topCategories as $cat)
-                        <a href="{{ $cat['url'] ?? ($catalogUrl.'?category_id='.$cat['id']) }}" 
-                           style="display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; color: #334155; font-size: 0.85rem; font-weight: 600; text-decoration: none; transition: background 0.15s;"
-                           onmouseover="this.style.background='#f8fafc'; this.style.color='#0284c7';"
-                           onmouseout="this.style.background='transparent'; this.style.color='#334155';">
-                            <span>{{ $cat['name'] }}</span>
-                            <i data-lucide="chevron-right" style="width: 14px; height: 14px; color: #cbd5e1;"></i>
-                        </a>
-                    @endforeach
+                    <div class="store-cat-grid">
+                        @foreach($topCategories as $cat)
+                            <a href="{{ $cat['url'] ?? ($catalogUrl.'?category_id='.$cat['id']) }}"
+                               style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; color: #334155; font-size: 0.85rem; font-weight: 600; text-decoration: none; border-radius: 8px; transition: background 0.15s;"
+                               onmouseover="this.style.background='#f8fafc'; this.style.color='#0284c7';"
+                               onmouseout="this.style.background='transparent'; this.style.color='#334155';">
+                                <span>{{ $cat['name'] }}</span>
+                                <i data-lucide="chevron-right" style="width: 14px; height: 14px; color: #cbd5e1; flex-shrink: 0;"></i>
+                            </a>
+                        @endforeach
+                    </div>
                 </div>
             </div>
 
@@ -225,13 +227,16 @@
 </script>
 
 <style>
+.store-cat-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px 8px; padding-top:8px; }
+@media(max-width:900px) { .store-cat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:767px) {
 header > div > div:first-child { flex-wrap:wrap; gap:8px!important; }
 header > div > div:first-child > a:first-child { max-width:55%; }
 header > div > div:first-child > a:first-child span { overflow-wrap:anywhere; }
 .store-categories { order:3; width:100%; }
 #store-cat-btn { width:100%; justify-content:center; border-radius:12px!important; }
-#store-cat-dropdown { width:100%!important; max-height:55vh; overflow:auto; }
+#store-cat-dropdown { width:100%!important; max-height:calc(100vh - 180px)!important; overflow-y:auto; }
+.store-cat-grid { grid-template-columns:1fr; }
 header input[name="q"] { min-width:0; width:1%; }
 }
 </style>

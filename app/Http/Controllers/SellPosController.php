@@ -1615,6 +1615,8 @@ class SellPosController extends Controller
                 $products->where('p.brand_id', $brand_id);
             }
 
+            $products->where('p.is_repair_service', 0);
+
             if (! empty($request->get('is_enabled_stock'))) {
                 $is_enabled_stock = 0;
                 if ($request->get('is_enabled_stock') == 'product') {

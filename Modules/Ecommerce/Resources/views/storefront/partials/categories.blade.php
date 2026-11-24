@@ -26,8 +26,8 @@
             </a>
         </div>
 
-        {{-- PowerTech Circular Category Carousel / Grid --}}
-        <div style="display: flex; gap: 18px; overflow-x: auto; padding: 6px 2px 14px; scrollbar-width: none;">
+        {{-- PowerTech Circular Category Grid --}}
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; padding: 6px 2px 14px;">
             @foreach ($categories as $i => $cat)
                 @php
                     $iconName = \Illuminate\Support\Str::kebab($cat['icon'] ?? 'package');

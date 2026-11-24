@@ -20,6 +20,45 @@
 	@endif
 
 	$(document).ready( function() {
+		$('#add_repair_labor').on('click', function() {
+			$('#repair_labor_price').val('');
+			$('#repair_labor_error').prop('hidden', true).text('');
+			window.showBootstrapModal($('#repair_labor_modal'));
+		});
+
+		$('#confirm_repair_labor').on('click', function() {
+			var price = Number($('#repair_labor_price').val());
+			var locationId = $('input#location_id').val();
+			var error = $('#repair_labor_error');
+			if (!Number.isFinite(price) || price <= 0) {
+				error.text('Ingresa un precio mayor que cero.').prop('hidden', false);
+				return;
+			}
+			if (!locationId) {
+				error.text('Selecciona una ubicación antes de agregar el servicio.').prop('hidden', false);
+				return;
+			}
+			var button = $(this).prop('disabled', true);
+			$.post(@json(route('repair.quick-service.store')), {
+				_token: $('meta[name="csrf-token"]').attr('content'),
+				location_id: locationId
+			}).done(function(result) {
+				pos_product_row(result.variation_id, null, null, 1, true).done(function(rowResult) {
+					if (!rowResult.success) {
+						error.text(rowResult.msg || 'No se pudo agregar el servicio.').prop('hidden', false);
+						return;
+					}
+					var row = $('table#pos_table tbody tr.product_row').last();
+					var priceInput = row.find('input.pos_unit_price_inc_tax');
+					__write_number(priceInput, price);
+					priceInput.trigger('change');
+					window.hideBootstrapModal($('#repair_labor_modal'));
+				});
+			}).fail(function() {
+				error.text('No se pudo agregar el servicio. Inténtalo de nuevo.').prop('hidden', false);
+			}).always(function() { button.prop('disabled', false); });
+		});
+
 		if ($('#job_sheet_location_id').length && $('select#select_location_id').length) {
 			$('select#select_location_id').val($('#job_sheet_location_id').val());
 			$('select#select_location_id').trigger('change');
