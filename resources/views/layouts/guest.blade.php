@@ -18,6 +18,7 @@
             <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
             <meta name="csrf-token" content="{{ csrf_token() }}">
             <title>@yield('title')</title>
+            @include('layouts.partials.pwa-head')
             @inject('vite', 'Illuminate\Foundation\Vite')
             @if ($vite->isRunningHot())
                 <script type="module" src="{{ $vite->asset('@' . 'vite/client') }}"></script>
@@ -71,6 +72,7 @@
             <script src="{{ frontend_asset('js/functions.js') }}"></script>
             <script src="{{ frontend_asset('js/common.js') }}"></script>
             @yield('javascript')
+            @include('layouts.partials.pwa-install')
         </body>
 
 </html>

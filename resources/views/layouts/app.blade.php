@@ -22,6 +22,7 @@
         <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>@yield('title') - {{ Session::get('business.name') }}</title>
+        @include('layouts.partials.pwa-head')
         @if ($pos_layout)
             <script>
                 window.__VUE_OPTIONS_API__ = true;
@@ -120,6 +121,7 @@
             {!! $__additional_html !!}
         @endif
         @include('layouts.partials.javascripts')
+        @include('layouts.partials.pwa-install')
         @include('layouts.partials.global_qr_scanner')
         <div class="modal fade view_modal" tabindex="-1" role="dialog" aria-labelledby="gridSystemModalLabel"></div>
         @if (!empty($__additional_views) && is_array($__additional_views))
