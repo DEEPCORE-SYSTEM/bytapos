@@ -119,13 +119,16 @@ class BusinessLocationController extends Controller
             $accounts = Account::forDropdown($business_id, true, false);
         }
 
+        $featured_products = [];
+
         return view('business_location.create')
             ->with(compact(
                 'invoice_layouts',
                 'invoice_schemes',
                 'price_groups',
                 'payment_types',
-                'accounts'
+                'accounts',
+                'featured_products'
             ));
     }
 
