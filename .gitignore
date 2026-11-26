@@ -10,4 +10,6 @@
 /.bytapos-git/
 /.gitconfig
 /.phpunit.result.cache
+# Archivos subidos por usuarios y acceso publico al almacenamiento.
 /public/uploads/
+/public/storage

@@ -27,8 +27,8 @@
                             <select name="category_id" id="product_list_filter_category_id" class="form-select form-select-sm select2 w-100"
                                 style="width:100%">
                                 <option value="">{{ __('lang_v1.all') }}</option>
-                                @foreach ($categories ?? [] as $category)
-                                    <option value="{{ $category->id ?? '' }}">{{ $category->name ?? 'null' }}</option>
+                                @foreach ($categories ?? [] as $key => $category)
+                                    <option value="{{ $key }}">{{ $category }}</option>
                                 @endforeach
                             </select>
                         </div>
