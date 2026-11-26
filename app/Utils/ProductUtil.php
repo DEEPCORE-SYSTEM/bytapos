@@ -510,15 +510,20 @@ class ProductUtil extends Util
         return $details;
     }
 
-    public function calculateInvoiceTotal($products, $tax_id, $discount = null, $uf_number = true)
+    public function calculateInvoiceTotal($products, $tax_id, $discount = null, $uf_number = true, $service_line = null)
     {
-        if (empty($products)) {
+        if (empty($products) && empty($service_line)) {
             return false;
         }
 
         $output = ['total_before_tax' => 0, 'tax' => 0, 'discount' => 0, 'final_total' => 0];
 
-        foreach ($products as $product) {
+        //Servicio / mano de obra (caja de reparaciones): no es un producto.
+        if (! empty($service_line)) {
+            $output['total_before_tax'] += $service_line['quantity'] * $service_line['unit_price_inc_tax'];
+        }
+
+        foreach (($products ?? []) as $product) {
             $unit_price_inc_tax = $uf_number ? $this->num_uf($product['unit_price_inc_tax']) : $product['unit_price_inc_tax'];
             $quantity = $uf_number ? $this->num_uf($product['quantity']) : $product['quantity'];
 
@@ -1241,7 +1246,6 @@ class ProductUtil extends Util
             $query->where('products.not_for_selling', $not_for_selling);
         }
 
-
         if (!empty($price_group_id)) {
             $query->leftjoin(
                 'variation_group_prices AS VGP',
@@ -1253,7 +1257,6 @@ class ProductUtil extends Util
         }
 
         $query->where('products.business_id', $business_id)
-                ->where('products.is_repair_service', 0)
                 ->where('products.type', '!=', 'modifier');
 
         if (!empty($product_types)) {

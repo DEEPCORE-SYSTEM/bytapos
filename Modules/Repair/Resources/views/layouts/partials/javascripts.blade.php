@@ -20,44 +20,92 @@
 	@endif
 
 	$(document).ready( function() {
+		// Servicio / mano de obra: una sola fila por venta, no es un producto.
+		// Solo guarda el precio (con impuesto) en el campo repair_service_price.
+		function repairServiceRow() {
+			return $('table#pos_table tbody tr.service_row');
+		}
+
+		function repairServicePrice() {
+			var row = repairServiceRow();
+			return row.length ? __read_number(row.find('input.repair_service_price')) : 0;
+		}
+
+		function repairRefreshServiceButton() {
+			$('#add_repair_labor_text').text(
+				repairServiceRow().length ? 'Cambiar precio de mano de obra' : 'Agregar servicio / mano de obra'
+			);
+		}
+
+		function repairSetServiceRow(price) {
+			var row = repairServiceRow();
+			if (!row.length) {
+				var colspan = Math.max($('table#pos_table thead th').not('.hide').length - 2, 1);
+				row = $('<tr class="service_row">' +
+					'<td colspan="' + colspan + '">' +
+						'<strong>Servicio / mano de obra</strong>' +
+						'<input type="hidden" name="repair_service_price" class="repair_service_price">' +
+						'<input type="hidden" class="pos_line_total">' +
+					'</td>' +
+					'<td class="text-center"><span class="service_line_total_text"></span></td>' +
+					'<td class="text-center">' +
+						'<button type="button" class="btn btn-link btn-sm text-danger p-0 remove_repair_service" aria-label="Quitar mano de obra">' +
+							'<i class="fas fa-trash-alt" aria-hidden="true"></i>' +
+						'</button>' +
+					'</td>' +
+				'</tr>');
+				$('table#pos_table tbody').append(row);
+			}
+
+			__write_number(row.find('input.repair_service_price'), price);
+			__write_number(row.find('input.pos_line_total'), price);
+			row.find('.service_line_total_text').text(__currency_trans_from_en(price, true));
+			pos_total_row();
+			repairRefreshServiceButton();
+		}
+
+		$('table#pos_table').on('click', '.remove_repair_service', function() {
+			repairServiceRow().remove();
+			pos_total_row();
+			repairRefreshServiceButton();
+		});
+
 		$('#add_repair_labor').on('click', function() {
-			$('#repair_labor_price').val('');
+			var current = repairServicePrice();
+			$('#repair_labor_price').val(current > 0 ? current : '');
 			$('#repair_labor_error').prop('hidden', true).text('');
 			window.showBootstrapModal($('#repair_labor_modal'));
 		});
 
 		$('#confirm_repair_labor').on('click', function() {
 			var price = Number($('#repair_labor_price').val());
-			var locationId = $('input#location_id').val();
-			var error = $('#repair_labor_error');
 			if (!Number.isFinite(price) || price <= 0) {
-				error.text('Ingresa un precio mayor que cero.').prop('hidden', false);
+				$('#repair_labor_error').text('Ingresa un precio mayor que cero.').prop('hidden', false);
 				return;
 			}
-			if (!locationId) {
-				error.text('Selecciona una ubicación antes de agregar el servicio.').prop('hidden', false);
-				return;
-			}
-			var button = $(this).prop('disabled', true);
-			$.post(@json(route('repair.quick-service.store')), {
-				_token: $('meta[name="csrf-token"]').attr('content'),
-				location_id: locationId
-			}).done(function(result) {
-				pos_product_row(result.variation_id, null, null, 1, true).done(function(rowResult) {
-					if (!rowResult.success) {
-						error.text(rowResult.msg || 'No se pudo agregar el servicio.').prop('hidden', false);
-						return;
-					}
-					var row = $('table#pos_table tbody tr.product_row').last();
-					var priceInput = row.find('input.pos_unit_price_inc_tax');
-					__write_number(priceInput, price);
-					priceInput.trigger('change');
-					window.hideBootstrapModal($('#repair_labor_modal'));
-				});
-			}).fail(function() {
-				error.text('No se pudo agregar el servicio. Inténtalo de nuevo.').prop('hidden', false);
-			}).always(function() { button.prop('disabled', false); });
+			repairSetServiceRow(Math.round(price * 100) / 100);
+			window.hideBootstrapModal($('#repair_labor_modal'));
 		});
+
+		$('#repair_labor_price').on('keydown', function(e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				$('#confirm_repair_labor').trigger('click');
+			}
+		});
+
+		// Al editar una venta, volver a mostrar la mano de obra guardada.
+		var existingServicePrice = Number($('#repair_service_existing_price').val());
+		if (Number.isFinite(existingServicePrice) && existingServicePrice > 0) {
+			repairSetServiceRow(existingServicePrice);
+		}
+
+		// Al reiniciar la caja (venta guardada o cancelada) reset_pos_form() quita la fila:
+		// mantener el texto del botón sincronizado con la tabla.
+		var posTableBody = document.querySelector('table#pos_table tbody');
+		if (posTableBody && window.MutationObserver) {
+			new MutationObserver(repairRefreshServiceButton).observe(posTableBody, { childList: true });
+		}
 
 		if ($('#job_sheet_location_id').length && $('select#select_location_id').length) {
 			$('select#select_location_id').val($('#job_sheet_location_id').val());

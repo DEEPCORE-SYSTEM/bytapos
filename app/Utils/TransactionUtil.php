@@ -18,6 +18,7 @@ use App\Models\Transaction;
 use App\Models\TransactionPayment;
 use App\Models\TransactionSellLine;
 use App\Models\TransactionSellLinesPurchaseLines;
+use App\Models\TransactionServiceLine;
 use App\Models\Variation;
 use App\Models\VariationLocationDetails;
 use App\Restaurant\ResTable;
@@ -214,6 +215,103 @@ class TransactionUtil extends Util
         $transaction->update();
 
         return $transaction;
+    }
+
+    /**
+     * Lee el precio de "Servicio / mano de obra" enviado por la caja de reparaciones.
+     * Devuelve null si la venta no trae mano de obra.
+     *
+     * El precio que escribe el cajero incluye impuesto; se usa el impuesto de venta
+     * predeterminado del negocio (o ninguno si no está configurado).
+     */
+    public function parseServiceLineInput(array $input, int $business_id): ?array
+    {
+        if (($input['sub_type'] ?? null) !== 'repair') {
+            return null;
+        }
+
+        $raw_price = $input['repair_service_price'] ?? null;
+        if ($raw_price === null || trim((string) $raw_price) === '') {
+            return null;
+        }
+
+        $price_inc_tax = round((float) $this->num_uf($raw_price), 4);
+        if ($price_inc_tax <= 0) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'repair_service_price' => 'El precio del servicio / mano de obra debe ser mayor que cero.',
+            ]);
+        }
+
+        $tax = null;
+        $default_tax_id = Business::whereKey($business_id)->value('default_sales_tax');
+        if (! empty($default_tax_id)) {
+            $tax = TaxRate::where('business_id', $business_id)->find($default_tax_id);
+        }
+
+        $tax_percent = ! empty($tax) ? (float) $tax->amount : 0.0;
+        $unit_price = $tax_percent > 0 ? round($price_inc_tax / (1 + $tax_percent / 100), 4) : $price_inc_tax;
+
+        return [
+            'quantity' => 1,
+            'unit_price_inc_tax' => $price_inc_tax,
+            'unit_price' => $unit_price,
+            'item_tax' => round($price_inc_tax - $unit_price, 4),
+            'tax_id' => ! empty($tax) ? $tax->id : null,
+        ];
+    }
+
+    /**
+     * Guarda (o elimina si $service_line es null) la única línea de mano de obra de la venta.
+     */
+    public function syncServiceLine(Transaction $transaction, ?array $service_line): void
+    {
+        if (empty($service_line)) {
+            TransactionServiceLine::where('transaction_id', $transaction->id)->delete();
+        } else {
+            TransactionServiceLine::updateOrCreate(
+                ['transaction_id' => $transaction->id],
+                $service_line + ['created_by' => auth()->id()]
+            );
+        }
+
+        $transaction->unsetRelation('service_line');
+    }
+
+    /**
+     * Línea de mano de obra en el formato de líneas del recibo impreso.
+     */
+    protected function _receiptDetailsServiceLine(TransactionServiceLine $line, $business_details): array
+    {
+        $tax_details = ! empty($line->tax_id) ? TaxRate::find($line->tax_id) : null;
+        $quantity = (float) $line->quantity;
+
+        return [
+            'name' => TransactionServiceLine::DESCRIPTION,
+            'variation' => '',
+            'product_variation' => '',
+            'quantity' => $this->num_f($quantity, false, $business_details, true),
+            'quantity_uf' => $quantity,
+            'units' => '',
+            'unit_price' => $this->num_f($line->unit_price, false, $business_details),
+            'unit_price_uf' => $line->unit_price,
+            'tax' => $this->num_f($line->item_tax, false, $business_details),
+            'tax_id' => $line->tax_id,
+            'tax_unformatted' => $line->item_tax,
+            'tax_name' => ! empty($tax_details) ? $tax_details->name : null,
+            'tax_percent' => ! empty($tax_details) ? $tax_details->amount : null,
+            'unit_price_inc_tax' => $this->num_f($line->unit_price_inc_tax, false, $business_details),
+            'unit_price_inc_tax_uf' => $line->unit_price_inc_tax,
+            'unit_price_exc_tax' => $this->num_f($line->unit_price, false, $business_details),
+            'price_exc_tax' => $quantity * $line->unit_price,
+            'unit_price_before_discount' => $this->num_f($line->unit_price, false, $business_details),
+            'unit_price_before_discount_uf' => $line->unit_price,
+            'line_total' => $this->num_f($line->unit_price_inc_tax * $quantity, false, $business_details),
+            'line_total_uf' => $line->unit_price_inc_tax * $quantity,
+            'line_total_exc_tax' => $this->num_f($line->unit_price * $quantity, false, $business_details),
+            'line_total_exc_tax_uf' => $line->unit_price * $quantity,
+            'line_discount' => 0,
+            'line_discount_uf' => 0,
+        ];
     }
 
     public function createOrUpdateSellLines($transaction, $products, $location_id, $return_deleted = false, $status_before = null, $extra_line_parameters = [], $uf_data = true)
@@ -1007,6 +1105,10 @@ class TransactionUtil extends Util
 
             $output['item_discount_label'] = $il->common_settings['item_discount_label'] ?? '';
             $details = $this->_receiptDetailsSellLines($lines, $il, $business_details);
+
+            if ($transaction_type == 'sell' && ! empty($transaction->service_line)) {
+                $details['lines'][] = $this->_receiptDetailsServiceLine($transaction->service_line, $business_details);
+            }
 
             $output['lines'] = $details['lines'];
             $output['taxes'] = [];

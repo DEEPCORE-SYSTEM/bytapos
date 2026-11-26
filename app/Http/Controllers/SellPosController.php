@@ -293,7 +293,11 @@ class SellPosController extends Controller
                 }
             }
 
-            if (! empty($input['products'])) {
+            //Servicio / mano de obra (caja de reparaciones). No es un producto.
+            $service_line = $this->transactionUtil->parseServiceLineInput($input, (int) $request->session()->get('user.business_id'));
+            $input['products'] = $input['products'] ?? [];
+
+            if (! empty($input['products']) || ! empty($service_line)) {
                 $business_id = $request->session()->get('user.business_id');
                 $this->validateSellInputOwnership((int) $business_id, $input);
                 if (! empty($input['has_module_data'])) {
@@ -314,7 +318,7 @@ class SellPosController extends Controller
                 $discount = ['discount_type' => $input['discount_type'],
                     'discount_amount' => $input['discount_amount'],
                 ];
-                $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount);
+                $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount, true, $service_line);
 
                 DB::beginTransaction();
 
@@ -395,6 +399,10 @@ class SellPosController extends Controller
                 Media::uploadMedia($business_id, $transaction, $request, 'shipping_documents', false, 'shipping_document');
 
                 $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id']);
+
+                if (! empty($service_line)) {
+                    $this->transactionUtil->syncServiceLine($transaction, $service_line);
+                }
 
                 if (! $is_direct_sale) {
                     $change_return = $this->dummyPaymentLine;
@@ -953,7 +961,15 @@ class SellPosController extends Controller
             }
 
             $is_direct_sale = false;
-            if (! empty($input['products'])) {
+
+            //Servicio / mano de obra: solo se sincroniza si la caja de reparaciones lo gestionó.
+            $manages_service_line = ! empty($input['repair_service_managed']);
+            $service_line = $manages_service_line
+                ? $this->transactionUtil->parseServiceLineInput($input, (int) $request->session()->get('user.business_id'))
+                : null;
+            $input['products'] = $input['products'] ?? [];
+
+            if (! empty($input['products']) || ! empty($service_line)) {
                 $business_id = (int) $request->session()->get('user.business_id');
                 $transaction_before = Transaction::where('business_id', $business_id)->findOrFail($id);
                 $status_before = $transaction_before->status;
@@ -999,7 +1015,7 @@ class SellPosController extends Controller
                 $discount = ['discount_type' => $input['discount_type'],
                     'discount_amount' => $input['discount_amount'],
                 ];
-                $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount);
+                $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount, true, $service_line);
 
                 if (! empty($request->input('transaction_date'))) {
                     $input['transaction_date'] = $this->productUtil->uf_date($request->input('transaction_date'), true);
@@ -1068,6 +1084,10 @@ class SellPosController extends Controller
                 $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id);
 
                 $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before);
+
+                if ($manages_service_line) {
+                    $this->transactionUtil->syncServiceLine($transaction, $service_line);
+                }
 
                 $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;
 
@@ -1614,8 +1634,6 @@ class SellPosController extends Controller
             if (! empty($brand_id) && ($brand_id != 'all')) {
                 $products->where('p.brand_id', $brand_id);
             }
-
-            $products->where('p.is_repair_service', 0);
 
             if (! empty($request->get('is_enabled_stock'))) {
                 $is_enabled_stock = 0;

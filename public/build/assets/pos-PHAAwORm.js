@@ -588,7 +588,7 @@ $(document).ready(function () {
     //Save invoice as draft
     $("button#pos-draft").click(function () {
         //Check if product is present or not.
-        if ($("table#pos_table tbody").find(".product_row").length <= 0) {
+        if ($("table#pos_table tbody").find(".product_row, .service_row").length <= 0) {
             toastr.warning(LANG.no_products_added);
             return false;
         }
@@ -628,7 +628,7 @@ $(document).ready(function () {
     //Save invoice as Quotation
     $("button#pos-quotation").click(function () {
         //Check if product is present or not.
-        if ($("table#pos_table tbody").find(".product_row").length <= 0) {
+        if ($("table#pos_table tbody").find(".product_row, .service_row").length <= 0) {
             toastr.warning(LANG.no_products_added);
             return false;
         }
@@ -673,7 +673,7 @@ $(document).ready(function () {
     //Finalize invoice, open payment modal
     $("button#pos-finalize").click(function () {
         //Check if product is present or not.
-        if ($("table#pos_table tbody").find(".product_row").length <= 0) {
+        if ($("table#pos_table tbody").find(".product_row, .service_row").length <= 0) {
             toastr.warning(LANG.no_products_added);
             return false;
         }
@@ -703,7 +703,7 @@ $(document).ready(function () {
     //Finalize without showing payment options
     $("button.pos-express-finalize").click(function () {
         //Check if product is present or not.
-        if ($("table#pos_table tbody").find(".product_row").length <= 0) {
+        if ($("table#pos_table tbody").find(".product_row, .service_row").length <= 0) {
             toastr.warning(LANG.no_products_added);
             return false;
         }
@@ -1176,7 +1176,7 @@ $(document).ready(function () {
 
     $("button#submit-sell, button#save-and-print").click(function (e) {
         //Check if product is present or not.
-        if ($("table#pos_table tbody").find(".product_row").length <= 0) {
+        if ($("table#pos_table tbody").find(".product_row, .service_row").length <= 0) {
             toastr.warning(LANG.no_products_added);
             return false;
         }
@@ -1790,8 +1790,7 @@ function pos_product_row(
     variation_id = null,
     purchase_line_id = null,
     weighing_scale_barcode = null,
-    quantity = 1,
-    force_new_row = false
+    quantity = 1
 ) {
     //Get item addition method
     var item_addtn_method = 0;
@@ -1801,7 +1800,7 @@ function pos_product_row(
         item_addtn_method = $("#item_addition_method").val();
     }
 
-    if (item_addtn_method == 0 || force_new_row) {
+    if (item_addtn_method == 0) {
         add_via_ajax = true;
     } else {
         var is_added = false;
@@ -2258,7 +2257,7 @@ function isValidPosForm() {
         $(error).insertAfter($("select#customer_id").parent("div"));
     }
 
-    if ($("tr.product_row").length == 0) {
+    if ($("tr.product_row, tr.service_row").length == 0) {
         flag = false;
         error = '<span class="error">' + LANG.no_products + "</span>";
         $(error).insertAfter($("input#search_product").parent("div"));
@@ -2296,7 +2295,7 @@ function reset_pos_form() {
         set_default_customer();
         set_location();
 
-        $("tr.product_row").remove();
+        $("tr.product_row, tr.service_row").remove();
         $(
             "span.total_quantity, span.price_total, span#total_discount, span#order_tax, span#total_payable, span#shipping_charges_amount"
         ).text(0);

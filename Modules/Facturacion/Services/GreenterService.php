@@ -4,6 +4,7 @@ namespace Modules\Facturacion\Services;
 
 use App\Models\Contact;
 use App\Models\Transaction;
+use App\Models\TransactionServiceLine;
 use Carbon\CarbonImmutable;
 use Closure;
 use Greenter\Model\Client\Client;
@@ -279,6 +280,7 @@ class GreenterService
                 'sell_lines.product.unit',
                 'sell_lines.line_tax',
                 'sell_lines.sub_unit',
+                'service_line.line_tax',
             ]);
 
             $tipoInfo = $this->detectTipoDoc(
@@ -820,6 +822,14 @@ class GreenterService
             $igv += $detailData['igv'];
         }
 
+        //Servicio / mano de obra (caja de reparaciones): ítem de servicio, no es un producto.
+        if ($transaction->service_line !== null) {
+            $detailData = $this->calculateLine($transaction->service_line, $plate);
+            $details[] = $detailData['detail'];
+            $totals[$detailData['affectation']] += $detailData['base'];
+            $igv += $detailData['igv'];
+        }
+
         if ($details === []) {
             throw new RuntimeException('La venta no contiene líneas facturables.');
         }
@@ -937,12 +947,20 @@ class GreenterService
             $percentage = 0.0;
         }
 
-        $description = strtoupper((string) ($line->product?->name ?? 'PRODUCTO '.$line->product_id));
+        $isServiceLine = $line instanceof TransactionServiceLine;
+        $description = $isServiceLine
+            ? TransactionServiceLine::DESCRIPTION
+            : (string) ($line->product?->name ?? 'PRODUCTO '.$line->product_id);
+        $description = strtoupper($description);
         $description = str_replace(']]>', ']] >', trim($description));
-        $product = $line->product;
-        $sku = trim((string) ($product?->sku ?? $line->product_id));
+        $product = $isServiceLine ? null : $line->product;
+        $sku = $isServiceLine
+            ? TransactionServiceLine::SUNAT_CODE
+            : trim((string) ($product?->sku ?? $line->product_id));
         $unitShort = strtoupper(trim((string) ($product?->unit?->short_name ?? '')));
-        if (in_array($unitShort, self::SUPPORTED_UNITS, true)) {
+        if ($isServiceLine) {
+            $unitCode = 'ZZ';
+        } elseif (in_array($unitShort, self::SUPPORTED_UNITS, true)) {
             $unitCode = $unitShort;
         } elseif ($product !== null && (int) $product->enable_stock === 1) {
             $unitCode = 'NIU';

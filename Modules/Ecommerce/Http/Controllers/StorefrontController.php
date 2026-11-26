@@ -1406,7 +1406,6 @@ class StorefrontController extends Controller
     private function baseProductQuery($business_id, $location_id)
     {
         return Product::where('business_id', $business_id)
-            ->where('is_repair_service', 0)
             ->active()
             ->ProductForSales()
             ->forLocation($location_id)
@@ -1429,7 +1428,7 @@ class StorefrontController extends Controller
         return Variation::where('id', $variation_id)
             ->whereHas('product', function ($query) use ($business_id, $location_id) {
                 $query->where('business_id', $business_id)
-                    ->active()
+                            ->active()
                     ->ProductForSales()
                     ->forLocation($location_id);
             })

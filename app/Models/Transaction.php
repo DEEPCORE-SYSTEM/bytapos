@@ -87,6 +87,14 @@ class Transaction extends Model
         return $this->hasMany(\App\Models\TransactionSellLine::class);
     }
 
+    /**
+     * Línea de "Servicio / mano de obra" (caja de reparaciones). Máximo una por venta.
+     */
+    public function service_line()
+    {
+        return $this->hasOne(\App\Models\TransactionServiceLine::class);
+    }
+
     public function contact()
     {
         return $this->belongsTo(\App\Models\Contact::class, 'contact_id');
