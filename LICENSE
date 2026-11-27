@@ -1,21 +1,36 @@
-MIT License
+Copyright (c) 2026 DEEPCORE-SYSTEM. Todos los derechos reservados.
 
-Copyright (c) 2026 DEEPCORE-SYSTEM
+LICENCIA PROPIETARIA - SOFTWARE PRIVADO Y CONFIDENCIAL
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Este software, incluyendo su código fuente, código objeto, documentación,
+diseños, bases de datos y cualquier material asociado (el "Software"), es
+propiedad de DEEPCORE-SYSTEM y/o de sus respectivos licenciantes, y está
+protegido por las leyes de derechos de autor y tratados internacionales.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Queda estrictamente prohibido, sin autorización previa y por escrito del
+titular:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+  1. Copiar, reproducir, modificar, adaptar o crear obras derivadas del
+     Software, total o parcialmente.
+  2. Distribuir, publicar, sublicenciar, vender, alquilar, prestar o
+     transferir de cualquier forma el Software a terceros.
+  3. Realizar ingeniería inversa, descompilar o desensamblar el Software,
+     salvo en la medida en que la ley aplicable lo permita expresamente.
+  4. Eliminar o alterar avisos de derechos de autor, marcas o leyendas de
+     propiedad contenidos en el Software.
+
+El acceso a este Software se concede únicamente a personas o entidades
+expresamente autorizadas por DEEPCORE-SYSTEM, y su uso queda sujeto a los
+términos del contrato o acuerdo de licencia correspondiente. Toda la
+información contenida en el Software tiene carácter confidencial.
+
+Componentes de terceros: el Software puede incluir bibliotecas y componentes
+de terceros que se rigen por sus propias licencias (por ejemplo, los paquetes
+instalados mediante Composer y npm). Dichas licencias se aplican a esos
+componentes y no se ven modificadas por la presente.
+
+EL SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA
+O IMPLÍCITA. EN NINGÚN CASO EL TITULAR SERÁ RESPONSABLE DE RECLAMACIONES,
+DAÑOS U OTRAS RESPONSABILIDADES DERIVADAS DEL USO DEL SOFTWARE.
+
+Para solicitudes de licencia o autorización, contacte a DEEPCORE-SYSTEM.

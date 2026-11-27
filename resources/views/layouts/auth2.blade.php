@@ -16,7 +16,6 @@
         @php
             $isRegistration = request()->is('business/register*');
             $isFullWidth = $isRegistration || $__env->hasSection('auth_full_width');
-            $brandLogo = asset('img/bytahex-brand.png');
         @endphp
 
         @if (session('status'))
@@ -26,7 +25,11 @@
 
         <div class="auth-modern-page">
             <header class="auth-modern-toolbar">
-                <a href="/" class="auth-toolbar-brand">{{ config('app.name', 'POS') }}</a>
+                <a href="/" class="auth-toolbar-brand d-inline-flex align-items-center gap-2">
+                    <span>BYTAPOS</span>
+                    <img src="{{ asset('img/bytahex-brand.png') }}" alt="BYTAHEX"
+                        style="height: 28px; width: 28px; object-fit: contain; border-radius: 5px;">
+                </a>
 
                 <div class="auth-toolbar-actions">
                     {{-- <div class="auth-language-wrap">
@@ -67,11 +70,10 @@
                     <section class="auth-brand-panel">
                         <div class="auth-brand-panel-inner">
                             <p class="auth-brand-kicker">Sistema ERP</p>
-                            <h1 class="auth-brand-title">BYTAPOS</h1>
                             <p class="auth-brand-description">Gestión integral para tu negocio</p>
 
                             <div class="auth-brand-logo-area">
-                                <img src="{{ $brandLogo }}" alt="{{ config('app.name', 'POS') }}" class="auth-brand-logo">
+                                <img src="{{ asset('img/erp-login-illustration.png') }}" alt="Ilustración de un sistema ERP que conecta inventario, ventas, facturación y clientes" class="auth-brand-logo" style="max-width: min(100%, 360px); max-height: 360px; border-radius: 12px;">
                             </div>
                         </div>
                     </section>

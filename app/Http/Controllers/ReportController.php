@@ -435,12 +435,12 @@ class ReportController extends Controller
             $location_filter = '';
             if ($permitted_locations != 'all') {
                 $query->whereIn('vld.location_id', $permitted_locations);
-                $locations_imploded = implode(', ', $permitted_locations);
+                $locations_imploded = implode(', ', array_map('intval', $permitted_locations));
                 $location_filter .= "AND transactions.location_id IN ($locations_imploded) ";
             }
 
             if (! empty($request->input('location_id'))) {
-                $location_id = $request->input('location_id');
+                $location_id = (int) $request->input('location_id');
 
                 $query->where('vld.location_id', $location_id);
 
@@ -1157,7 +1157,7 @@ class ReportController extends Controller
             }
 
             if (! empty($request->input('location_id'))) {
-                $location_id = $request->input('location_id');
+                $location_id = (int) $request->input('location_id');
                 $query->where('t.location_id', $location_id)
                     ->join('product_locations as pl', 'pl.product_id', '=', 'p.id')
                     ->where(function ($q) use ($location_id) {
@@ -1834,12 +1834,12 @@ class ReportController extends Controller
             if ($permitted_locations != 'all') {
                 $query->whereIn('t.location_id', $permitted_locations);
 
-                $locations_imploded = implode(', ', $permitted_locations);
+                $locations_imploded = implode(', ', array_map('intval', $permitted_locations));
                 $location_filter = " LEFT JOIN transactions as t2 on pls.transaction_id=t2.id WHERE t2.location_id IN ($locations_imploded) AND ";
             }
 
             if (! empty($request->input('location_id'))) {
-                $location_id = $request->input('location_id');
+                $location_id = (int) $request->input('location_id');
                 $query->where('t.location_id', $location_id)
                     ->ForLocation($location_id);
 
@@ -2263,6 +2263,7 @@ class ReportController extends Controller
         $location_id = $request->get('location_id', null);
 
         $vld_str = '';
+        $location_id = ! empty($location_id) ? (int) $location_id : null;
         if (! empty($location_id)) {
             $vld_str = "AND vld.location_id=$location_id";
         }
@@ -2386,6 +2387,7 @@ class ReportController extends Controller
         $group_by = $request->get('group_by', null);
 
         $vld_str = '';
+        $location_id = ! empty($location_id) ? (int) $location_id : null;
         if (! empty($location_id)) {
             $vld_str = "AND vld.location_id=$location_id";
         }

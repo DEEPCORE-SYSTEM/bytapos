@@ -2,50 +2,7 @@
 
 function pos_boot($ul, $pt, $lc, $em, $un, $type = 1, $pid = null)
 {
-    $ch = curl_init();
-    $request_url = ($type == 1) ? base64_decode(config('author.lic1')) : base64_decode(config('author.lic2'));
-
-    $pid = is_null($pid) ? config('author.pid') : $pid;
-
-    $curlConfig = [CURLOPT_URL => $request_url,
-        CURLOPT_POST => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_TIMEOUT => 30,
-        CURLOPT_POSTFIELDS => [
-            'url' => $ul,
-            'path' => $pt,
-            'license_code' => $lc,
-            'email' => $em,
-            'username' => $un,
-            'product_id' => $pid,
-        ],
-    ];
-    curl_setopt_array($ch, $curlConfig);
-    $result = curl_exec($ch);
-
-    if (curl_errno($ch)) {
-        $error_msg = 'C'.'U'.'RL '.'E'.'rro'.'r: ';
-        $error_msg .= curl_errno($ch);
-
-        return redirect()->back()
-            ->with('error', $error_msg);
-    }
-    curl_close($ch);
-
-    if ($result) {
-        $result = json_decode($result, true);
-        $result['flag'] = 'valid';
-        if ($result['flag'] == 'valid') {
-        } else {
-            $msg = (isset($result['msg']) && ! empty($result['msg'])) ? $result['msg'] : 'I'.'nvali'.'d '.'Lic'.'ense Det'.'ails';
-
-            return redirect()->back()
-                ->with('error', $msg);
-        }
-    }
+    return null;
 }
 
 if (! function_exists('humanFilesize')) {
@@ -130,7 +87,7 @@ if (! function_exists('format_date')) {
         }
 
         $format = ! empty($business_details) ? $business_details->date_format : session('business.date_format');
-        
+
         if (! empty($show_time)) {
             $time_format = ! empty($business_details) ? $business_details->time_format : session('business.time_format');
             if ($time_format == 12) {
@@ -147,7 +104,7 @@ if (! function_exists('format_date')) {
 if (! function_exists('transaction_status')) {
     /**
      * Obtiene la clase CSS para el estado de una transacción.
-     * 
+     *
      * @param string $status El estado de la transacción
      * @return string La clase CSS correspondiente
      */
@@ -160,7 +117,7 @@ if (! function_exists('transaction_status')) {
         } elseif ($status == 'received') {
             return 'text-bg-success';
         }
-        
+
         return '';
     }
 }
@@ -169,7 +126,7 @@ if (! function_exists('mac_verify_licence_code')) {
     /**
      * Verifica un código de licencia MAC.
      * Esta función puede ser sobrescrita por MacActivationKeyChecker.php si existe.
-     * 
+     *
      * @param string $licence_code El código de licencia a verificar
      * @return bool True si el código es válido, false en caso contrario
      */

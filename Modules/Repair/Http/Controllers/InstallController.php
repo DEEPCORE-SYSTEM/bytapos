@@ -68,10 +68,8 @@ class InstallController extends Controller
             DB::beginTransaction();
 
             request()->validate(
-                ['license_code' => 'required',
-                    'login_username' => 'required'],
-                ['license_code.required' => 'License code is required',
-                    'login_username.required' => 'Username is required']
+                ['login_username' => 'required'],
+                ['login_username.required' => 'Username is required']
             );
 
             $license_code = request()->license_code;

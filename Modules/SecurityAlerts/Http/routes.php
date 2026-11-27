@@ -9,7 +9,12 @@ Route::get('security-alerts/webhook', [WebhookController::class, 'verify'])->mid
 Route::post('security-alerts/webhook', [WebhookController::class, 'receive'])->middleware('throttle:300,1')->name('securityalerts.webhook.receive');
 
 Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'security-alerts'], function () {
-    Route::post('install', [InstallController::class, 'index'])->name('securityalerts.install');
+    Route::get('install', [InstallController::class, 'index'])
+        ->name('securityalerts.install.form');
+
+    Route::post('install', [InstallController::class, 'install'])
+        ->name('securityalerts.install');
+
     Route::post('install/update', [InstallController::class, 'update'])->name('securityalerts.install.update');
     Route::post('install/uninstall', [InstallController::class, 'uninstall'])->name('securityalerts.install.uninstall');
     Route::middleware(['module.installed:SecurityAlerts', 'subscription.module:securityalerts_module'])->group(function () {

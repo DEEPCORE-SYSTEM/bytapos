@@ -230,7 +230,8 @@ class ProductController extends Controller
                     }
                 )
                 ->editColumn('product', function ($row) {
-                    $product = $row->is_inactive == 1 ? $row->product.' <span class="badge bg-body-secondary">'.__('lang_v1.inactive').'</span>' : $row->product;
+                    $product = e($row->product);
+                    $product = $row->is_inactive == 1 ? $product.' <span class="badge bg-body-secondary">'.__('lang_v1.inactive').'</span>' : $product;
 
                     $product = $row->not_for_selling == 1 ? $product.' <span class="badge bg-body-secondary">'.__('lang_v1.not_for_selling').
                         '</span>' : $product;

@@ -8,7 +8,17 @@ use Illuminate\Support\Facades\Artisan;
 
 class InstallController extends Controller
 {
-    public function index() { return $this->update(); }
+    public function index()
+    {
+        abort_unless(auth()->user()?->can('superadmin'), 403);
+
+        return view('securityalerts::install');
+    }
+
+    public function install()
+    {
+        return $this->update();
+    }
 
     public function update()
     {

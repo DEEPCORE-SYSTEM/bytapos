@@ -29,19 +29,19 @@ action="{{route('install.update')}}">
 <div class="col-md-4">
 <div class="mb-3">
 <label for="envato_purchase_code" class="form-label">Envato Purchase Code:*</label>
-<input type="text" name="ENVATO_PURCHASE_CODE" required class="form-control" value="NullJungle" id="envato_purchase_code">
+<input type="text" name="ENVATO_PURCHASE_CODE" class="form-control" value="" id="envato_purchase_code">
 </div>
 </div>
 <div class="col-md-4">
 <div class="mb-3">
 <label for="envato_username" class="form-label">Envato Username:*</label>
-<input type="text" name="ENVATO_USERNAME" required class="form-control" value="NullJungle" id="envato_username">
+<input type="text" name="ENVATO_USERNAME" class="form-control" value="" id="envato_username">
 </div>
 </div>
 <div class="col-md-4">
 <div class="mb-3">
 <label for="envato_email" class="form-label">Your Email:</label>
-<input type="email" name="ENVATO_EMAIL" class="form-control" id="envato_email" value="NullJungle@gmail.com" placeholder="optional">
+<input type="email" name="ENVATO_EMAIL" class="form-control" id="envato_email" value="" placeholder="optional">
 <p class="form-text">For Newsletter & support</p>
 </div>
 </div>

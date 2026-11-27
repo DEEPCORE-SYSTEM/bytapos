@@ -1,6 +1,12 @@
 @extends('layouts.home')
 @section('title', config('app.name'))
 @section('content')
+    @php
+        $business_logo = Session::get('business.logo');
+        $business_logo_exists = ! empty($business_logo)
+            && file_exists(public_path('uploads/business_logos/'.$business_logo));
+        $business_name = Session::get('business.name', env('APP_TITLE', config('app.name')));
+    @endphp
     <style>
         .welcome-page {
             position: relative;
@@ -102,9 +108,12 @@
 
     <main class="welcome-page">
         <div class="welcome-rule"></div>
-        <h1 class="welcome-title">BYTAPOS ERP</h1>
         <div class="welcome-logo-wrap">
-            <img src="{{ asset('img/bytahex-brand.png') }}" alt="{{ config('app.name') }}" class="welcome-logo">
+            @if ($business_logo_exists)
+                <img src="{{ asset('uploads/business_logos/'.$business_logo) }}" alt="{{ $business_name }}" class="welcome-logo">
+            @else
+                <div class="welcome-title">{{ $business_name }}</div>
+            @endif
         </div>
         <div class="welcome-rule welcome-rule-bottom"></div>
     </main>

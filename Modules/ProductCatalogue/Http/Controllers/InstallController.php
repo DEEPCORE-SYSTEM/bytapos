@@ -63,11 +63,9 @@ class InstallController extends Controller
         try {
             request()->validate(
                 [
-                    'license_code' => 'required',
                     'login_username' => 'required'
                 ],
                 [
-                    'license_code.required' => 'License code is required',
                     'login_username.required' => 'Username is required'
                 ]
             );

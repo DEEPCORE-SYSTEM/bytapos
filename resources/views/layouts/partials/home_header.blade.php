@@ -1,7 +1,15 @@
+@php
+    $business_logo = Session::get('business.logo');
+    $business_logo_exists = ! empty($business_logo)
+        && file_exists(public_path('uploads/business_logos/'.$business_logo));
+    $business_name = Session::get('business.name', env('APP_TITLE', config('app.name')));
+@endphp
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom sticky-top">
     <div class="container-fluid px-3 px-lg-4">
-        <a class="navbar-brand fw-semibold" href="{{ url('/') }}">
-            {{ env('APP_TITLE', config('app.name')) }}
+        <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" href="{{ url('/') }}">
+            <span>BYTAPOS</span>
+            <img src="{{ asset('img/bytahex-brand.png') }}"
+                alt="BYTAHEX" style="height: 28px; width: 28px; object-fit: contain; border-radius: 5px;">
         </a>
 
         <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#public-navbar"

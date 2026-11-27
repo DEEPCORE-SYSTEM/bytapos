@@ -10,7 +10,7 @@
 <div class="card card-primary card-outline active">
 <div class="card-body">
 <h3 class="text-success">
-Welcome to POS Installation! - Nulled By NUllJungle
+Welcome to POS Installation!
 </h3>
 <p><strong class="text-danger">[IMPORTANT]</strong> Before you start installing make sure you have following information ready with you:</p>
 <ol>

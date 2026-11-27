@@ -1376,12 +1376,12 @@ class ProductUtil extends Util
         if ($permitted_locations != 'all') {
             $query->whereIn('vld.location_id', $permitted_locations);
 
-            $locations_imploded = implode(', ', $permitted_locations);
+            $locations_imploded = implode(', ', array_map('intval', $permitted_locations));
             $location_filter .= "AND transactions.location_id IN ($locations_imploded) ";
         }
 
         if (!empty($filters['location_id'])) {
-            $location_id = $filters['location_id'];
+            $location_id = (int) $filters['location_id'];
 
             $query->where('vld.location_id', $location_id);
 
