@@ -1,6 +1,6 @@
 <?php
 
-Route::group(['middleware' => ['web', 'authh', 'SetSessionData', 'auth', 'subscription.module:manufacturing_module', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'manufacturing', 'namespace' => 'Modules\Manufacturing\Http\Controllers'], function () {
+Route::group(['middleware' => ['web', 'authh', 'SetSessionData', 'auth', 'subscription.module:manufacturing_module', 'license.module:manufacturing', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'manufacturing', 'namespace' => 'Modules\Manufacturing\Http\Controllers'], function () {
     Route::get('/install', 'InstallController@index');
     Route::post('/install', 'InstallController@install');
     Route::post('/install/update', 'InstallController@update');

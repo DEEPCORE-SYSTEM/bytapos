@@ -24,26 +24,9 @@
 <form class="form" id="details_form" method="post"
 action="{{$action_url}}">
 {{ csrf_field() }}
-<h4> License Details <small class="text-danger">Make sure to provide correct licensing information</small></h4>
-<hr/>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="license_code" class="form-label">License Code:*</label>
-<input type="text" name="license_code" required class="form-control" id="license_code">
-</div>
-</div>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="login_username" class="form-label">Login Username:*</label>
-<input type="text" name="login_username" required class="form-control" id="login_username">
-</div>
-</div>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="envato_email" class="form-label">Your Email:</label>
-<input type="email" name="ENVATO_EMAIL" class="form-control" id="envato_email" placeholder="optional">
-<p class="form-text">For Newsletter & support</p>
-</div>
+<div class="alert alert-info">
+El módulo se habilita según la <strong>licencia Bytahex</strong> de esta instalación.
+Si no está incluido en su plan, contacte a Bytahex. Puede revisar su licencia en <a href="{{ route('license.show') }}">Licencia</a>.
 </div>
 <div class="col-md-12">
 <button type="submit" id="install_button" class="btn btn-primary float-end">I Agree, Install</button>

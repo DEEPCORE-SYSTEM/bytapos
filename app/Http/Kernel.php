@@ -15,6 +15,8 @@ class Kernel extends HttpKernel
         \App\Http\Middleware\SecurityHeadersMiddleware::class,
         \App\Http\Middleware\IpBlockingMiddleware::class,
         \App\Http\Middleware\AuditAccessMiddleware::class,
+        // Global: cubre todas las rutas (web, api, Connector, módulos).
+        \App\Http\Middleware\EnsureValidLicense::class,
     ];
 
     protected $middlewareGroups = [
@@ -63,6 +65,7 @@ class Kernel extends HttpKernel
 
         'superadmin' => \App\Http\Middleware\Superadmin::class,
         'CheckUserLogin' => \App\Http\Middleware\CheckUserLogin::class,
+        'license.module' => \App\Http\Middleware\EnsureLicensedModule::class,
     ];
 
     protected $middlewarePriority = [

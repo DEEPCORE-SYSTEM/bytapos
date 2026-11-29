@@ -1,7 +1,7 @@
 <?php
 
 Route::group([
-    'middleware' => ['api', 'module.installed:Ai', 'auth:api', 'subscription.module:ai_module', 'throttle:20,1'],
+    'middleware' => ['api', 'module.installed:Ai', 'auth:api', 'subscription.module:ai_module', 'license.module:ai', 'throttle:20,1'],
     'namespace' => '\\Modules\\Ai\\Http\\Controllers',
     'prefix' => 'ai',
 ], function () {

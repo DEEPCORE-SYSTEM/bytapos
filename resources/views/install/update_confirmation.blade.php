@@ -24,29 +24,7 @@
 <form class="form" id="details_form" method="post"
 action="{{route('install.update')}}">
 {{ csrf_field() }}
-<h4>License Details</h4>
-<hr/>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="envato_purchase_code" class="form-label">Envato Purchase Code:*</label>
-<input type="text" name="ENVATO_PURCHASE_CODE" class="form-control" value="" id="envato_purchase_code">
-</div>
-</div>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="envato_username" class="form-label">Envato Username:*</label>
-<input type="text" name="ENVATO_USERNAME" class="form-control" value="" id="envato_username">
-</div>
-</div>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="envato_email" class="form-label">Your Email:</label>
-<input type="email" name="ENVATO_EMAIL" class="form-control" id="envato_email" value="" placeholder="optional">
-<p class="form-text">For Newsletter & support</p>
-</div>
-</div>
-@include('install.partials.i_service')
-@include('install.partials.e_license')
+<p>Se actualizará la base de datos a la nueva versión de BytaPOS. Haga un respaldo antes de continuar.</p>
 <div class="col-md-12">
 <button type="submit" id="install_button" class="btn btn-primary float-end">I Agree, Update</button>
 </div>

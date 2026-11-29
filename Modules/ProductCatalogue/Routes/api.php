@@ -13,6 +13,6 @@ use Illuminate\Http\Request;
 |
 */
 
-Route::middleware(['auth:api', 'subscription.active', 'subscription.module:productcatalogue_module'])->get('/productcatalogue', function (Request $request) {
+Route::middleware(['auth:api', 'subscription.active', 'subscription.module:productcatalogue_module', 'license.module:productcatalogue'])->get('/productcatalogue', function (Request $request) {
     return $request->user();
 });

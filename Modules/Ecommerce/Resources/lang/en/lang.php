@@ -468,4 +468,23 @@ return [
     'payment_review' => 'Payment under review',
     'payment_rejected' => 'Payment rejected',
     'expired' => 'Reservation expired',
+
+    // Panel de pedidos (claves que faltaban en inglés)
+    'quick_status_updated' => 'Order #:order status updated to :status.',
+    'batch_update_success' => ':count orders updated successfully.',
+    'kanban_view' => 'Kanban view',
+    'list_view' => 'List view',
+    'date_range' => 'Date range',
+    'all_time' => 'All time',
+    'today' => 'Today',
+    'this_week' => 'This week',
+    'this_month' => 'This month',
+    'avg_ticket' => 'Average ticket',
+    'sales_trend' => 'Online sales trend',
+    'order_distribution' => 'Orders by status',
+    'batch_change_status' => 'Change status in bulk',
+    'apply_to_selected' => 'Apply to selected',
+    'whatsapp_template_confirm' => 'Hello :name, greetings from our online store. Your order #:order for :total is now: :status.',
+    'whatsapp_chat' => 'Contact on WhatsApp',
+    'drag_drop_notice' => 'Drag orders between columns to update their status instantly.',
 ];

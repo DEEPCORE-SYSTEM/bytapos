@@ -53,7 +53,8 @@ class BusinessController extends Controller
 
     public function getRegister()
     {
-        if (! config('constants.allow_registration')) {
+        // Registro de empresas: primera empresa o licencia con "superadmin".
+        if (! $this->businessUtil->isBusinessRegistrationOpen()) {
             return redirect('/');
         }
 
@@ -83,7 +84,8 @@ class BusinessController extends Controller
 
     public function postRegister(Request $request)
     {
-        if (! config('constants.allow_registration')) {
+        // Registro de empresas: primera empresa o licencia con "superadmin".
+        if (! $this->businessUtil->isBusinessRegistrationOpen()) {
             return redirect('/');
         }
 

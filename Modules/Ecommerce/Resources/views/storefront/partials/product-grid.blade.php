@@ -15,16 +15,16 @@
         {{-- Section Header (PowerTech Style) --}}
         <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; flex-wrap: wrap; gap: 12px;">
             <div>
-                <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 800; color: #f97316; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">
+                <div class="store-products-eyebrow" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 800; color: #f97316; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">
                     <i data-lucide="sparkles" style="width: 14px; height: 14px; color: #f97316;"></i>
                     <span>EXPLORA NUESTRO CATÁLOGO</span>
                 </div>
-                <h2 style="font-size: 1.85rem; font-weight: 900; color: #1a1a1a; letter-spacing: -0.02em;">
+                <h2 class="store-products-title" style="font-size: 1.85rem; font-weight: 900; color: #1a1a1a; letter-spacing: -0.02em;">
                     Productos Destacados
                 </h2>
             </div>
             
-            <a href="{{ $catalogUrl }}" style="background: #f8f9fa; border: 1px solid #dee2e6; color: #212529; padding: 10px 22px; border-radius: 99px; font-size: 0.82rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;"
+            <a href="{{ $catalogUrl }}" class="store-products-view-all" style="background: #f8f9fa; border: 1px solid #dee2e6; color: #212529; padding: 10px 22px; border-radius: 99px; font-size: 0.82rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;"
                onmouseover="this.style.background='#e0f2fe'; this.style.borderColor='#0284c7'; this.style.color='#0284c7';"
                onmouseout="this.style.background='#f8f9fa'; this.style.borderColor='#dee2e6'; this.style.color='#212529';">
                 <span>Ver Todos los Productos</span>
@@ -40,7 +40,7 @@
                         $price = (float) ($product['priceMin'] ?? 0);
                         $refPrice = 0;
                     @endphp
-                    <article style="background: #ffffff; border: 1px solid #e9ecef; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.03);"
+                    <article class="store-product-card" style="background: #ffffff; border: 1px solid #e9ecef; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease; box-shadow: 0 2px 8px rgba(0,0,0,0.03);"
                              onmouseover="this.style.borderColor='#0284c7'; this.style.boxShadow='0 10px 26px rgba(0,0,0,0.09)'; this.style.transform='translateY(-3px)';"
                              onmouseout="this.style.borderColor='#e9ecef'; this.style.boxShadow='0 2px 8px rgba(0,0,0,0.03)'; this.style.transform='none';">
                         
@@ -59,7 +59,7 @@
 
                                 {{-- PowerTech Delivery Badge (Top Right) --}}
                                 <div style="position: absolute; top: 10px; right: 10px;">
-                                    <span style="background: #e0f2fe; color: #0369a1; font-size: 0.68rem; font-weight: 800; padding: 4px 8px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px;">
+                                    <span class="store-product-badge" style="background: #e0f2fe; color: #0369a1; font-size: 0.68rem; font-weight: 800; padding: 4px 8px; border-radius: 5px; display: inline-flex; align-items: center; gap: 4px;">
                                         <span style="width: 5px; height: 5px; border-radius: 50%; background: #0284c7;"></span>
                                         Ver producto
                                     </span>
@@ -69,12 +69,12 @@
                             {{-- Product Content --}}
                             <div style="padding: 14px 16px 8px;">
                                 {{-- Brand Line --}}
-                                <span style="font-size: 0.72rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 4px;">
+                                <span class="store-product-category" style="font-size: 0.72rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 4px;">
                                     {{ $product['brand'] ?? ($product['category'] ?? 'TIENDA OFICIAL') }}
                                 </span>
 
                                 {{-- Title --}}
-                                <a href="{{ $product['url'] ?? '#' }}" style="font-size: 0.95rem; font-weight: 800; color: #1a1a1a; text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; min-height: 2.7em; transition: color 0.15s;"
+                                <a href="{{ $product['url'] ?? '#' }}" class="store-product-name" style="font-size: 0.95rem; font-weight: 800; color: #1a1a1a; text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; min-height: 2.7em; transition: color 0.15s;"
                                    onmouseover="this.style.color='#0284c7'" onmouseout="this.style.color='#1a1a1a'">
                                     {{ $product['name'] }}
                                 </a>
@@ -92,7 +92,7 @@
                             {{-- PowerTech Pricing Box --}}
                             <div style="background: #f8f9fa; border: 1px solid #f1f3f5; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;">
                                 <div style="display: flex; align-items: baseline; gap: 8px;">
-                                    <span style="font-size: 1.45rem; font-weight: 900; color: #0284c7; letter-spacing: -0.01em;">
+                                    <span class="store-product-price" style="font-size: 1.45rem; font-weight: 900; color: #0284c7; letter-spacing: -0.01em;">
                                         {{ $sym . number_format($price, $prec) }}
                                     </span>
                                     @if($refPrice > $price)
@@ -101,13 +101,13 @@
                                         </span>
                                     @endif
                                 </div>
-                                <div style="font-size: 0.68rem; color: #6c757d; font-weight: 600; margin-top: 2px;">
+                                <div class="store-product-price-note" style="font-size: 0.68rem; color: #6c757d; font-weight: 600; margin-top: 2px;">
                                     Precio exclusivo online
                                 </div>
                             </div>
 
                             {{-- Logistics Indicators --}}
-                            <div style="font-size: 0.7rem; color: #495057; font-weight: 700; margin-bottom: 12px; display: flex; flex-direction: column; gap: 3px;">
+                            <div class="store-product-logistics" style="font-size: 0.7rem; color: #495057; font-weight: 700; margin-bottom: 12px; display: flex; flex-direction: column; gap: 3px;">
                                 <div style="display: flex; align-items: center; gap: 4px; color: #0284c7;">
                                     <i data-lucide="truck" style="width: 13px; height: 13px;"></i>
                                     <span>Envío a domicilio disponible</span>
@@ -120,7 +120,7 @@
 
                             {{-- Button (PowerTech Green / Black button) --}}
                             @if (!empty($product['addToCart']))
-                                <button type="button" onclick="addToCart({{ $product['id'] }}, {{ $product['addToCart']['variationId'] }}, 1, '{{ $product['addToCart']['action'] }}')"
+                                <button type="button" class="store-product-action" onclick="addToCart({{ $product['id'] }}, {{ $product['addToCart']['variationId'] }}, 1, '{{ $product['addToCart']['action'] }}')"
                                         id="add-to-cart-{{ $product['id'] }}"
                                         style="width: 100%; background: #0284c7; color: #ffffff; border: none; padding: 11px 16px; border-radius: 99px; font-weight: 900; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s;"
                                         onmouseover="this.style.background='#0369a1'; this.style.boxShadow='0 4px 10px rgba(2,132,199,0.25)';"
@@ -129,7 +129,7 @@
                                     <span>Agregar al Carrito</span>
                                 </button>
                             @else
-                                <a href="{{ $product['url'] ?? '#' }}" style="width: 100%; box-sizing: border-box; background: #0284c7; color: #ffffff; text-decoration: none; padding: 11px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 900; text-align: center; display: block; text-transform: uppercase; letter-spacing: 0.05em; transition: background 0.2s;"
+                                <a href="{{ $product['url'] ?? '#' }}" class="store-product-action" style="width: 100%; box-sizing: border-box; background: #0284c7; color: #ffffff; text-decoration: none; padding: 11px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 900; text-align: center; display: block; text-transform: uppercase; letter-spacing: 0.05em; transition: background 0.2s;"
                                    onmouseover="this.style.background='#0369a1'" onmouseout="this.style.background='#0284c7'">
                                     Ver Detalle
                                 </a>

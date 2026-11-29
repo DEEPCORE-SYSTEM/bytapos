@@ -28,6 +28,11 @@ class InstallController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        // Licencia Bytahex: el módulo debe estar incluido (en SaaS decide la suscripción).
+        if (! app(\App\Services\Licensing\LicenseManager::class)->hasModule('essentials')) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => __('El módulo no está incluido en la licencia Bytahex de esta instalación.')]);
+        }
+
         // Define STDIN if not defined (for web context)
         if (!defined('STDIN')) {
             define('STDIN', fopen('php://stdin', 'r'));

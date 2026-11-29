@@ -13,8 +13,7 @@
     {{-- 1. Hero Banner Principal --}}
     @include('ecommerce::storefront.partials.powertech-hero')
 
-    {{-- 2. Burbujas Circulares de Categorías (Acceso rápido para no perderse) --}}
-    @include('ecommerce::storefront.partials.categories')
+    {{-- Las categorías se acceden desde el botón "Categorías" del encabezado. --}}
 
     {{-- 3. Vitrina de Productos Destacados y Ofertas --}}
     @include('ecommerce::storefront.partials.product-grid')

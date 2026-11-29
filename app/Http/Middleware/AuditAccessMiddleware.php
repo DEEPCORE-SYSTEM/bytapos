@@ -67,7 +67,7 @@ class AuditAccessMiddleware
             'new_password', 'token', 'api_key', 'secret', 'credit_card',
             'cvv', 'ssn', 'card_security', 'card_number', 'bank_account_number',
             'stripe_token', 'stripetoken', 'razorpay_payment_id', 'clave_sol', 'sol_password',
-            'certificate_password', 'client_secret', 'access_token', 'refresh_token',
+            'certificate_password', 'client_secret', 'access_token', 'refresh_token', 'license_key', 'activation_secret',
             'authorization', 'cookie'
         ];
 
@@ -76,6 +76,7 @@ class AuditAccessMiddleware
             if (in_array($normalizedField, $sensitiveFields, true)
                 || str_contains($normalizedField, 'password')
                 || str_contains($normalizedField, 'secret')
+                || str_contains($normalizedField, 'license_key')
                 || str_ends_with($normalizedField, '_token')) {
                 $parameters[$field] = '***REDACTED***';
             } elseif (is_array($value)) {

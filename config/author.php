@@ -8,5 +8,4 @@ return [
     'email' => 'thewebLabs@gmail.com',
     'app_version' => '1.0',
     'pid' => 1,
-    'envato_purchase_code' => env('ENVATO_PURCHASE_CODE', 0),
 ];

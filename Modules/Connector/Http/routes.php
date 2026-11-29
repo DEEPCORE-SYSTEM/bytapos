@@ -2,13 +2,13 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::group(['middleware' => ['web', 'SetSessionData', 'auth', 'subscription.module:connector_module', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'connector', 'namespace' => 'Modules\Connector\Http\Controllers'], function () {
+Route::group(['middleware' => ['web', 'SetSessionData', 'auth', 'subscription.module:connector_module', 'license.module:connector', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'connector', 'namespace' => 'Modules\Connector\Http\Controllers'], function () {
     Route::get('/api', 'ConnectorController@index');
     Route::resource('/client', 'ClientController')->except(['update']);
     Route::get('/regenerate', 'ClientController@regenerate');
 });
 
-Route::group(['as' => 'connector.api.', 'middleware' => ['auth:api', 'subscription.module:connector_module', 'timezone'], 'prefix' => 'connector/api', 'namespace' => 'Modules\Connector\Http\Controllers\Api'], function () {
+Route::group(['as' => 'connector.api.', 'middleware' => ['auth:api', 'subscription.module:connector_module', 'license.module:connector', 'timezone'], 'prefix' => 'connector/api', 'namespace' => 'Modules\Connector\Http\Controllers\Api'], function () {
     Route::resource('business-location', 'BusinessLocationController', ['only' => ['index', 'show']]);
 
     Route::resource('contactapi', 'ContactController', ['only' => ['index', 'show', 'store', 'update']]);
@@ -70,7 +70,7 @@ Route::group(['as' => 'connector.api.', 'middleware' => ['auth:api', 'subscripti
     Route::post('update-password', 'UserController@updatePassword');
 });
 
-Route::group(['middleware' => ['auth:api', 'subscription.module:connector_module', 'timezone'], 'prefix' => 'connector/api/crm', 'namespace' => 'Modules\Connector\Http\Controllers\Api\Crm'], function () {
+Route::group(['middleware' => ['auth:api', 'subscription.module:connector_module', 'license.module:connector', 'timezone'], 'prefix' => 'connector/api/crm', 'namespace' => 'Modules\Connector\Http\Controllers\Api\Crm'], function () {
 
     Route::resource('follow-ups', 'FollowUpController', ['only' => ['index', 'store', 'show', 'update']]);
 

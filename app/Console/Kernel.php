@@ -12,6 +12,7 @@ class Kernel extends ConsoleKernel
 
     protected function schedule(Schedule $schedule)
     {
+        $schedule->command('license:refresh')->dailyAt('04:15')->withoutOverlapping();
         $schedule->command('ecommerce:release-expired-reservations')->everyFifteenMinutes()->withoutOverlapping();
         $schedule->command('facturacion:check-certificates --days=30')->dailyAt('08:00')->withoutOverlapping();
         if (class_exists(\Modules\SecurityAlerts\Console\SendAlerts::class)) {

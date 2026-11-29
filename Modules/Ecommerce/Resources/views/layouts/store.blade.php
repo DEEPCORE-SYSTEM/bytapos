@@ -43,10 +43,14 @@
             @include('ecommerce::storefront.partials.footer')
         </div>
 
-        {{-- Bottom nav móvil; las páginas con barra sticky propia (producto, carrito) la ocultan --}}
+        {{-- Sin barra de navegación inferior en móvil: el encabezado ya tiene buscador,
+             categorías, cuenta y carrito. Solo las páginas con barra de pago propia
+             (producto, carrito) reservan espacio abajo. --}}
         @sectionMissing('hide-mobile-nav')
-            @include('ecommerce::storefront.partials.bottom-nav')
+            <style>@media (max-width: 767px) { .store-main { padding-bottom: env(safe-area-inset-bottom, 0px) !important; } }</style>
         @endif
+
+        @include('ecommerce::storefront.partials.whatsapp-float', ['waFloatRaised' => View::hasSection('hide-mobile-nav')])
 
         <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
         @if ($perfJsFile ?? null)

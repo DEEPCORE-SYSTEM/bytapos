@@ -16,6 +16,7 @@ foreach ([
 }
 
 require __DIR__.'/install_r.php';
+require __DIR__.'/license.php';
 
 Route::middleware(['setData'])->group(function () {
     Route::get('/', LandingController::class);

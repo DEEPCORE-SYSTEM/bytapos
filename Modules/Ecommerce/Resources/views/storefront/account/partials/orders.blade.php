@@ -81,7 +81,7 @@
                 default => '#92400e',
             };
 
-            $orderUrl = route('ecommerce.order.success', [request()->route('business_id'), request()->route('location_id'), $order->order_number]);
+            $orderUrl = route('ecommerce.order.success', [request()->route('business_id'), $order->order_number]);
             $needsPaymentProof = in_array($status, ['pending_payment', 'payment_rejected'], true);
         @endphp
 

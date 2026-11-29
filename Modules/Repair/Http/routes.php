@@ -12,13 +12,13 @@ Route::middleware(['web'])->get('/repair', function () {
     return redirect()->to('/');
 })->name('repair.redirect');
 
-Route::middleware(['web', 'throttle:10,1'])->group(function () {
+Route::middleware(['web', 'throttle:10,1', 'license.module:repair'])->group(function () {
     Route::get('/repair-status', 'Modules\Repair\Http\Controllers\CustomerRepairStatusController@index')->name('repair-status');
     Route::post('/post-repair-status', 'Modules\Repair\Http\Controllers\CustomerRepairStatusController@postRepairStatus')
         ->middleware('throttle:5,1')
         ->name('post-repair-status');
 });
-Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscription.module:repair_module', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'repair', 'namespace' => 'Modules\Repair\Http\Controllers'], function () {
+Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscription.module:repair_module', 'license.module:repair', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'repair', 'namespace' => 'Modules\Repair\Http\Controllers'], function () {
     Route::get('edit-repair/{id}/status', 'RepairController@editRepairStatus');
     Route::post('update-repair-status', 'RepairController@updateRepairStatus');
     Route::delete('delete-media/{id}', 'RepairController@deleteMedia');

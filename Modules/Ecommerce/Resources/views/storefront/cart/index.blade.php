@@ -217,6 +217,31 @@
                             </div>
                         </div>
 
+                        {{-- Enviar el pedido completo por WhatsApp --}}
+                        @php
+                            $waCartUrl = $frontendData['business']['whatsAppUrl'] ?? null;
+                            $waLines = ['Hola ' . ($frontendData['business']['name'] ?? '') . ', quiero hacer este pedido:', ''];
+                            foreach ($cartItems as $waItem) {
+                                $waName = $waItem['productName'] . (!empty($waItem['variationName']) ? ' - ' . $waItem['variationName'] : '');
+                                $waLines[] = '• ' . (int) $waItem['quantity'] . ' x ' . $waName
+                                    . (!empty($waItem['sku']) ? ' (SKU ' . $waItem['sku'] . ')' : '')
+                                    . ' — ' . $sym . number_format((float) $waItem['lineTotal'], $prec);
+                            }
+                            $waLines[] = '';
+                            $waLines[] = 'Total: ' . $sym . number_format($total, $prec);
+                            $waLines[] = '';
+                            $waLines[] = '¿Me confirman disponibilidad y forma de entrega?';
+                            $waCartLink = $waCartUrl ? $waCartUrl . '?text=' . rawurlencode(implode("\n", $waLines)) : null;
+                        @endphp
+                        @if ($waCartLink)
+                            <a href="{{ $waCartLink }}" target="_blank" rel="noopener noreferrer"
+                               style="background: #25D366; color: #ffffff;"
+                               class="mt-2 inline-flex w-full items-center justify-center gap-2 py-3.5 px-4 font-black text-xs uppercase tracking-wider rounded-full hover:opacity-90 transition-all shadow-md">
+                                <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true" style="width:18px;height:18px;"><path d="M16.004 3C9.374 3 3.99 8.383 3.99 15.012c0 2.117.553 4.186 1.604 6.006L3.9 27.1l6.24-1.637a12 12 0 0 0 5.86 1.52h.005c6.628 0 12.012-5.383 12.012-12.012C28.017 8.383 22.633 3 16.004 3Zm5.47 14.497c-.3-.15-1.774-.875-2.05-.975-.274-.1-.474-.15-.674.15-.2.3-.774.975-.949 1.175-.175.2-.35.225-.65.075-.3-.15-1.266-.467-2.41-1.488-.892-.795-1.494-1.776-1.669-2.076-.175-.3-.019-.462.131-.611.135-.134.3-.35.45-.525.15-.175.2-.3.3-.5.1-.2.05-.375-.025-.525-.075-.15-.674-1.625-.924-2.225-.243-.584-.49-.505-.674-.514l-.574-.01a1.1 1.1 0 0 0-.8.375c-.274.3-1.049 1.025-1.049 2.5s1.074 2.9 1.224 3.1c.15.2 2.114 3.228 5.122 4.527.716.309 1.274.493 1.71.632.718.228 1.372.196 1.889.119.576-.086 1.774-.725 2.024-1.425.25-.7.25-1.3.175-1.425-.075-.125-.274-.2-.574-.35Z"/></svg>
+                                Enviar pedido por WhatsApp
+                            </a>
+                        @endif
+
                         {{-- Checkout Form embedded --}}
                         @if (!empty($checkout['action']))
                             <div class="mt-6 border-t border-slate-100 pt-6">

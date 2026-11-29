@@ -61,29 +61,14 @@ class InstallController extends Controller
     public function install()
     {
         try {
-            request()->validate(
-                [
-                    'login_username' => 'required'
-                ],
-                [
-                    'login_username.required' => 'Username is required'
-                ]
-            );
+            // Licencia Bytahex: el módulo debe estar incluido (en SaaS decide la suscripción).
+            if (! app(\App\Services\Licensing\LicenseManager::class)->hasModule('productcatalogue')) {
+                if (DB::transactionLevel() > 0) {
+                    DB::rollBack();
+                }
 
-            DB::beginTransaction();
-
-            // Define STDIN if not defined (for web context)
-            if (!defined('STDIN')) {
-                define('STDIN', fopen('php://stdin', 'r'));
+                return redirect()->back()->with('status', ['success' => 0, 'msg' => __('El módulo no está incluido en la licencia Bytahex de esta instalación.')]);
             }
-
-            $license_code = request()->license_code;
-            $email = request()->email;
-            $login_username = request()->login_username;
-            $pid = config('productcatalogue.pid');
-
-            // Validate
-            $response = pos_boot(url('/'), __DIR__, $license_code, $email, $login_username, $type = 1, $pid);
 
             $is_installed = System::getProperty($this->module_name . '_version');
             if (! empty($is_installed)) {

@@ -22,6 +22,10 @@ return [
         'api_limit' => env('RATE_LIMIT_API', '100,1'),
         'auth_limit' => env('RATE_LIMIT_AUTH', '5,1'),
         'pos_limit' => env('RATE_LIMIT_POS', '120,1'),
+        // Límite general por IP (todas las páginas juntas), usado por IpBlockingMiddleware.
+        'global_per_minute' => (int) env('RATE_LIMIT_GLOBAL', 600),
+        // Rutas que no cuentan para el límite general (consultas automáticas).
+        'global_skip_paths' => ['get-total-unread', '.well-known/*', 'up'],
     ],
 
     'input_validation' => [

@@ -52,18 +52,14 @@ class InstallController extends Controller
             define('STDIN', fopen('php://stdin', 'r'));
         }
 
-        request()->validate(
-            ['login_username' => 'required'],
-            ['login_username.required' => 'Username is required']
-        );
+        // Licencia Bytahex: el módulo debe estar incluido (en SaaS decide la suscripción).
+        if (! app(\App\Services\Licensing\LicenseManager::class)->hasModule('manufacturing')) {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
 
-        $license_code = request()->license_code;
-        $login_username = request()->login_username;
-        $email = request()->email;
-        $pid = config('manufacturing.pid');
-
-        // Validate
-        $response = pos_boot(url('/'), __DIR__, $license_code, $email, $login_username, $type = 1, $pid);
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => __('El módulo no está incluido en la licencia Bytahex de esta instalación.')]);
+        }
 
         $is_installed = System::getProperty($this->module_name.'_version');
         if (! empty($is_installed)) {

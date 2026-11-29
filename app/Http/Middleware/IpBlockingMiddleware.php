@@ -15,12 +15,34 @@ class IpBlockingMiddleware
         'max_failed_logins' => 5,        // Máximo intentos de login fallidos
         'max_suspicious_requests' => 10,  // Máximo requests sospechosos
         'block_duration' => 3600,        // Duración del bloqueo en segundos (1 hora)
-        'suspicious_patterns' => [        // Patrones sospechosos
-            'sql_injection' => ['union', 'select', 'drop', 'exec'],
-            'xss' => ['<script', 'javascript:', 'onload='],
-            'path_traversal' => ['../', '..\\', '/etc/'],
-            'command_injection' => ['|', '&', ';', '`']
-        ]
+        // Patrones de ataque reales (palabras completas y combinaciones), para no
+        // marcar búsquedas normales como "reunión", "seleccionar" o "A & B".
+        'suspicious_patterns' => [
+            'sql_injection' => [
+                '/\\bunion\\b[\\s\\S]{0,40}\\bselect\\b/i',
+                '/\\bselect\\b[\\s\\S]{1,80}\\bfrom\\b[\\s\\S]{1,80}\\b(where|information_schema|users|mysql)\\b/i',
+                '/\\b(drop|truncate|alter)\\s+(table|database)\\b/i',
+                '/;\\s*(drop|delete|update|insert|shutdown)\\b/i',
+                "/'\\s*or\\s*'?\\d+'?\\s*=\\s*'?\\d+/i",
+                '/\\b(sleep|benchmark|pg_sleep|waitfor\\s+delay)\\s*\\(/i',
+                '/\\bexec(ute)?\\s*(\\(|xp_)/i',
+            ],
+            'xss' => [
+                '/<\\s*script\\b/i',
+                '/javascript\\s*:/i',
+                '/\\bon(load|error|click|mouseover|focus)\\s*=/i',
+                '/<\\s*(iframe|object|embed)\\b/i',
+            ],
+            'path_traversal' => [
+                '#\\.\\.[/\\\\]#',
+                '#/etc/(passwd|shadow)#i',
+                '/%2e%2e(%2f|%5c)/i',
+            ],
+            'command_injection' => [
+                '/[;&|`]\\s*(cat|ls|wget|curl|bash|sh|nc|rm|whoami|chmod|python|perl)\\b/i',
+                '/\\$\\([^)]{1,80}\\)/',
+            ],
+        ],
     ];
 
     public function handle(Request $request, Closure $next)
@@ -62,31 +84,41 @@ class IpBlockingMiddleware
     protected function analyzeSuspiciousBehavior(Request $request, string $ip): void
     {
         $suspiciousScore = 0;
-        $patterns = $this->config['suspicious_patterns'];
-        
-        $url = SecurityUtil::sanitizeUrlForLog($request->fullUrl());
-        $params = $request->all();
-        
-        foreach ($patterns as $type => $patternList) {
+        $url = rawurldecode((string) $request->getRequestUri());
+        $values = $this->flattenInput($request->except(['password', 'password_confirmation', 'current_password', 'new_password', 'new_password_confirmation', '_token']));
+
+        foreach ($this->config['suspicious_patterns'] as $patternList) {
             foreach ($patternList as $pattern) {
-                if (stripos($url, $pattern) !== false) {
-                    $suspiciousScore += 2;
+                if (preg_match($pattern, $url)) {
+                    $suspiciousScore += 5;
                 }
-                
-                foreach ($params as $key => $value) {
-                    if (is_string($value) && stripos($value, $pattern) !== false) {
-                        $suspiciousScore += 3;
+                foreach ($values as $value) {
+                    if (preg_match($pattern, $value)) {
+                        $suspiciousScore += 5;
+                        break;
                     }
                 }
             }
         }
-        
-        $suspiciousHeaders = $this->getSuspiciousHeaders($request);
-        $suspiciousScore += count($suspiciousHeaders);
-        
+
+        $suspiciousScore += count($this->getSuspiciousHeaders($request));
+
         if ($suspiciousScore >= 5) {
             $this->handleHighSuspiciousScore($request, $ip, $suspiciousScore);
         }
+    }
+
+    /** Todos los valores de texto de la petición (incluye arreglos anidados). */
+    protected function flattenInput(array $input): array
+    {
+        $values = [];
+        array_walk_recursive($input, function ($value) use (&$values) {
+            if (is_string($value) && $value !== '') {
+                $values[] = mb_substr($value, 0, 2000);
+            }
+        });
+
+        return $values;
     }
 
     protected function getSuspiciousHeaders(Request $request): array
@@ -139,8 +171,13 @@ class IpBlockingMiddleware
             return false;
         }
 
+        // Consultas automáticas (notificaciones del panel, navegador) no cuentan.
+        if ($request->is(...config('security.rate_limiting.global_skip_paths', []))) {
+            return false;
+        }
+
         $key = "rate_limit_{$ip}";
-        $maxAttempts = 100; // 100 requests por minuto
+        $maxAttempts = max(60, (int) config('security.rate_limiting.global_per_minute', 600));
 
         if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
             return true;
@@ -193,19 +230,30 @@ class IpBlockingMiddleware
 
     protected function handleRateLimit(Request $request, string $ip)
     {
+        $seconds = max(1, RateLimiter::availableIn("rate_limit_{$ip}"));
+
         Log::warning('Rate limit exceeded', [
             'ip' => $ip,
             'url' => SecurityUtil::sanitizeUrlForLog($request->fullUrl())
         ]);
-        
+
+        $message = "Demasiadas solicitudes seguidas. Espera {$seconds} segundos y vuelve a intentarlo.";
+        $headers = ['Retry-After' => $seconds];
+
         if ($request->expectsJson()) {
             return response()->json([
                 'error' => 'Too many requests',
-                'message' => 'Rate limit exceeded. Please try again later.'
-            ], 429);
+                'message' => $message,
+            ], 429, $headers);
         }
-        
-        abort(429, 'Too many requests. Please try again later.');
+
+        $html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            .'<meta http-equiv="refresh" content="'.$seconds.'"><title>Un momento…</title></head>'
+            .'<body style="font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;background:#f8fafc;color:#0f172a">'
+            .'<div style="text-align:center;padding:24px;max-width:420px"><h1 style="font-size:1.4rem">Un momento…</h1>'
+            .'<p style="color:#475569">'.e($message).' La página se recargará sola.</p></div></body></html>';
+
+        return response($html, 429, $headers);
     }
 
     protected function blockIp(string $ip, string $reason): void

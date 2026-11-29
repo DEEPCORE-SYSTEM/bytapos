@@ -58,7 +58,7 @@ class EcommerceOrderController extends Controller
                 $query->where('payment_status', $request->input('payment_status'));
             })
             ->when($request->filled('location_id'), function ($query) use ($request) {
-                $query->where('location_id', (int) $request->input('location_id'));
+                $this->filterByLocation($query, (int) $request->input('location_id'));
             })
             ->when($request->filled('link_status'), function ($query) use ($request) {
                 $linkStatus = $request->input('link_status');
@@ -126,7 +126,7 @@ class EcommerceOrderController extends Controller
                 });
             })
             ->when($request->filled('location_id'), function ($q) use ($request) {
-                $q->where('location_id', (int) $request->input('location_id'));
+                $this->filterByLocation($q, (int) $request->input('location_id'));
             });
 
         $orders = $query->latest('placed_at')->latest('id')->get();
@@ -252,14 +252,17 @@ class EcommerceOrderController extends Controller
         $this->authorizeAccess(['ecommerce.view_orders', 'ecommerce.update_orders']);
         $this->ensureOrderBelongsToCurrentBusiness($order);
 
-        $order->load(['location', 'contact', 'statusUpdater', 'transaction']);
+        $order->load(['location', 'contact', 'statusUpdater', 'transaction', 'sales.location', 'sales.transaction', 'reservations']);
+        $fulfillmentLocations = \App\Models\BusinessLocation::where('business_id', $order->business_id)
+            ->whereIn('id', $order->reservations->pluck('location_id')->unique()->all())
+            ->pluck('name', 'id');
         $order = $this->ecommerceUtil->syncLinkedTransactionState($order);
 
         $statusOptions = $this->ecommerceUtil->orderStatusOptions();
         $paymentStatusOptions = $this->ecommerceUtil->paymentStatusOptions();
         $canUpdateOrders = $this->ecommerceUtil->userCanAccess(auth()->user(), ['ecommerce.update_orders']);
 
-        return view('ecommerce::admin.orders.show', compact('order', 'statusOptions', 'paymentStatusOptions', 'canUpdateOrders'));
+        return view('ecommerce::admin.orders.show', compact('order', 'statusOptions', 'paymentStatusOptions', 'canUpdateOrders', 'fulfillmentLocations'));
     }
 
     public function update(Request $request, EcommerceOrder $order)
@@ -433,6 +436,31 @@ class EcommerceOrderController extends Controller
         if ($order->transaction->isDirty()) {
             $order->transaction->save();
         }
+
+        // Pedido despachado desde varias sucursales: mantener el mismo estado de
+        // envío en la venta de cada sucursal.
+        if (! empty($shippingStatus)) {
+            $order->loadMissing('sales.transaction');
+            foreach ($order->sales as $sale) {
+                $transaction = $sale->transaction;
+                if ($transaction && (int) $transaction->id !== (int) $order->transaction->id && $transaction->shipping_status !== $shippingStatus) {
+                    $transaction->shipping_status = $shippingStatus;
+                    $transaction->save();
+                }
+            }
+        }
+    }
+
+    /**
+     * Pedidos de una sucursal: los que tienen ahí su sucursal principal o
+     * alguna línea reservada/despachada desde ella.
+     */
+    private function filterByLocation($query, int $locationId): void
+    {
+        $query->where(function ($subQuery) use ($locationId) {
+            $subQuery->where('location_id', $locationId)
+                ->orWhereHas('reservations', fn ($reservationQuery) => $reservationQuery->where('location_id', $locationId));
+        });
     }
 
     private function authorizeAccess(array $abilities = [])

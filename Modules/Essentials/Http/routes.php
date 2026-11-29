@@ -18,7 +18,7 @@ use Modules\Essentials\Http\Controllers\ReminderController;
 use Modules\Essentials\Http\Controllers\ShiftController;
 use Modules\Essentials\Http\Controllers\ToDoController;
 
-Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscription.module:essentials_module', 'language', 'timezone', 'AdminSidebarMenu']], function () {
+Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscription.module:essentials_module', 'license.module:essentials', 'language', 'timezone', 'AdminSidebarMenu']], function () {
     Route::group(['prefix' => 'essentials'], function () {
 
         Route::get('/dashboard', [DashboardController::class, 'essentialsDashboard']);

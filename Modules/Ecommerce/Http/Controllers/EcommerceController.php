@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\BusinessLocation;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Ecommerce\Entities\EcommerceOrder;
 use Modules\Ecommerce\Utils\EcommerceUtil;
@@ -38,8 +39,9 @@ class EcommerceController extends Controller
                 ->orderBy('name')
                 ->get()
                 ->map(function ($location) use ($businessId, $settings) {
-                    $location->business_storefront_url = route('ecommerce.storefront.business', [$businessId]);
-                    $location->storefront_url = route('ecommerce.storefront', [$businessId, $location->id]);
+                    // Tienda única de empresa: todas las sucursales comparten la misma URL.
+                    $location->business_storefront_url = route('ecommerce.storefront', [$businessId]);
+                    $location->storefront_url = $location->business_storefront_url;
                     $location->is_ecommerce_enabled = $this->ecommerceUtil->isStorefrontAvailable($settings, (int) $location->id);
 
                     return $location;
@@ -168,6 +170,10 @@ class EcommerceController extends Controller
             'contact_phone' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
             'whatsapp_number' => 'nullable|string|max:50',
+            'banners' => 'nullable|array|max:'.EcommerceUtil::MAX_HERO_BANNERS,
+            'banners.*.link' => 'nullable|string|max:500',
+            'banners.*.alt' => 'nullable|string|max:120',
+            'banners.*.image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'order_prefix' => 'nullable|string|max:12',
             'enabled_location_ids' => 'nullable|array',
             'enabled_location_ids.*' => 'integer',
@@ -212,6 +218,7 @@ class EcommerceController extends Controller
             'contact_phone' => $validated['contact_phone'] ?? null,
             'contact_email' => $validated['contact_email'] ?? null,
             'whatsapp_number' => $validated['whatsapp_number'] ?? null,
+            'hero_banners' => $this->saveHeroBanners($request, $businessId),
             'order_prefix' => $validated['order_prefix'] ?? null,
             'enabled_location_ids' => $enabledLocationIds,
             'default_location_id' => $defaultLocationId,
@@ -235,6 +242,57 @@ class EcommerceController extends Controller
                 'success' => 1,
                 'msg' => __('ecommerce::lang.settings_updated_successfully'),
             ]);
+    }
+
+    /**
+     * Procesa los 5 espacios del carrusel de portada: conserva, reemplaza o quita
+     * cada imagen. Los archivos se guardan en public/uploads/ecommerce_banners/{empresa}.
+     */
+    private function saveHeroBanners(Request $request, int $businessId): array
+    {
+        $current = $this->ecommerceUtil->getSettings($businessId)['hero_banners'] ?? [];
+        $directory = 'uploads/ecommerce_banners/'.$businessId;
+        $banners = [];
+
+        for ($slot = 0; $slot < EcommerceUtil::MAX_HERO_BANNERS; $slot++) {
+            $input = (array) $request->input("banners.$slot", []);
+            $image = $current[$slot]['image'] ?? null;
+
+            if (! empty($input['remove']) && $image) {
+                $this->deleteBannerFile($image, $directory);
+                $image = null;
+            }
+
+            $file = $request->file("banners.$slot.image");
+            if ($file && $file->isValid()) {
+                $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
+                $extension = $extension === 'jpeg' ? 'jpg' : $extension;
+                $name = Str::uuid().'.'.$extension;
+                $file->move(public_path($directory), $name);
+
+                if ($image) {
+                    $this->deleteBannerFile($image, $directory);
+                }
+                $image = $directory.'/'.$name;
+            }
+
+            if ($image) {
+                $banners[] = [
+                    'image' => $image,
+                    'link' => $input['link'] ?? null,
+                    'alt' => $input['alt'] ?? null,
+                ];
+            }
+        }
+
+        return $this->ecommerceUtil->normaliseHeroBanners($banners);
+    }
+
+    private function deleteBannerFile(string $image, string $directory): void
+    {
+        if (str_starts_with($image, $directory.'/') && ! str_contains($image, '..') && is_file(public_path($image))) {
+            @unlink(public_path($image));
+        }
     }
 
     private function authorizeAccess(array $abilities = [])

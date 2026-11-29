@@ -51,6 +51,12 @@ class StorefrontController extends Controller
 
     protected $moduleUtil;
 
+    /** Sucursales habilitadas de la tienda única (se resuelve por petición). */
+    protected array $storefrontLocationIds = [];
+
+    /** Reservas activas [variation_id][location_id] => cantidad (cache por petición). */
+    protected ?array $reservedMap = null;
+
     public function __construct(
         EcommerceUtil $ecommerceUtil,
         TransactionUtil $transactionUtil,
@@ -73,37 +79,13 @@ class StorefrontController extends Controller
         $this->moduleUtil = $moduleUtil;
     }
 
-    public function businessStore($business_id)
+    public function index(Request $request, $business_id)
     {
-        $settings = $this->ecommerceUtil->getSettings((int) $business_id);
-        abort_unless($this->ecommerceUtil->isStoreEnabled($settings), 404);
-
-        $locations = BusinessLocation::where('business_id', $business_id)
-            ->active()
-            ->orderBy('name')
-            ->get()
-            ->filter(function ($location) use ($settings) {
-                return $this->ecommerceUtil->isLocationEnabled($settings, (int) $location->id);
-            })
-            ->values();
-
-        $preferredLocationId = ! empty($settings['default_location_id']) ? (int) $settings['default_location_id'] : null;
-        $location = ! empty($preferredLocationId)
-            ? ($locations->firstWhere('id', $preferredLocationId) ?: $locations->first())
-            : $locations->first();
-
-        abort_if(empty($location), 404);
-
-        return redirect()->route('ecommerce.storefront', [$business_id, $location->id]);
-    }
-
-    public function index(Request $request, $business_id, $location_id)
-    {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
 
-        $products = $this->baseProductQuery($business_id, $location_id)
+        $products = $this->baseProductQuery($business_id)
             ->when($request->filled('q'), function ($query) use ($request) {
                 $search = trim((string) $request->input('q'));
                 $query->where(function ($subQuery) use ($search) {
@@ -126,7 +108,7 @@ class StorefrontController extends Controller
             ->orderBy('name')
             ->pluck('name', 'id');
 
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         $frontendData = $this->buildHomeFrontendPayload(
             $request,
             $business,
@@ -145,13 +127,13 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function show($business_id, $location_id, $product_id)
+    public function show($business_id, $product_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
 
-        $product = $this->baseProductQuery($business_id, $location_id)
+        $product = $this->baseProductQuery($business_id)
             ->with('brand')
             ->findOrFail($product_id);
 
@@ -168,7 +150,7 @@ class StorefrontController extends Controller
             ]);
         }
 
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         $frontendData = $this->buildProductFrontendPayload(
             $business,
             $location,
@@ -185,12 +167,12 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function cart($business_id, $location_id)
+    public function cart($business_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         $summary = $this->calculateSummary($cart);
         $frontendData = $this->buildCartFrontendPayload(
             $business,
@@ -207,24 +189,24 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function loginPage(Request $request, $business_id, $location_id)
+    public function loginPage(Request $request, $business_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $currentCustomer = $this->currentCustomerContact($business);
 
         if (! empty($currentCustomer)) {
-            return redirect()->route('ecommerce.storefront.account', [$business_id, $location_id]);
+            return redirect()->route('ecommerce.storefront.account', [$business_id]);
         }
 
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         $frontendData = array_merge(
             $this->buildCommonFrontendPayload($business, $location, $settings, $automation, $cart, 'customer-login'),
             [
                 'accountView' => [
                     'redirectTo' => $this->sanitizeCustomerRedirect((string) $request->query('redirect', 'account')),
-                    'submitUrl' => route('ecommerce.storefront.login.submit', [$business->id, $location->id]),
+                    'submitUrl' => route('ecommerce.storefront.login.submit', [$business->id]),
                 ],
             ]
         );
@@ -235,15 +217,24 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function login(Request $request, $business_id, $location_id)
+    public function login(Request $request, $business_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
 
         $validated = $request->validate([
             'email' => 'required|email|max:255',
             'password' => 'required|string|max:255',
             'redirect_to' => 'nullable|string|max:30',
         ]);
+
+        // Protección contra adivinar contraseñas: solo cuentan los intentos fallidos.
+        $loginKey = 'shop-login-failed:'.$business->id.'|'.mb_strtolower(trim((string) $validated['email'])).'|'.$request->ip();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($loginKey, 10)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($loginKey);
+            throw ValidationException::withMessages([
+                'email' => "Demasiados intentos fallidos. Espera {$seconds} segundos y vuelve a intentarlo.",
+            ]);
+        }
 
         $contact = Contact::where('business_id', $business->id)
             ->whereIn('type', ['customer', 'both'])
@@ -255,11 +246,13 @@ class StorefrontController extends Controller
             && Hash::check((string) $validated['password'], (string) $contact->password);
 
         if (! $passwordIsValid || (isset($contact->allow_login) && (int) $contact->allow_login !== 1)) {
+            \Illuminate\Support\Facades\RateLimiter::hit($loginKey, 60);
             throw ValidationException::withMessages([
                 'email' => 'No pudimos validar tus credenciales. Revisa tu correo y tu contrasena.',
             ]);
         }
 
+        \Illuminate\Support\Facades\RateLimiter::clear($loginKey);
         Auth::guard('customer')->login($contact);
         $request->session()->regenerate();
         if ($this->moduleUtil->isModuleInstalled('Ai')) {
@@ -273,24 +266,24 @@ class StorefrontController extends Controller
             ]);
     }
 
-    public function registerPage(Request $request, $business_id, $location_id)
+    public function registerPage(Request $request, $business_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $currentCustomer = $this->currentCustomerContact($business);
 
         if (! empty($currentCustomer)) {
-            return redirect()->route('ecommerce.storefront.account', [$business_id, $location_id]);
+            return redirect()->route('ecommerce.storefront.account', [$business_id]);
         }
 
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         $frontendData = array_merge(
             $this->buildCommonFrontendPayload($business, $location, $settings, $automation, $cart, 'customer-register'),
             [
                 'accountView' => [
                     'redirectTo' => $this->sanitizeCustomerRedirect((string) $request->query('redirect', 'account')),
-                    'submitUrl' => route('ecommerce.storefront.register.submit', [$business->id, $location->id]),
+                    'submitUrl' => route('ecommerce.storefront.register.submit', [$business->id]),
                 ],
             ]
         );
@@ -301,9 +294,9 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function register(Request $request, $business_id, $location_id)
+    public function register(Request $request, $business_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
 
         $validated = $request->validate([
             'customer_name' => 'required|string|max:255',
@@ -330,25 +323,25 @@ class StorefrontController extends Controller
             ]);
     }
 
-    public function logout(Request $request, $business_id, $location_id)
+    public function logout(Request $request, $business_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
 
         Auth::guard('customer')->logout();
         $request->session()->regenerate();
         $request->session()->regenerateToken();
 
         return redirect()
-            ->route('ecommerce.storefront', [$business->id, $location->id])
+            ->route('ecommerce.storefront', [$business->id])
             ->with('status', [
                 'success' => 1,
                 'msg' => 'Cerraste sesion correctamente.',
             ]);
     }
 
-    public function account($business_id, $location_id)
+    public function account($business_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $customer = $this->currentCustomerContact($business);
 
         if (empty($customer)) {
@@ -363,7 +356,7 @@ class StorefrontController extends Controller
 
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
 
         $ordersQuery = EcommerceOrder::query()
             ->with('location')
@@ -394,7 +387,7 @@ class StorefrontController extends Controller
         $completedCount = (int) (clone $ordersQuery)->where('status', 'completed')->count();
         $cancelledCount = (int) (clone $ordersQuery)->where('status', 'cancelled')->count();
 
-        $updateUrl = route('ecommerce.storefront.account.update', [$business->id, $location->id]);
+        $updateUrl = route('ecommerce.storefront.account.update', [$business->id]);
         $aiInstalled = ! empty($automation['ai_installed']);
         $preferences = $aiInstalled
             ? $this->customerAiMemory->preference((int) $business->id, (int) $customer->id)
@@ -403,7 +396,7 @@ class StorefrontController extends Controller
             ? $this->customerAiMemory->recommendations((int) $business->id, (int) $customer->id)
             : [];
         $recommendations = $aiInstalled
-            ? $this->baseProductQuery($business->id, $location->id)
+            ? $this->baseProductQuery($business->id)
                 ->whereIn('products.id', $recommendationIds)->get()->sortBy(fn ($product) => array_search($product->id, $recommendationIds))->values()
             : collect();
 
@@ -421,8 +414,9 @@ class StorefrontController extends Controller
                     ],
                     'latestOrder' => $latestOrder,
                     'updateUrl' => $updateUrl,
-                    'preferencesUrl' => $aiInstalled ? route('ecommerce.storefront.account.preferences', [$business->id, $location->id]) : null,
-                    'deleteHistoryUrl' => $aiInstalled ? route('ecommerce.storefront.ai.history.delete', [$business->id, $location->id]) : null,
+                    'preferencesUrl' => $aiInstalled ? route('ecommerce.storefront.account.preferences', [$business->id]) : null,
+                    // Historial IA: sus rutas pertenecían al módulo Ai y se retiraron de la tienda.
+                    'deleteHistoryUrl' => null,
                     'preferences' => $preferences?->only(['personalized_recommendations', 'operational_emails', 'marketing_emails']) ?? [],
                 ],
             ]
@@ -437,13 +431,13 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function updateAccountProfile(Request $request, $business_id, $location_id)
+    public function updateAccountProfile(Request $request, $business_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
         $customer = $this->currentCustomerContact($business);
 
         if (empty($customer)) {
-            return redirect()->route('ecommerce.storefront.login', [$business_id, $location_id]);
+            return redirect()->route('ecommerce.storefront.login', [$business_id]);
         }
 
         $validated = $request->validate([
@@ -471,16 +465,16 @@ class StorefrontController extends Controller
         }
         $customer->save();
 
-        return redirect()->route('ecommerce.storefront.account', [$business->id, $location->id])
+        return redirect()->route('ecommerce.storefront.account', [$business->id])
             ->with('status', [
                 'success' => 1,
                 'msg' => 'Tu perfil ha sido actualizado correctamente.',
             ]);
     }
 
-    public function updateAccountPreferences(Request $request, $business_id, $location_id)
+    public function updateAccountPreferences(Request $request, $business_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
         $customer = $this->currentCustomerContact($business);
         abort_unless($customer, 401);
 
@@ -495,17 +489,17 @@ class StorefrontController extends Controller
                 ->where('contact_id', $customer->id)->delete();
         }
 
-        return redirect()->route('ecommerce.storefront.account', [$business->id, $location->id])
+        return redirect()->route('ecommerce.storefront.account', [$business->id])
             ->with('status', ['success' => 1, 'msg' => 'Tus preferencias fueron actualizadas.']);
     }
 
-    public function catalog(Request $request, $business_id, $location_id)
+    public function catalog(Request $request, $business_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
 
-        $products = $this->baseProductQuery($business_id, $location_id)
+        $products = $this->baseProductQuery($business_id)
             ->when($request->filled('q'), function ($query) use ($request) {
                 $search = trim((string) $request->input('q'));
                 $query->where(function ($sub) use ($search) {
@@ -523,9 +517,38 @@ class StorefrontController extends Controller
             })
             ->values();
 
+        // Marcas presentes en los resultados (antes de filtrar por marca).
+        $brandOptions = \App\Models\Brands::where('business_id', $business_id)
+            ->whereIn('id', $products->pluck('brand_id')->filter()->unique()->all())
+            ->orderBy('name')
+            ->pluck('name', 'id');
+
+        $brandId = $request->filled('brand_id') ? (int) $request->input('brand_id') : null;
+        if ($brandId) {
+            $products = $products->where('brand_id', $brandId)->values();
+        }
+
+        // Rangos de precio calculados con los productos disponibles.
+        $productPrice = fn ($p) => (float) $p->variations->min('sell_price_inc_tax');
+        $priceRanges = $this->buildPriceRanges($products->map($productPrice)->all());
+        $priceFilter = (string) $request->input('price', '');
+        if ($priceFilter !== '' && preg_match('/^(\d+(?:\.\d+)?)?-(\d+(?:\.\d+)?)?$/', $priceFilter, $priceMatch)) {
+            $priceMin = ($priceMatch[1] ?? '') !== '' ? (float) $priceMatch[1] : null;
+            $priceMax = ($priceMatch[2] ?? '') !== '' ? (float) $priceMatch[2] : null;
+            $products = $products->filter(function ($p) use ($productPrice, $priceMin, $priceMax) {
+                $price = $productPrice($p);
+
+                return ($priceMin === null || $price >= $priceMin) && ($priceMax === null || $price <= $priceMax);
+            })->values();
+        } else {
+            $priceFilter = '';
+        }
+
         $sort = (string) $request->input('sort', 'default');
         if (! empty($settings['enable_catalog_sorting'])) {
-            if ($sort === 'price_asc') {
+            if ($sort === 'newest') {
+                $products = $products->sortByDesc('id')->values();
+            } elseif ($sort === 'price_asc') {
                 $products = $products->sortBy(function ($p) {
                     return (float) optional($p->variations->first())->sell_price_inc_tax;
                 })->values();
@@ -557,8 +580,8 @@ class StorefrontController extends Controller
             ]);
         }
 
-        $cart = $this->getCart($business_id, $location_id);
-        $catalogUrl = route('ecommerce.storefront.catalog', [$business->id, $location->id]);
+        $cart = $this->getCart($business_id);
+        $catalogUrl = route('ecommerce.storefront.catalog', [$business->id]);
 
         $frontendData = array_merge(
             $this->buildCommonFrontendPayload($business, $location, $settings, $automation, $cart, 'catalog'),
@@ -577,8 +600,12 @@ class StorefrontController extends Controller
                     'filters' => [
                         'query' => trim((string) $request->input('q', '')),
                         'categoryId' => $request->filled('category_id') ? (int) $request->input('category_id') : null,
+                        'brandId' => $brandId,
+                        'price' => $priceFilter,
                         'sort' => $sort,
                     ],
+                    'brands' => $brandOptions->map(fn ($name, $id) => ['id' => (int) $id, 'name' => $name])->values()->all(),
+                    'priceRanges' => $priceRanges,
                     'pagination' => [
                         'total' => $total,
                         'perPage' => $perPage,
@@ -600,9 +627,9 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function addToCart(Request $request, $business_id, $location_id)
+    public function addToCart(Request $request, $business_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
 
         $validated = $request->validate([
             'variation_id' => 'required|integer',
@@ -610,12 +637,12 @@ class StorefrontController extends Controller
         ]);
 
         $quantity = (int) ($validated['quantity'] ?? 1);
-        $variation = $this->findVariation($business_id, $location_id, (int) $validated['variation_id']);
-        $cart = $this->getCart($business_id, $location_id);
+        $variation = $this->findVariation($business_id, (int) $validated['variation_id']);
+        $cart = $this->getCart($business_id);
         $key = (string) $variation->id;
         $requestedQuantity = $quantity + (int) ($cart[$key]['quantity'] ?? 0);
 
-        $this->ensureStockAvailable($business, $variation, $location_id, $requestedQuantity);
+        $this->ensureStockAvailable($business, $variation, $requestedQuantity);
 
         $cart[$key] = [
             'variation_id' => $variation->id,
@@ -630,7 +657,7 @@ class StorefrontController extends Controller
             'line_total' => (float) $variation->sell_price_inc_tax * $requestedQuantity,
         ];
 
-        session()->put($this->cartSessionKey($business_id, $location_id), $cart);
+        session()->put($this->cartSessionKey($business_id), $cart);
 
         if ($this->moduleUtil->isModuleInstalled('Ai') && ($customer = $this->currentCustomerContact($business))) {
             $this->customerAiMemory->recordActivity($customer, (int) $business->id, (int) $location->id, 'cart_add', [
@@ -659,15 +686,15 @@ class StorefrontController extends Controller
             ]);
     }
 
-    public function updateCartItem(Request $request, $business_id, $location_id, $variation_id)
+    public function updateCartItem(Request $request, $business_id, $variation_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
 
         $validated = $request->validate([
             'quantity' => 'required|integer|min:1|max:999',
         ]);
 
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         $key = (string) $variation_id;
 
         if (! isset($cart[$key])) {
@@ -686,15 +713,15 @@ class StorefrontController extends Controller
                 ]);
         }
 
-        $variation = $this->findVariation($business_id, $location_id, (int) $variation_id);
+        $variation = $this->findVariation($business_id, (int) $variation_id);
         $quantity = (int) $validated['quantity'];
 
-        $this->ensureStockAvailable($business, $variation, $location_id, $quantity);
+        $this->ensureStockAvailable($business, $variation, $quantity);
 
         $cart[$key]['quantity'] = $quantity;
         $cart[$key]['line_total'] = $cart[$key]['price'] * $quantity;
 
-        session()->put($this->cartSessionKey($business_id, $location_id), $cart);
+        session()->put($this->cartSessionKey($business_id), $cart);
 
         if ($request->expectsJson()) {
             return response()->json(array_merge(
@@ -714,13 +741,13 @@ class StorefrontController extends Controller
             ]);
     }
 
-    public function removeFromCart($business_id, $location_id, $variation_id)
+    public function removeFromCart($business_id, $variation_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
 
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         unset($cart[(string) $variation_id]);
-        session()->put($this->cartSessionKey($business_id, $location_id), $cart);
+        session()->put($this->cartSessionKey($business_id), $cart);
 
         if (request()->expectsJson()) {
             return response()->json(array_merge(
@@ -740,9 +767,9 @@ class StorefrontController extends Controller
             ]);
     }
 
-    public function checkout(Request $request, $business_id, $location_id)
+    public function checkout(Request $request, $business_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $customer = $this->currentCustomerContact($business);
 
         if (empty($customer)) {
@@ -755,7 +782,7 @@ class StorefrontController extends Controller
             );
         }
 
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
 
         if (empty($cart)) {
             if ($request->expectsJson()) {
@@ -766,7 +793,7 @@ class StorefrontController extends Controller
             }
 
             return redirect()
-                ->route('ecommerce.cart', [$business_id, $location_id])
+                ->route('ecommerce.cart', [$business_id])
                 ->with('status', [
                     'success' => 0,
                     'msg' => __('ecommerce::lang.cart_empty'),
@@ -792,6 +819,7 @@ class StorefrontController extends Controller
             $order = $this->orderWorkflow->createPendingOrder(
                 $business,
                 $location,
+                $this->storefrontLocationIds,
                 $settings,
                 $validated,
                 $cart,
@@ -811,7 +839,6 @@ class StorefrontController extends Controller
             return $this->checkoutErrorResponse(
                 $request,
                 $business_id,
-                $location_id,
                 'No pudimos confirmar tu pedido en este momento. Tu carrito sigue guardado; inténtalo nuevamente o solicita una cotización.',
                 500
             );
@@ -819,7 +846,7 @@ class StorefrontController extends Controller
 
         $this->ecommerceNotifications->orderEvent($order, 'created');
 
-        session()->forget($this->cartSessionKey($business_id, $location_id));
+        session()->forget($this->cartSessionKey($business_id));
 
         if ($this->moduleUtil->isModuleInstalled('Ai')) {
             $this->customerAiMemory->recordActivity($customer, (int) $business->id, (int) $location->id, 'order_created', [
@@ -829,7 +856,7 @@ class StorefrontController extends Controller
             ]);
         }
 
-        $successUrl = route('ecommerce.order.success', [$business_id, $location_id, $order->order_number]);
+        $successUrl = route('ecommerce.order.success', [$business_id, $order->order_number]);
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -851,7 +878,6 @@ class StorefrontController extends Controller
     private function checkoutErrorResponse(
         Request $request,
         int $businessId,
-        int $locationId,
         string $message,
         int $statusCode
     ) {
@@ -863,7 +889,7 @@ class StorefrontController extends Controller
         }
 
         return redirect()
-            ->route('ecommerce.cart', [$businessId, $locationId])
+            ->route('ecommerce.cart', [$businessId])
             ->withInput()
             ->with('status', [
                 'success' => 0,
@@ -871,12 +897,12 @@ class StorefrontController extends Controller
             ]);
     }
 
-    public function requestQuotation(Request $request, $business_id, $location_id)
+    public function requestQuotation(Request $request, $business_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
         $customer = $this->currentCustomerContact($business);
 
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         if (empty($cart)) {
             return response()->json(['status' => 'error', 'message' => __('ecommerce::lang.cart_empty')], 422);
         }
@@ -901,7 +927,7 @@ class StorefrontController extends Controller
             $customer = $this->resolveGuestQuotationContact($business, $validated);
         }
         $summary = $this->calculateSummary($cart);
-        $sellLines = $this->buildSellLines((int) $business->id, (int) $location->id, $cart);
+        $sellLines = $this->buildSellLines((int) $business->id, $cart);
         $contextNote = ! empty($validated['vision_analysis_id'])
             ? 'Solicitud originada por Visión IA. Análisis #'.(int) $validated['vision_analysis_id']
             : 'Solicitud originada desde la tienda web.';
@@ -953,7 +979,7 @@ class StorefrontController extends Controller
         $quotationUrl = $this->transactionUtil->getInvoiceUrl($transaction->id, $business->id);
         $transaction->refresh()->load('contact');
 
-        session()->forget($this->cartSessionKey($business_id, $location_id));
+        session()->forget($this->cartSessionKey($business_id));
 
         if ($this->moduleUtil->isModuleInstalled('Ai') && $this->currentCustomerContact($business)) {
             $this->customerAiMemory->recordActivity($customer, (int) $business->id, (int) $location->id, 'quotation_created', [
@@ -1020,32 +1046,32 @@ class StorefrontController extends Controller
         return $created['data'];
     }
 
-    public function continueQuotation($business_id, $location_id, $quotation_id)
+    public function continueQuotation($business_id, $quotation_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
         $customer = $this->currentCustomerContact($business);
 
         if (empty($customer)) {
-            return redirect()->route('ecommerce.storefront.login', [$business_id, $location_id]);
+            return redirect()->route('ecommerce.storefront.login', [$business_id]);
         }
 
         $quotation = Transaction::query()
             ->where('id', $quotation_id)
             ->where('business_id', $business->id)
-            ->where('location_id', $location->id)
+            ->whereIn('location_id', $this->storefrontLocationIds)
             ->where('contact_id', $customer->id)
             ->where('type', 'sell')
             ->where('is_quotation', 1)
             ->with('sell_lines')
             ->firstOrFail();
 
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
         foreach ($quotation->sell_lines as $line) {
-            $variation = $this->findVariation($business_id, $location_id, (int) $line->variation_id);
+            $variation = $this->findVariation($business_id, (int) $line->variation_id);
             $key = (string) $variation->id;
             $quantity = max(1, (int) ceil((float) $line->quantity));
             $requestedQuantity = $quantity + (int) ($cart[$key]['quantity'] ?? 0);
-            $this->ensureStockAvailable($business, $variation, (int) $location->id, $requestedQuantity);
+            $this->ensureStockAvailable($business, $variation, $requestedQuantity);
 
             $cart[$key] = [
                 'variation_id' => $variation->id,
@@ -1061,15 +1087,15 @@ class StorefrontController extends Controller
             ];
         }
 
-        session()->put($this->cartSessionKey($business_id, $location_id), $cart);
+        session()->put($this->cartSessionKey($business_id), $cart);
 
-        return redirect()->route('ecommerce.cart', [$business_id, $location_id])
+        return redirect()->route('ecommerce.cart', [$business_id])
             ->with('status', ['success' => 1, 'msg' => 'Los productos de la cotización se agregaron al carrito. Revisa cantidades y disponibilidad antes de confirmar.']);
     }
 
-    public function orderSuccess($business_id, $location_id, $order_number)
+    public function orderSuccess($business_id, $order_number)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
 
         $customer = $this->currentCustomerContact($business);
         if (empty($customer)) {
@@ -1077,7 +1103,6 @@ class StorefrontController extends Controller
         }
 
         $order = EcommerceOrder::where('business_id', $business->id)
-            ->where('location_id', $location->id)
             ->where('contact_id', $customer->id)
             ->where('order_number', $order_number)
             ->with(['location', 'contact'])
@@ -1116,9 +1141,9 @@ class StorefrontController extends Controller
                     'paymentRejectionReason' => $order->payment_rejection_reason,
                 ],
                 'paymentMethodInfo' => $paymentMethodInfo,
-                'paymentProofAction' => route('ecommerce.order.payment-proof.store', [$business->id, $location->id, $order->order_number]),
+                'paymentProofAction' => route('ecommerce.order.payment-proof.store', [$business->id, $order->order_number]),
                 'paymentProofDownloadUrl' => ! empty($order->payment_proof_path)
-                    ? route('ecommerce.order.payment-proof.download', [$business->id, $location->id, $order->order_number])
+                    ? route('ecommerce.order.payment-proof.download', [$business->id, $order->order_number])
                     : null,
             ]
         );
@@ -1130,14 +1155,13 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function uploadPaymentProof(Request $request, $business_id, $location_id, $order_number)
+    public function uploadPaymentProof(Request $request, $business_id, $order_number)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
         $customer = $this->currentCustomerContact($business);
         abort_if(empty($customer), 401);
 
         $order = EcommerceOrder::where('business_id', $business->id)
-            ->where('location_id', $location->id)
             ->where('contact_id', $customer->id)
             ->where('order_number', $order_number)
             ->firstOrFail();
@@ -1195,18 +1219,17 @@ class StorefrontController extends Controller
 
         $this->ecommerceNotifications->orderEvent($order->fresh(), 'payment_proof');
 
-        return redirect()->route('ecommerce.order.success', [$business->id, $location->id, $order->order_number])
+        return redirect()->route('ecommerce.order.success', [$business->id, $order->order_number])
             ->with('status', ['success' => 1, 'msg' => 'Comprobante recibido. Lo revisaremos antes de confirmar la venta.']);
     }
 
-    public function downloadPaymentProof($business_id, $location_id, $order_number)
+    public function downloadPaymentProof($business_id, $order_number)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
         $customer = $this->currentCustomerContact($business);
         abort_if(empty($customer), 401);
 
         $order = EcommerceOrder::where('business_id', $business->id)
-            ->where('location_id', $location->id)
             ->where('contact_id', $customer->id)
             ->where('order_number', $order_number)
             ->firstOrFail();
@@ -1216,24 +1239,24 @@ class StorefrontController extends Controller
         return Storage::disk($disk)->download($order->payment_proof_path, $order->payment_proof_original_name);
     }
 
-    public function forgotPasswordPage(Request $request, $business_id, $location_id)
+    public function forgotPasswordPage(Request $request, $business_id)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $currentCustomer = $this->currentCustomerContact($business);
 
         if (! empty($currentCustomer)) {
-            return redirect()->route('ecommerce.storefront.account', [$business_id, $location_id]);
+            return redirect()->route('ecommerce.storefront.account', [$business_id]);
         }
 
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
-        $cart = $this->getCart($business_id, $location_id);
+        $cart = $this->getCart($business_id);
 
         $frontendData = array_merge(
             $this->buildCommonFrontendPayload($business, $location, $settings, $automation, $cart, 'forgot-password'),
             [
                 'accountView' => [
-                    'submitUrl' => route('ecommerce.storefront.password.email', [$business->id, $location->id]),
+                    'submitUrl' => route('ecommerce.storefront.password.email', [$business->id]),
                 ],
             ]
         );
@@ -1253,9 +1276,9 @@ class StorefrontController extends Controller
         return 'local';
     }
 
-    public function sendResetLink(Request $request, $business_id, $location_id)
+    public function sendResetLink(Request $request, $business_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
 
         $validated = $request->validate([
             'email' => 'required|email|max:255',
@@ -1279,7 +1302,6 @@ class StorefrontController extends Controller
 
             $resetUrl = route('ecommerce.storefront.password.reset', [
                 $business->id,
-                $location->id,
                 $plainToken,
                 'email' => $email,
             ]);
@@ -1304,16 +1326,16 @@ class StorefrontController extends Controller
         }
 
         return redirect()
-            ->route('ecommerce.storefront.password.request', [$business->id, $location->id])
+            ->route('ecommerce.storefront.password.request', [$business->id])
             ->with('status', [
                 'success' => 1,
                 'msg' => 'Si el correo corresponde a una cuenta activa, recibirás un enlace válido por 60 minutos.',
             ]);
     }
 
-    public function resetPasswordPage(Request $request, $business_id, $location_id, $token)
+    public function resetPasswordPage(Request $request, $business_id, $token)
     {
-        [$business, $location, $settings] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
         $email = mb_strtolower(trim((string) $request->query('email')));
         abort_unless($this->validCustomerResetToken((int) $business->id, $email, (string) $token), 404);
 
@@ -1323,17 +1345,17 @@ class StorefrontController extends Controller
             $this->ecommerceUtil->allowsOverselling($business)
         );
         $frontendData = array_merge(
-            $this->buildCommonFrontendPayload($business, $location, $settings, $automation, $this->getCart($business_id, $location_id), 'reset-password'),
-            ['accountView' => ['submitUrl' => route('ecommerce.storefront.password.update', [$business->id, $location->id])]]
+            $this->buildCommonFrontendPayload($business, $location, $settings, $automation, $this->getCart($business_id), 'reset-password'),
+            ['accountView' => ['submitUrl' => route('ecommerce.storefront.password.update', [$business->id])]]
         );
 
         return view('ecommerce::storefront.auth.reset-password', compact('frontendData', 'email', 'token'))
             ->with('pageTitle', 'Restablecer contraseña | '.$business->name);
     }
 
-    public function resetPassword(Request $request, $business_id, $location_id)
+    public function resetPassword(Request $request, $business_id)
     {
-        [$business, $location] = $this->resolveStorefront($business_id, $location_id);
+        [$business, $location] = $this->resolveStorefront($business_id);
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:255'],
             'token' => ['required', 'string', 'size:64'],
@@ -1364,7 +1386,7 @@ class StorefrontController extends Controller
         Auth::guard('customer')->login($contact);
         $request->session()->regenerate();
 
-        return redirect()->route('ecommerce.storefront.account', [$business->id, $location->id])
+        return redirect()->route('ecommerce.storefront.account', [$business->id])
             ->with('status', ['success' => 1, 'msg' => 'Tu contraseña fue actualizada correctamente.']);
     }
 
@@ -1387,61 +1409,73 @@ class StorefrontController extends Controller
         return hash('sha256', $businessId.'|'.mb_strtolower(trim($email)));
     }
 
-    private function resolveStorefront($business_id, $location_id)
+    /**
+     * Resuelve la tienda única de la empresa.
+     * Devuelve la sucursal principal como contexto (dirección, cotizaciones) y
+     * guarda las sucursales habilitadas, que son las que aportan catálogo y stock.
+     */
+    private function resolveStorefront($business_id)
     {
         $business = Business::with('currency')->findOrFail($business_id);
         $settings = $this->ecommerceUtil->getSettings((int) $business_id);
 
         abort_unless($this->ecommerceUtil->isStoreEnabled($settings), 404);
 
-        $location = BusinessLocation::where('business_id', $business_id)
-            ->active()
-            ->findOrFail($location_id);
+        $this->storefrontLocationIds = $this->ecommerceUtil->storefrontLocationIds((int) $business->id, $settings);
+        $location = $this->ecommerceUtil->primaryStorefrontLocation((int) $business->id, $settings);
 
-        abort_unless($this->ecommerceUtil->isLocationEnabled($settings, (int) $location->id), 404);
+        abort_if(empty($location) || empty($this->storefrontLocationIds), 404);
 
         return [$business, $location, $settings];
     }
 
-    private function baseProductQuery($business_id, $location_id)
+    private function baseProductQuery($business_id)
     {
+        $locationIds = $this->storefrontLocationIds;
+
         return Product::where('business_id', $business_id)
             ->active()
             ->ProductForSales()
-            ->forLocation($location_id)
+            ->whereHas('product_locations', function ($query) use ($locationIds) {
+                $query->whereIn('product_locations.location_id', $locationIds);
+            })
             ->with([
                 'category',
-                'variations' => function ($query) use ($location_id) {
+                'variations' => function ($query) use ($locationIds) {
                     $query->orderBy('id')
                         ->with('product_variation')
                         ->with([
-                            'variation_location_details' => function ($detailsQuery) use ($location_id) {
-                                $detailsQuery->where('location_id', $location_id);
+                            'variation_location_details' => function ($detailsQuery) use ($locationIds) {
+                                $detailsQuery->whereIn('location_id', $locationIds);
                             },
                         ]);
                 },
             ]);
     }
 
-    private function findVariation($business_id, $location_id, int $variation_id)
+    private function findVariation($business_id, int $variation_id)
     {
+        $locationIds = $this->storefrontLocationIds;
+
         return Variation::where('id', $variation_id)
-            ->whereHas('product', function ($query) use ($business_id, $location_id) {
+            ->whereHas('product', function ($query) use ($business_id, $locationIds) {
                 $query->where('business_id', $business_id)
-                            ->active()
+                    ->active()
                     ->ProductForSales()
-                    ->forLocation($location_id);
+                    ->whereHas('product_locations', function ($locationQuery) use ($locationIds) {
+                        $locationQuery->whereIn('product_locations.location_id', $locationIds);
+                    });
             })
             ->with('product.category')
             ->with([
-                'variation_location_details' => function ($query) use ($location_id) {
-                    $query->where('location_id', $location_id);
+                'variation_location_details' => function ($query) use ($locationIds) {
+                    $query->whereIn('location_id', $locationIds);
                 },
             ])
             ->firstOrFail();
     }
 
-    private function ensureStockAvailable(Business $business, Variation $variation, int $locationId, int $requestedQuantity): void
+    private function ensureStockAvailable(Business $business, Variation $variation, int $requestedQuantity): void
     {
         $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
 
@@ -1449,15 +1483,7 @@ class StorefrontController extends Controller
             return;
         }
 
-        if ($variation->relationLoaded('variation_location_details')) {
-            $availableQuantity = $this->availableQuantityForVariation($variation);
-        } else {
-            $availableQuantity = (float) $variation->variation_location_details()
-                ->where('location_id', $locationId)
-                ->sum('qty_available');
-        }
-
-        $availableQuantity = max(0, $availableQuantity - $this->orderWorkflow->reservedQuantity($variation->id, $locationId));
+        $availableQuantity = $this->availableQuantityForVariation($variation);
 
         if ($requestedQuantity > $availableQuantity) {
             throw ValidationException::withMessages([
@@ -1468,9 +1494,80 @@ class StorefrontController extends Controller
         }
     }
 
+    /**
+     * Stock disponible de la variación sumando todas las sucursales habilitadas,
+     * descontando en cada una lo reservado por pedidos web activos.
+     */
     private function availableQuantityForVariation(Variation $variation): float
     {
-        return (float) $variation->variation_location_details->sum('qty_available');
+        if (! $variation->relationLoaded('variation_location_details')) {
+            $variation->load(['variation_location_details' => function ($query) {
+                $query->whereIn('location_id', $this->storefrontLocationIds);
+            }]);
+        }
+
+        $reserved = $this->reservedMap()[(int) $variation->id] ?? [];
+        $available = 0.0;
+
+        foreach ($variation->variation_location_details->groupBy('location_id') as $locationId => $details) {
+            if (! in_array((int) $locationId, $this->storefrontLocationIds, true)) {
+                continue;
+            }
+
+            $available += max(0, (float) $details->sum('qty_available') - (float) ($reserved[(int) $locationId] ?? 0));
+        }
+
+        return $available;
+    }
+
+    private function reservedMap(): array
+    {
+        if ($this->reservedMap === null) {
+            $businessId = (int) request()->route('business_id');
+            $this->reservedMap = $this->orderWorkflow->reservedQuantityMap($businessId);
+        }
+
+        return $this->reservedMap;
+    }
+
+    /**
+     * Rangos de precio "redondos" según los precios de los productos (hasta 4 rangos).
+     * Cada rango: ['value' => 'min-max', 'label' => 'S/50 – S/100'].
+     */
+    private function buildPriceRanges(array $prices): array
+    {
+        $prices = array_values(array_filter($prices, fn ($price) => $price > 0));
+        sort($prices);
+        if (count($prices) < 2 || end($prices) <= $prices[0]) {
+            return [];
+        }
+
+        $nice = function (float $value): float {
+            $step = $value >= 1000 ? 100 : ($value >= 100 ? 50 : 10);
+
+            return max($step, round($value / $step) * $step);
+        };
+
+        $cuts = [];
+        foreach ([0.25, 0.5, 0.75] as $quantile) {
+            $cut = $nice($prices[(int) floor($quantile * (count($prices) - 1))]);
+            if ($cut > $prices[0] && $cut < end($prices) && ! in_array($cut, $cuts, true)) {
+                $cuts[] = $cut;
+            }
+        }
+        if (empty($cuts)) {
+            return [];
+        }
+
+        $symbol = optional(Business::with('currency')->find(request()->route('business_id'))?->currency)->symbol ?: 'S/';
+        $fmt = fn ($n) => $symbol.number_format($n, 0, '.', ',');
+        $ranges = [['value' => '-'.$cuts[0], 'label' => 'Hasta '.$fmt($cuts[0])]];
+        for ($i = 1; $i < count($cuts); $i++) {
+            $ranges[] = ['value' => $cuts[$i - 1].'-'.$cuts[$i], 'label' => $fmt($cuts[$i - 1]).' – '.$fmt($cuts[$i])];
+        }
+        $ranges[] = ['value' => end($cuts).'-', 'label' => 'Más de '.$fmt(end($cuts))];
+
+        return $ranges;
     }
 
     private function productHasAvailableStock(Product $product, bool $allowOverselling = false): bool
@@ -1480,8 +1577,7 @@ class StorefrontController extends Controller
         }
 
         foreach ($product->variations as $variation) {
-            $locationId = (int) optional($variation->variation_location_details->first())->location_id;
-            if ($this->availableQuantityForVariation($variation) - $this->orderWorkflow->reservedQuantity($variation->id, $locationId) > 0) {
+            if ($this->availableQuantityForVariation($variation) > 0) {
                 return true;
             }
         }
@@ -1502,100 +1598,7 @@ class StorefrontController extends Controller
         return $contact;
     }
 
-    private function createLinkedSale(
-        Business $business,
-        BusinessLocation $location,
-        array $settings,
-        array $validated,
-        array $cart,
-        array $summary,
-        Contact $contact
-    ) {
-        $sellLines = $this->buildSellLines($business->id, $location->id, $cart);
-        $orderStatus = $settings['default_order_status'] ?? 'pending';
-        $shippingStatus = $this->ecommerceUtil->mapOrderStatusToShippingStatus($orderStatus);
-
-        $orderData = [
-            'location_id' => $location->id,
-            'contact_id' => $contact->id,
-            'final_total' => $summary['total'],
-            'status' => 'final',
-            'transaction_date' => now(),
-            'customer_group_id' => $contact->customer_group_id,
-            'tax_rate_id' => null,
-            'sale_note' => $validated['notes'] ?? null,
-            'commission_agent' => null,
-            'shipping_address' => $validated['customer_address'],
-            'shipping_status' => $shippingStatus,
-            'order_addresses' => json_encode($this->buildOrderAddresses($validated)),
-            'products' => $sellLines,
-            'is_created_from_api' => 1,
-            'is_direct_sale' => 1,
-            'source' => 'ecommerce',
-            'discount_type' => 'fixed',
-            'discount_amount' => 0,
-        ];
-
-        $invoiceTotal = [
-            'total_before_tax' => $summary['subtotal'],
-            'tax' => 0,
-        ];
-
-        $transaction = $this->transactionUtil->createSellTransaction(
-            $business->id,
-            $orderData,
-            $invoiceTotal,
-            $business->owner_id,
-            false
-        );
-
-        $this->transactionUtil->createOrUpdateSellLines(
-            $transaction,
-            $orderData['products'],
-            $orderData['location_id'],
-            false,
-            null,
-            [],
-            false
-        );
-
-        foreach ($orderData['products'] as $product) {
-            if (! empty($product['enable_stock'])) {
-                $this->productUtil->decreaseProductQuantity(
-                    $product['product_id'],
-                    $product['variation_id'],
-                    $orderData['location_id'],
-                    $product['quantity']
-                );
-            }
-
-            if (($product['product_type'] ?? null) === 'combo' && ! empty($product['combo'])) {
-                $this->productUtil->decreaseProductQuantityCombo(
-                    $product['combo'],
-                    $orderData['location_id']
-                );
-            }
-        }
-
-        $businessData = [
-            'id' => $business->id,
-            'accounting_method' => $business->accounting_method,
-            'location_id' => $location->id,
-        ];
-
-        $transaction->load('sell_lines', 'contact');
-        $this->transactionUtil->mapPurchaseSell($businessData, $transaction->sell_lines, 'purchase');
-
-        $paymentStatus = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
-        $transaction->payment_status = $paymentStatus;
-        $transaction->save();
-
-        $this->notificationUtil->autoSendNotification($business->id, 'new_sale', $transaction, $transaction->contact);
-
-        return $transaction;
-    }
-
-    private function buildSellLines(int $businessId, int $locationId, array $cart): array
+    private function buildSellLines(int $businessId, array $cart): array
     {
         $variationIds = collect($cart)->pluck('variation_id')->map(function ($variationId) {
             return (int) $variationId;
@@ -1605,9 +1608,6 @@ class StorefrontController extends Controller
             ->with([
                 'product' => function ($query) use ($businessId) {
                     $query->where('business_id', $businessId);
-                },
-                'variation_location_details' => function ($query) use ($locationId) {
-                    $query->where('location_id', $locationId);
                 },
             ])
             ->get()
@@ -1649,30 +1649,16 @@ class StorefrontController extends Controller
         return $sellLines;
     }
 
-    private function buildOrderAddresses(array $validated): array
-    {
-        return [
-            'billing_address' => [
-                'billing_name' => $validated['customer_name'],
-                'billing_address_line_1' => $validated['customer_address'],
-            ],
-            'shipping_address' => [
-                'shipping_name' => $validated['customer_name'],
-                'shipping_address_line_1' => $validated['customer_address'],
-            ],
-        ];
-    }
-
-    // Sin el session id en la clave: la sesión ya es única por usuario y
+    // Carrito único por empresa (tienda única). Sin el session id en la clave:
     // regenerate() en login/register cambiaba el id, dejando el carrito huérfano.
-    private function cartSessionKey($business_id, $location_id)
+    private function cartSessionKey($business_id)
     {
-        return "ecommerce.cart.{$business_id}.{$location_id}";
+        return "ecommerce.cart.{$business_id}";
     }
 
-    private function getCart($business_id, $location_id)
+    private function getCart($business_id)
     {
-        return session()->get($this->cartSessionKey($business_id, $location_id), []);
+        return session()->get($this->cartSessionKey($business_id), []);
     }
 
     private function getCartCount(array $cart)
@@ -1710,7 +1696,7 @@ class StorefrontController extends Controller
                 'cartCount' => $this->getCartCount($cart),
             ],
             'checkout' => [
-                'action' => route('ecommerce.checkout', [$business->id, $location->id]),
+                'action' => route('ecommerce.checkout', [$business->id]),
             ],
         ];
     }
@@ -1739,7 +1725,7 @@ class StorefrontController extends Controller
                 'name' => $name,
                 'description' => 'Variedad de opciones y soluciones disponibles en nuestra línea de '.$name.'.',
                 'icon' => $categoryIcons[($index - 1) % count($categoryIcons)],
-                'url' => route('ecommerce.storefront', [$business->id, $location->id]).'?'.http_build_query(['category_id' => $categoryId]),
+                'url' => route('ecommerce.storefront', [$business->id]).'?'.http_build_query(['category_id' => $categoryId]),
             ];
         })->values()->all();
         $catalogProducts = $products->map(function ($product) use ($allowOverselling, $business, $location) {
@@ -1781,6 +1767,11 @@ class StorefrontController extends Controller
                     ['icon' => 'CreditCard', 'title' => 'Pagos Seguros', 'description' => 'Múltiples métodos de pago con confirmación rápida y comprobantes digitales.'],
                     ['icon' => 'Clock', 'title' => 'Disponibilidad Inmediata', 'description' => 'Stock actualizado en tiempo real y respuesta ágil a tus requerimientos.'],
                 ],
+                'heroBanners' => collect($settings['hero_banners'] ?? [])->map(fn ($banner) => [
+                    'url' => asset($banner['image']),
+                    'link' => $banner['link'] ?? null,
+                    'alt' => $banner['alt'] ?: $business->name,
+                ])->values()->all(),
                 'heroProducts' => $heroProducts->map(function ($product) use ($allowOverselling, $business, $location) {
                     return $this->serializeProductCard($product, $allowOverselling, $business, $location);
                 })->values()->all(),
@@ -1873,7 +1864,7 @@ class StorefrontController extends Controller
         bool $allowOverselling,
         array $cart
     ): array {
-        $relatedProducts = $this->baseProductQuery($business->id, $location->id)
+        $relatedProducts = $this->baseProductQuery($business->id)
             ->where('products.id', '!=', $product->id)
             ->when(! empty($product->category_id), function ($query) use ($product) {
                 $query->where('products.category_id', $product->category_id);
@@ -1917,8 +1908,8 @@ class StorefrontController extends Controller
                     'remainingForFreeShipping' => max(0, $freeShippingThreshold - (float) $summary['total']),
                 ],
                 'checkout' => [
-                    'action' => route('ecommerce.checkout', [$business->id, $location->id]),
-                    'quotationAction' => route('ecommerce.quote.request', [$business->id, $location->id]),
+                    'action' => route('ecommerce.checkout', [$business->id]),
+                    'quotationAction' => route('ecommerce.quote.request', [$business->id]),
                     'requiresAccount' => empty($currentCustomer),
                     'fields' => [
                         'customer_name' => old('customer_name', optional($currentCustomer)->name),
@@ -1944,8 +1935,8 @@ class StorefrontController extends Controller
         array $cart,
         string $pageType
     ): array {
-        $storefrontUrl = route('ecommerce.storefront', [$business->id, $location->id]);
-        $catalogUrl = route('ecommerce.storefront.catalog', [$business->id, $location->id]);
+        $storefrontUrl = route('ecommerce.storefront', [$business->id]);
+        $catalogUrl = route('ecommerce.storefront.catalog', [$business->id]);
         $navigationCategories = Category::where('business_id', $business->id)
             ->where('category_type', 'product')
             ->orderBy('name')
@@ -1959,8 +1950,8 @@ class StorefrontController extends Controller
             ->values()
             ->all();
         $footerCategories = array_slice($navigationCategories, 0, 5);
-        $cartUrl = route('ecommerce.cart', [$business->id, $location->id]);
-        $accountUrl = route('ecommerce.storefront.account', [$business->id, $location->id]);
+        $cartUrl = route('ecommerce.cart', [$business->id]);
+        $accountUrl = route('ecommerce.storefront.account', [$business->id]);
         $currentCustomer = $this->currentCustomerContact($business);
         $whatsAppNumber = ! empty($settings['whatsapp_number']) ? preg_replace('/[^0-9]/', '', (string) $settings['whatsapp_number']) : null;
         $contactPhone = $settings['contact_phone'] ?? null;
@@ -2019,7 +2010,7 @@ class StorefrontController extends Controller
                 'registerUrl' => $this->customerEntryUrl($business, $location, 'register', 'account'),
                 'cartLoginUrl' => $this->customerEntryUrl($business, $location, 'login', 'cart'),
                 'cartRegisterUrl' => $this->customerEntryUrl($business, $location, 'register', 'cart'),
-                'logoutUrl' => route('ecommerce.storefront.logout', [$business->id, $location->id]),
+                'logoutUrl' => route('ecommerce.storefront.logout', [$business->id]),
             ],
             'automation' => [
                 'aiInstalled' => ! empty($automation['ai_installed']),
@@ -2032,8 +2023,8 @@ class StorefrontController extends Controller
                 'installed' => ! empty($automation['ai_installed']),
                 'supportEnabled' => ! empty($automation['support_enabled']),
                 'visionEnabled' => ! empty($automation['vision_enabled']),
-                'supportUrl' => ! empty($automation['support_enabled']) ? route('ecommerce.storefront.ai.support', [$business->id, $location->id]) : null,
-                'visionUrl' => ! empty($automation['vision_enabled']) ? route('ecommerce.storefront.ai.vision', [$business->id, $location->id]) : null,
+                'supportUrl' => null,
+                'visionUrl' => null,
             ],
             'footerCategories' => $footerCategories,
             'navigationCategories' => $navigationCategories,
@@ -2133,10 +2124,10 @@ class StorefrontController extends Controller
     private function customerRedirectUrl(Business $business, BusinessLocation $location, string $target): string
     {
         return match ($this->sanitizeCustomerRedirect($target)) {
-            'cart' => route('ecommerce.cart', [$business->id, $location->id]),
-            'catalog' => route('ecommerce.storefront.catalog', [$business->id, $location->id]),
-            'home' => route('ecommerce.storefront', [$business->id, $location->id]),
-            default => route('ecommerce.storefront.account', [$business->id, $location->id]),
+            'cart' => route('ecommerce.cart', [$business->id]),
+            'catalog' => route('ecommerce.storefront.catalog', [$business->id]),
+            'home' => route('ecommerce.storefront', [$business->id]),
+            default => route('ecommerce.storefront.account', [$business->id]),
         };
     }
 
@@ -2146,7 +2137,7 @@ class StorefrontController extends Controller
             ? 'ecommerce.storefront.register'
             : 'ecommerce.storefront.login';
 
-        return route($routeName, [$business->id, $location->id]).'?redirect='.$this->sanitizeCustomerRedirect($redirect);
+        return route($routeName, [$business->id]).'?redirect='.$this->sanitizeCustomerRedirect($redirect);
     }
 
     private function redirectCustomerToLogin(Request $request, Business $business, BusinessLocation $location, string $message, string $redirect = 'cart')
@@ -2177,7 +2168,7 @@ class StorefrontController extends Controller
         $minPrice = (float) $product->variations->min('sell_price_inc_tax');
         $maxPrice = (float) $product->variations->max('sell_price_inc_tax');
         $isInStock = $this->productHasAvailableStock($product, $allowOverselling);
-        $singleVariationAvailableQty = ! empty($singleVariation) ? (float) $singleVariation->variation_location_details->sum('qty_available') : 0;
+        $singleVariationAvailableQty = ! empty($singleVariation) ? $this->availableQuantityForVariation($singleVariation) : 0;
         $canPurchaseSingleVariation = ! empty($singleVariation)
             && ($allowOverselling || empty($product->enable_stock) || $singleVariationAvailableQty > 0);
 
@@ -2185,7 +2176,7 @@ class StorefrontController extends Controller
             'id' => (int) $product->id,
             'name' => $product->name,
             'sku' => $product->sku,
-            'url' => route('ecommerce.product.show', [$business->id, $location->id, $product->id]),
+            'url' => route('ecommerce.product.show', [$business->id, $product->id]),
             'category' => optional($product->category)->name ?: __('ecommerce::lang.all_categories'),
             'description' => \Illuminate\Support\Str::limit(strip_tags($product->product_description ?: __('ecommerce::lang.product_default_description')), 120),
             'imageUrl' => ! empty($product->image_url) ? $product->image_url : $this->getDefaultProductImageUrl(),
@@ -2194,7 +2185,7 @@ class StorefrontController extends Controller
             'inStock' => $isInStock,
             'statusLabel' => $isInStock ? 'Disponible' : 'Consulta',
             'addToCart' => ! empty($singleVariation) ? [
-                'action' => route('ecommerce.cart.add', [$business->id, $location->id]),
+                'action' => route('ecommerce.cart.add', [$business->id]),
                 'variationId' => (int) $singleVariation->id,
                 'canPurchase' => $canPurchaseSingleVariation,
             ] : null,
@@ -2222,10 +2213,10 @@ class StorefrontController extends Controller
             'priceMin' => $priceMin,
             'priceMax' => $priceMax,
             'inStock' => $isPurchasable,
-            'cartUrl' => route('ecommerce.cart', [$business->id, $location->id]),
-            'addToCartAction' => route('ecommerce.cart.add', [$business->id, $location->id]),
+            'cartUrl' => route('ecommerce.cart', [$business->id]),
+            'addToCartAction' => route('ecommerce.cart.add', [$business->id]),
             'variations' => $product->variations->map(function ($variation) use ($allowOverselling, $product) {
-                $availableQty = (float) $variation->variation_location_details->sum('qty_available');
+                $availableQty = $this->availableQuantityForVariation($variation);
 
                 return [
                     'id' => (int) $variation->id,
@@ -2257,9 +2248,9 @@ class StorefrontController extends Controller
             'price' => (float) $item['price'],
             'quantity' => (int) $item['quantity'],
             'lineTotal' => (float) $item['line_total'],
-            'productUrl' => route('ecommerce.product.show', [$business->id, $location->id, $item['product_id']]),
-            'updateUrl' => route('ecommerce.cart.update', [$business->id, $location->id, $item['variation_id']]),
-            'removeUrl' => route('ecommerce.cart.remove', [$business->id, $location->id, $item['variation_id']]),
+            'productUrl' => route('ecommerce.product.show', [$business->id, $item['product_id']]),
+            'updateUrl' => route('ecommerce.cart.update', [$business->id, $item['variation_id']]),
+            'removeUrl' => route('ecommerce.cart.remove', [$business->id, $item['variation_id']]),
         ];
     }
 
@@ -2282,6 +2273,11 @@ class StorefrontController extends Controller
             } catch (\Throwable $e) {
             }
         }
+
+        // La tienda única no expone Soporte IA ni Visión IA: sus pantallas y
+        // endpoints pertenecen al módulo Ai, que dependía de una sucursal en la URL.
+        $supportEnabled = false;
+        $visionEnabled = false;
 
         $humanChannels = array_filter([
             $settings['contact_phone'] ?? null,

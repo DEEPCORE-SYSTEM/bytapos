@@ -7,7 +7,7 @@
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </a>
             </li>
-            @if (Module::has('Superadmin'))
+            @if (app(\App\Utils\ModuleUtil::class)->isSuperadminInstalled())
                 @includeIf('superadmin::layouts.partials.active_subscription')
             @endif
         </ul>

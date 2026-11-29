@@ -3293,7 +3293,7 @@ class ReportController extends Controller
             'sell_transfer' => __('lang_v1.stock_transfer'),
             'stock_adjustment' => __('stock_adjustment.stock_adjustment'),
             'expense' => __('lang_v1.expense'),
-        ];
+        ] + \App\Services\Audit\AuditPresenter::filterLabels();
 
         if (request()->ajax()) {
             $activities = Activity::with(['subject'])
@@ -3327,6 +3327,9 @@ class ReportController extends Controller
                     $activities->whereHasMorph('subject', Transaction::class, function ($q) use ($subject_type) {
                         $q->where('type', $subject_type);
                     });
+                } elseif (isset(\App\Services\Audit\AuditPresenter::FILTERS[$subject_type])) {
+                    // Auditoría automática (productos, caja, configuración, …).
+                    $activities->whereIn('subject_type', \App\Services\Audit\AuditPresenter::FILTERS[$subject_type]);
                 }
             }
 
@@ -3351,9 +3354,17 @@ class ReportController extends Controller
                         $subject_type = __('lang_v1.payment');
                     }
 
+                    if ($subject_type === '' && ! empty($row->subject_type)) {
+                        $subject_type = \App\Services\Audit\AuditPresenter::subjectLabel($row);
+                    }
+
                     return $subject_type;
                 })
                 ->addColumn('note', function ($row) use ($statuses, $shipping_statuses) {
+                    if ($row->log_name === \App\Services\Audit\AuditRecorder::LOG_NAME) {
+                        return \App\Services\Audit\AuditPresenter::noteHtml($row);
+                    }
+
                     $html = '';
                     if (! empty($row->subject->ref_no)) {
                         $html .= __('purchase.ref_no').': '.$row->subject->ref_no.'<br>';
@@ -3397,6 +3408,15 @@ class ReportController extends Controller
                 })
                 ->editColumn('description', function ($row) {
                     return __('lang_v1.'.$row->description);
+                })
+                ->editColumn('created_by', function ($row) {
+                    if (trim((string) $row->created_by) !== '') {
+                        return $row->created_by;
+                    }
+
+                    // Sin usuario del sistema: cliente de la tienda web o proceso automático.
+                    return $row->getExtraProperty('customer')
+                        ?? (str_starts_with(app()->getLocale(), 'es') ? 'Sistema' : 'System');
                 })
                 ->rawColumns(['note'])
                 ->make(true);

@@ -60,6 +60,11 @@ class InstallController extends Controller
      */
     public function install()
     {
+        // Licencia Bytahex: el módulo debe estar incluido (en SaaS decide la suscripción).
+        if (! app(\App\Services\Licensing\LicenseManager::class)->hasModule('project')) {
+            return redirect()->back()->with('status', ['success' => 0, 'msg' => __('El módulo no está incluido en la licencia Bytahex de esta instalación.')]);
+        }
+
         try {
             // Define STDIN if not defined (for web context)
             if (!defined('STDIN')) {

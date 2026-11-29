@@ -2,13 +2,18 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/pricing', 'Modules\Superadmin\Http\Controllers\PricingController@index')->name('pricing');
+// Superadmin (multiempresa) es un módulo de la licencia Bytahex: license.module:superadmin.
+Route::get('/pricing', 'Modules\Superadmin\Http\Controllers\PricingController@index')->middleware('license.module:superadmin')->name('pricing');
 
+// Instalación: accesible sin el módulo licenciado para poder actualizar o desinstalar.
+// La instalación en sí verifica la licencia en InstallController@index.
 Route::group(['middleware' => ['web', 'auth', 'language', 'AdminSidebarMenu', 'superadmin'], 'prefix' => 'superadmin', 'namespace' => 'Modules\Superadmin\Http\Controllers'], function () {
     Route::get('/install', 'InstallController@index');
     Route::post('/install/update', 'InstallController@update');
     Route::post('/install/uninstall', 'InstallController@uninstall');
+});
 
+Route::group(['middleware' => ['web', 'auth', 'language', 'AdminSidebarMenu', 'superadmin', 'license.module:superadmin'], 'prefix' => 'superadmin', 'namespace' => 'Modules\Superadmin\Http\Controllers'], function () {
     Route::get('/', 'SuperadminController@index');
     Route::get('/stats', 'SuperadminController@stats');
 
@@ -36,7 +41,7 @@ Route::group(['middleware' => ['web', 'auth', 'language', 'AdminSidebarMenu', 's
     Route::resource('/frontend-pages', 'PageController')->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
 });
 
-Route::group(['middleware' => ['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu'],
+Route::group(['middleware' => ['web', 'SetSessionData', 'auth', 'language', 'timezone', 'AdminSidebarMenu', 'license.module:superadmin'],
     'namespace' => 'Modules\Superadmin\Http\Controllers'], function () {
         // Routes related to paypal checkout
         Route::get('/subscription/{package_id}/paypal-express-checkout', 'SubscriptionController@paypalExpressCheckout');
@@ -55,4 +60,4 @@ Route::group(['middleware' => ['web', 'SetSessionData', 'auth', 'language', 'tim
         Route::resource('/subscription', 'SubscriptionController')->only(['index', 'show']);
     });
 
-Route::get('/page/{slug}', 'Modules\Superadmin\Http\Controllers\PageController@showPage')->name('frontend-pages');
+Route::get('/page/{slug}', 'Modules\Superadmin\Http\Controllers\PageController@showPage')->middleware('license.module:superadmin')->name('frontend-pages');

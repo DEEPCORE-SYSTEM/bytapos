@@ -1,7 +1,7 @@
 <?php
 
 Route::group([
-    'middleware' => ['web', 'module.installed:Ai', 'auth', 'SetSessionData', 'subscription.module:ai_module', 'language', 'timezone', 'AdminSidebarMenu'],
+    'middleware' => ['web', 'module.installed:Ai', 'auth', 'SetSessionData', 'subscription.module:ai_module', 'license.module:ai', 'language', 'timezone', 'AdminSidebarMenu'],
     'namespace' => '\\Modules\\Ai\\Http\\Controllers',
     'prefix' => 'ai',
 ], function () {

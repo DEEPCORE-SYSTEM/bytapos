@@ -22,7 +22,7 @@ class EcommerceNotificationService
                 'subject' => 'Tu cuenta está lista - '.$business->name,
                 'greeting' => 'Hola '.$contact->name,
                 'message' => 'Tu cuenta fue creada correctamente. Ya puedes consultar tus pedidos, cotizaciones y recomendaciones desde un solo lugar.',
-                'action_url' => route('ecommerce.storefront.account', [$business->id, $locationId]),
+                'action_url' => route('ecommerce.storefront.account', [$business->id]),
                 'action_text' => 'Ir a mi cuenta',
             ]));
         } catch (\Throwable $exception) {
@@ -50,7 +50,7 @@ class EcommerceNotificationService
         [$subject, $message] = $labels[$event] ?? $labels['status_changed'];
         if ($detail) $message .= ' '.$detail;
 
-        $url = route('ecommerce.order.success', [$order->business_id, $order->location_id, $order->order_number]);
+        $url = route('ecommerce.order.success', [$order->business_id, $order->order_number]);
         $this->notifyAdmins($business, $subject.' #'.$order->order_number, $message, route('ecommerce.orders.show', $order));
 
         if (! empty($order->customer_email) && $this->customerAllowsOperationalEmail($order) && $this->smtpIsReady($business)) {

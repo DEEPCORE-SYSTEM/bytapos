@@ -25,7 +25,7 @@ class SecurityUtil
             'token', 'api_key', 'credit_card', 'cvv', 'ssn', 'card_security',
             'card_number', 'bank_account', 'bank_account_number', 'tax_id', 'stripe_token', 'stripetoken',
             'razorpay_payment_id', 'clave_sol', 'sol_password', 'certificate_password',
-            'client_secret', 'access_token', 'refresh_token', 'authorization', 'cookie',
+            'client_secret', 'access_token', 'refresh_token', 'authorization', 'cookie', 'license_key', 'activation_secret',
         ];
 
         foreach ($data as $field => $value) {
@@ -33,6 +33,7 @@ class SecurityUtil
             if (in_array($normalized, $exactFields, true)
                 || str_contains($normalized, 'password')
                 || str_contains($normalized, 'secret')
+                || str_contains($normalized, 'license_key')
                 || str_ends_with($normalized, '_token')) {
                 $data[$field] = '***REDACTED***';
             } elseif (is_array($value)) {

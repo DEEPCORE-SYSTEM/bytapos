@@ -17,7 +17,7 @@ Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'langua
         Route::post('/install/update', [InstallController::class, 'update'])->name('facturacion.install.update');
         Route::post('/install/uninstall', [InstallController::class, 'uninstall'])->name('facturacion.install.uninstall');
 
-        Route::middleware(['module.installed:Facturacion', 'subscription.module:facturacion_module'])->group(function () {
+        Route::middleware(['module.installed:Facturacion', 'subscription.module:facturacion_module', 'license.module:facturacion'])->group(function () {
             // Ajustes SUNAT
             Route::get('/settings', [FacturacionController::class, 'settings'])->name('facturacion.settings');
             Route::post('/settings', [FacturacionController::class, 'saveSettings'])->name('facturacion.settings.save');

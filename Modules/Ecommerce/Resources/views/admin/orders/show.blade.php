@@ -105,6 +105,29 @@
                                     <span class="text-body-secondary">{{ __('ecommerce::lang.location') }}</span>
                                     <span class="fw-semibold text-end">{{ $order->location->name ?? '--' }}</span>
                                 </div>
+                                @php
+                                    $itemNames = collect($order->items ?? [])->mapWithKeys(fn ($item) => [
+                                        (int) ($item['variation_id'] ?? 0) => trim(($item['product_name'] ?? '') . (!empty($item['variation_name']) ? ' - ' . $item['variation_name'] : '')),
+                                    ]);
+                                    $dispatchByLocation = $order->reservations
+                                        ->whereIn('status', ['active', 'converted'])
+                                        ->groupBy('location_id');
+                                @endphp
+                                @if ($dispatchByLocation->isNotEmpty())
+                                    <div class="list-group-item px-0">
+                                        <span class="text-body-secondary d-block mb-1">Despacho por sucursal</span>
+                                        @foreach ($dispatchByLocation as $dispatchLocationId => $dispatchRows)
+                                            <div class="mb-2">
+                                                <span class="fw-semibold"><i class="fas fa-store"></i> {{ $fulfillmentLocations[$dispatchLocationId] ?? ('#' . $dispatchLocationId) }}</span>
+                                                <ul class="small mb-0 ps-3">
+                                                    @foreach ($dispatchRows->groupBy('variation_id') as $dispatchVariationId => $variationRows)
+                                                        <li>{{ $itemNames[(int) $dispatchVariationId] ?? ('Variación #' . $dispatchVariationId) }} × {{ rtrim(rtrim(number_format((float) $variationRows->sum('quantity'), 4, '.', ''), '0'), '.') }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @endif
                                 <div class="list-group-item d-flex justify-content-between gap-3 px-0">
                                     <span class="text-body-secondary">{{ __('ecommerce::lang.placed_at') }}</span>
                                     <span class="fw-semibold text-end">{{ optional($order->placed_at)->format('Y-m-d H:i') }}</span>
@@ -150,6 +173,22 @@
                                         <span class="text-body-secondary">{{ __('sale.payment_status') }}</span>
                                         <span class="fw-semibold text-end">{{ __('lang_v1.' . \App\Models\Transaction::getPaymentStatus($order->transaction)) }}</span>
                                     </div>
+                                    @if ($order->sales->count() > 1)
+                                        <div class="list-group-item px-0">
+                                            <span class="text-body-secondary d-block mb-1">Ventas por sucursal</span>
+                                            @foreach ($order->sales as $sale)
+                                                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                                    <span>{{ $sale->location->name ?? '--' }} · <strong>{{ optional($sale->transaction)->invoice_no ?? '--' }}</strong></span>
+                                                    @if ($sale->transaction)
+                                                        <a href="#" class="btn btn-outline-primary btn-xs btn-modal" data-container=".view_modal"
+                                                            data-href="{{ action('SellController@show', [$sale->transaction_id]) }}">
+                                                            <i class="fas fa-file-invoice"></i>
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
                                     @if (!empty($order->transaction->shipping_status))
                                         <div class="list-group-item d-flex justify-content-between gap-3 px-0">
                                             <span class="text-body-secondary">{{ __('lang_v1.shipping_status') }}</span>

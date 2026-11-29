@@ -10,7 +10,7 @@ Route::group(['middleware' => ['web', 'auth', 'SetSessionData'], 'prefix' => 'pr
     Route::post('uninstall', [InstallController::class, 'uninstall'])->name('productocr.uninstall');
 });
 
-Route::group(['middleware' => ['web', 'auth', 'SetSessionData', 'module.installed:ProductOcr', 'subscription.module:productocr_module', 'throttle:20,1'], 'prefix' => 'product-ocr'], function () {
+Route::group(['middleware' => ['web', 'auth', 'SetSessionData', 'module.installed:ProductOcr', 'subscription.module:productocr_module', 'license.module:productocr', 'throttle:20,1'], 'prefix' => 'product-ocr'], function () {
     Route::post('analyze', [ProductOcrController::class, 'analyze'])->name('productocr.analyze');
     Route::post('clean', [ProductOcrController::class, 'clean'])->name('productocr.clean');
 });

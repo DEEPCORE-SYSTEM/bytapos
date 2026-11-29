@@ -3,6 +3,7 @@
 namespace Modules\Ecommerce\Utils;
 
 use App\Models\Business;
+use App\Models\BusinessLocation;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Str;
@@ -46,6 +47,7 @@ class EcommerceUtil
             'enable_catalog_sorting' => true,
             'enable_hero_slider' => true,
             'enable_order_whatsapp_notify' => true,
+            'hero_banners' => [],
             'payment_yape_number' => null,
             'payment_yape_holder' => null,
             'payment_plin_number' => null,
@@ -255,12 +257,55 @@ class EcommerceUtil
             'enable_catalog_sorting' => array_key_exists('enable_catalog_sorting', $settings) ? ! empty($settings['enable_catalog_sorting']) : true,
             'enable_hero_slider' => array_key_exists('enable_hero_slider', $settings) ? ! empty($settings['enable_hero_slider']) : true,
             'enable_order_whatsapp_notify' => array_key_exists('enable_order_whatsapp_notify', $settings) ? ! empty($settings['enable_order_whatsapp_notify']) : true,
+            'hero_banners' => $this->normaliseHeroBanners($settings['hero_banners'] ?? []),
             'payment_yape_number' => $this->emptyToNull($settings['payment_yape_number'] ?? null),
             'payment_yape_holder' => $this->emptyToNull($settings['payment_yape_holder'] ?? null),
             'payment_plin_number' => $this->emptyToNull($settings['payment_plin_number'] ?? null),
             'payment_bank_details' => $this->emptyToNull($settings['payment_bank_details'] ?? null),
             'payment_instructions' => $this->emptyToNull($settings['payment_instructions'] ?? null),
         ];
+    }
+
+    /** Máximo de banners del carrusel de portada. */
+    public const MAX_HERO_BANNERS = 5;
+
+    /**
+     * Banners del carrusel de portada: [{image, link, alt}], máximo 5.
+     * Solo se aceptan imágenes subidas por el módulo (uploads/ecommerce_banners/...).
+     */
+    public function normaliseHeroBanners($banners): array
+    {
+        if (! is_array($banners)) {
+            return [];
+        }
+
+        return collect(array_values($banners))
+            ->filter(fn ($banner) => is_array($banner)
+                && is_string($banner['image'] ?? null)
+                && preg_match('#^uploads/ecommerce_banners/\d+/[A-Za-z0-9\-]+\.(jpg|jpeg|png|webp)$#', $banner['image']))
+            ->map(fn ($banner) => [
+                'image' => $banner['image'],
+                'link' => $this->sanitiseBannerLink($banner['link'] ?? null),
+                'alt' => $this->emptyToNull(Str::limit(strip_tags((string) ($banner['alt'] ?? '')), 120, '')),
+            ])
+            ->take(self::MAX_HERO_BANNERS)
+            ->values()
+            ->all();
+    }
+
+    /** Enlace de un banner: ruta interna (/...) o URL http(s). Cualquier otro esquema se descarta. */
+    public function sanitiseBannerLink($link): ?string
+    {
+        $link = trim((string) $link);
+        if ($link === '') {
+            return null;
+        }
+
+        if (str_starts_with($link, '/') && ! str_starts_with($link, '//')) {
+            return Str::limit($link, 500, '');
+        }
+
+        return preg_match('#^https?://#i', $link) ? Str::limit($link, 500, '') : null;
     }
 
     public function isStoreEnabled(array $settings): bool
@@ -273,6 +318,41 @@ class EcommerceUtil
         $enabledLocationIds = $settings['enabled_location_ids'] ?? [];
 
         return empty($enabledLocationIds) || in_array($locationId, $enabledLocationIds, true);
+    }
+
+    /**
+     * Sucursales activas que participan en la tienda única de la empresa.
+     * Si no se marcó ninguna en la configuración, participan todas.
+     */
+    public function storefrontLocations(int $businessId, array $settings)
+    {
+        return BusinessLocation::where('business_id', $businessId)
+            ->active()
+            ->orderBy('id')
+            ->get()
+            ->filter(fn ($location) => $this->isLocationEnabled($settings, (int) $location->id))
+            ->values();
+    }
+
+    public function storefrontLocationIds(int $businessId, array $settings): array
+    {
+        return $this->storefrontLocations($businessId, $settings)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * Sucursal principal de la tienda: la configurada como predeterminada o,
+     * si no existe, la primera habilitada. Se usa como contexto (dirección,
+     * cotizaciones) y como desempate al asignar stock.
+     */
+    public function primaryStorefrontLocation(int $businessId, array $settings): ?BusinessLocation
+    {
+        $locations = $this->storefrontLocations($businessId, $settings);
+        $preferredId = ! empty($settings['default_location_id']) ? (int) $settings['default_location_id'] : null;
+
+        return ($preferredId ? $locations->firstWhere('id', $preferredId) : null) ?: $locations->first();
     }
 
     public function isStorefrontAvailable(array $settings, int $locationId): bool

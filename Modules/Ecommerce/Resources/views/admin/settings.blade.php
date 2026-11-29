@@ -13,7 +13,7 @@
         $smtpReady = !empty($emailSettings['use_superadmin_settings']) ||
             (!empty($emailSettings['mail_host']) && !empty($emailSettings['mail_port']) && !empty($emailSettings['mail_from_address']));
         $primaryLocation = $locations->firstWhere('id', $settings['default_location_id']) ?: $locations->first();
-        $primaryStoreUrl = $primaryLocation ? route('ecommerce.storefront', [$business->id, $primaryLocation->id]) : route('ecommerce.storefront.business', [$business->id]);
+        $primaryStoreUrl = route('ecommerce.storefront', [$business->id]);
     @endphp
 
     <section class="app-content-header pb-2">
@@ -40,7 +40,7 @@
 
     <section class="app-content">
         <div class="container-fluid">
-            <form action="{{ route('ecommerce.settings.update') }}" method="POST" id="ecommerce-settings-form">
+            <form action="{{ route('ecommerce.settings.update') }}" method="POST" id="ecommerce-settings-form" enctype="multipart/form-data">
                 @csrf
 
                 {{-- Action Bar: Sticky Save & Status Header --}}
@@ -267,6 +267,57 @@
                                         <small class="text-muted">Mensaje informativo o de promociones especiales para los compradores.</small>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+
+                        {{-- Carrusel de banners de portada --}}
+                        @php $heroBanners = $settings['hero_banners'] ?? []; @endphp
+                        <div class="card border-0 shadow-sm mb-3">
+                            <div class="card-header bg-white py-3">
+                                <h3 class="card-title fs-6 fw-bold mb-0"><i class="fas fa-images me-2"></i> Carrusel de banners de portada</h3>
+                                <p class="text-muted small mb-0">
+                                    Sube hasta 5 imágenes que rotan en la portada de la tienda. Medida recomendada: <strong>1600 × 400 px</strong> (JPG, PNG o WEBP, máx. 4 MB).
+                                    Si no subes ninguna, se muestra el banner con el título y subtítulo.
+                                </p>
+                            </div>
+                            <div class="card-body">
+                                @for ($i = 0; $i < 5; $i++)
+                                    @php $banner = $heroBanners[$i] ?? null; @endphp
+                                    <div class="row g-3 align-items-center {{ $i < 4 ? 'border-bottom pb-3 mb-3' : '' }}">
+                                        <div class="col-md-3">
+                                            <span class="fw-bold small d-block mb-1">Banner {{ $i + 1 }}</span>
+                                            @if ($banner)
+                                                <img src="{{ asset($banner['image']) }}" alt="" class="img-fluid rounded border" style="aspect-ratio: 4 / 1; object-fit: cover; width: 100%;">
+                                            @else
+                                                <div class="rounded border bg-light text-muted small d-flex align-items-center justify-content-center" style="aspect-ratio: 4 / 1;">Sin imagen</div>
+                                            @endif
+                                        </div>
+                                        <div class="col-md-9">
+                                            <div class="row g-2">
+                                                <div class="col-md-6">
+                                                    <label class="form-label small mb-1">{{ $banner ? 'Reemplazar imagen' : 'Subir imagen' }}</label>
+                                                    <input type="file" name="banners[{{ $i }}][image]" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label small mb-1">Enlace al hacer clic (opcional)</label>
+                                                    <input type="text" name="banners[{{ $i }}][link]" value="{{ old('banners.'.$i.'.link', $banner['link'] ?? '') }}" class="form-control form-control-sm" placeholder="/shop/{{ $business->id }}/catalog?category_id=1 o https://...">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label small mb-1">Texto alternativo (opcional)</label>
+                                                    <input type="text" name="banners[{{ $i }}][alt]" value="{{ old('banners.'.$i.'.alt', $banner['alt'] ?? '') }}" maxlength="120" class="form-control form-control-sm" placeholder="Ej.: Ofertas en adaptadores WiFi">
+                                                </div>
+                                                @if ($banner)
+                                                    <div class="col-md-6 d-flex align-items-end">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" value="1" id="banner_remove_{{ $i }}" name="banners[{{ $i }}][remove]">
+                                                            <label class="form-check-label small text-danger" for="banner_remove_{{ $i }}">Quitar este banner</label>
+                                                        </div>
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endfor
                             </div>
                         </div>
                     </div>

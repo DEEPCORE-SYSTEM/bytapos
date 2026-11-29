@@ -1,6 +1,6 @@
 <?php
 
-Route::group(['middleware' => ['web', 'authh', 'SetSessionData', 'auth', 'subscription.module:project_module', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'project', 'namespace' => 'Modules\Project\Http\Controllers'], function () {
+Route::group(['middleware' => ['web', 'authh', 'SetSessionData', 'auth', 'subscription.module:project_module', 'license.module:project', 'language', 'timezone', 'AdminSidebarMenu'], 'prefix' => 'project', 'namespace' => 'Modules\Project\Http\Controllers'], function () {
     Route::put('project/{id}/post-status', 'ProjectController@postProjectStatus');
     Route::put('project-settings', 'ProjectController@postSettings');
     Route::resource('project', 'ProjectController');

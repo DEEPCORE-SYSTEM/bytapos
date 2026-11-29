@@ -70,7 +70,7 @@
                         </a>
                     @endif
 
-                    <form action="{{ route('ecommerce.quote.continue', [request()->route('business_id'), request()->route('location_id'), $quotation->id]) }}" method="POST" style="margin: 0;">
+                    <form action="{{ route('ecommerce.quote.continue', [request()->route('business_id'), $quotation->id]) }}" method="POST" style="margin: 0;">
                         @csrf
                         <button type="submit" 
                                 style="background: #00843d; color: #ffffff; border: none; padding: 10px 20px; border-radius: 99px; font-weight: 800; font-size: 0.8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,132,61,0.22); transition: background 0.2s;"

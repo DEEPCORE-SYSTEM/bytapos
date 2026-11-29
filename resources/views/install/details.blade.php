@@ -40,35 +40,13 @@ action="{{route('install.postDetails')}}">
 <input type="text" name="APP_TITLE" class="form-control" id="app_title">
 </div>
 </div>
-<h4> License Details <small class="text-danger">Make sure to provide correct information from Envato/codecanyon</small></h4>
-<hr/>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="envato_purchase_code" class="form-label">Envato Purchase Code:*</label>
-<input type="password" name="ENVATO_PURCHASE_CODE" class="form-control" value="" id="envato_purchase_code">
+<div class="col-md-12">
+<div class="alert alert-info">
+<strong>Licencia Bytahex:</strong> tras completar la instalación e iniciar sesión como administrador,
+el sistema le pedirá la clave de licencia (<code>BYTA-XXXXX-…</code>) entregada por Bytahex.
+Asegúrese de que la URL de la aplicación sea el dominio definitivo: la licencia queda vinculada a ese dominio.
 </div>
 </div>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="envato_username" class="form-label">Envato Username:*</label>
-<input type="text" name="ENVATO_USERNAME" class="form-control" value="" id="envato_username">
-</div>
-</div>
-<div class="col-md-4">
-<div class="mb-3">
-<label for="envato_email" class="form-label">Your Email:</label>
-<input type="email" name="ENVATO_EMAIL" class="form-control" id="envato_email" value="" placeholder="optional">
-<p class="form-text">For Newsletter & support</p>
-</div>
-</div>
-@if($activation_key)
-<div class="col-md-6">
-<div class="mb-3">
-<label for="envato_purchase_code" class="form-label">Activation Licence Code:*</label>
-<input type="password" name="MAC_LICENCE_CODE" required class="form-control" id="activation_licence_code">
-</div>
-</div>
-@endif
 <div class="clearfix"></div>
 <h4> Database Details <small>Make sure to provide correct information</small></h4>
 <hr/>

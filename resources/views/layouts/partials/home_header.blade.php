@@ -47,7 +47,7 @@
                                 <i class="fas fa-sign-in-alt me-2" aria-hidden="true"></i>@lang('lang_v1.login')
                             </a>
                         </li>
-                        @if (config('constants.allow_registration'))
+                        @if (app(\App\Utils\BusinessUtil::class)->isBusinessRegistrationOpen())
                             <li class="nav-item">
                                 <a class="nav-link" href="{{ route('business.getRegister') }}">
                                     <i class="fas fa-user-plus me-2" aria-hidden="true"></i>@lang('lang_v1.register')

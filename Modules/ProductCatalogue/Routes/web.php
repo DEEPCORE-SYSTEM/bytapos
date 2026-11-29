@@ -19,12 +19,12 @@ Route::middleware(['web'])->get('/productcatalogue', function () {
     return response('', 204);
 })->name('productcatalogue.redirect');
 
-Route::group(['middleware' => ['subscription.module:productcatalogue_module,business_id'], 'namespace' => '\Modules\ProductCatalogue\Http\Controllers'], function () {
+Route::group(['middleware' => ['subscription.module:productcatalogue_module,business_id', 'license.module:productcatalogue'], 'namespace' => '\Modules\ProductCatalogue\Http\Controllers'], function () {
     Route::get('/catalogue/{business_id}/{location_id}', 'ProductCatalogueController@index');
     Route::get('/show-catalogue/{business_id}/{product_id}', 'ProductCatalogueController@show');
 });
 
-Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscription.module:productcatalogue_module', 'language', 'timezone', 'AdminSidebarMenu'], 'namespace' => '\Modules\ProductCatalogue\Http\Controllers', 'prefix' => 'product-catalogue'], function () {
+Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscription.module:productcatalogue_module', 'license.module:productcatalogue', 'language', 'timezone', 'AdminSidebarMenu'], 'namespace' => '\Modules\ProductCatalogue\Http\Controllers', 'prefix' => 'product-catalogue'], function () {
     Route::get('catalogue-qr', 'ProductCatalogueController@generateQr')->name('catalogue-qr');
 
     Route::get('install', 'InstallController@index');

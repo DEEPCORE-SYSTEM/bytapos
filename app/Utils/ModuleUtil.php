@@ -22,9 +22,17 @@ class ModuleUtil extends Util
             $module_version = System::getProperty(strtolower($module_name).'_version');
             if (empty($module_version)) {
                 return false;
-            } else {
-                return true;
             }
+
+            // Superadmin (multiempresa) solo cuenta como instalado si la licencia
+            // Bytahex lo incluye. Así, si el cliente deja el plan, el sistema vuelve
+            // a funcionar como una sola empresa (sin exigir suscripciones) y no se
+            // borra ningún dato. En modo SaaS hasModule() siempre es verdadero.
+            if (strtolower($module_name) === 'superadmin') {
+                return $this->superadminLicensed();
+            }
+
+            return true;
         }
 
         return false;
@@ -33,6 +41,15 @@ class ModuleUtil extends Util
     public function isSuperadminInstalled()
     {
         return $this->isModuleInstalled('Superadmin');
+    }
+
+    private function superadminLicensed(): bool
+    {
+        try {
+            return app(\App\Services\Licensing\LicenseManager::class)->hasModule('superadmin');
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     public function getModuleData($function_name, $arguments = null)

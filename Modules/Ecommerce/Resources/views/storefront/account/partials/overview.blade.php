@@ -72,7 +72,7 @@
                         <i data-lucide="{{ $badgeIcon }}" style="width: 14px; height: 14px;"></i>
                         {{ $latestOrder->status_label }}
                     </span>
-                    <a href="{{ route('ecommerce.order.success', [request()->route('business_id'), request()->route('location_id'), $latestOrder->order_number]) }}"
+                    <a href="{{ route('ecommerce.order.success', [request()->route('business_id'), $latestOrder->order_number]) }}"
                        style="background: #00843d; color: #ffffff; font-size: 0.78rem; font-weight: 800; padding: 8px 18px; border-radius: 99px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,132,61,0.2);">
                         <span>Ver Detalle y Comprobante</span>
                         <i data-lucide="chevron-right" style="width: 14px; height: 14px;"></i>
@@ -228,7 +228,7 @@
                         $var = $product->variations->first();
                         $pPrice = $var ? (float) $var->sell_price_inc_tax : 0;
                     @endphp
-                    <a href="{{ route('ecommerce.product.show', [request()->route('business_id'), request()->route('location_id'), $product->id]) }}"
+                    <a href="{{ route('ecommerce.product.show', [request()->route('business_id'), $product->id]) }}"
                        style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; text-decoration: none; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s;"
                        onmouseover="this.style.borderColor='#00843d'; this.style.background='#ffffff'; this.style.boxShadow='0 4px 12px rgba(0,0,0,0.06)';"
                        onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc'; this.style.boxShadow='none';">

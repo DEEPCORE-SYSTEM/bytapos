@@ -8,8 +8,7 @@
     $redirectTo = $accountView['redirectTo'] ?? 'account';
     $registerUrl = $customer['registerUrl'] ?? '#';
     $businessId = request()->route('business_id');
-    $locationId = request()->route('location_id');
-    $forgotPasswordUrl = ($businessId && $locationId) ? route('ecommerce.storefront.password.request', [$businessId, $locationId]) : '#';
+    $forgotPasswordUrl = $businessId ? route('ecommerce.storefront.password.request', [$businessId]) : '#';
 @endphp
 
 <section style="background: #f8f9fa; color: #1a1a1a; padding: 48px 16px; min-height: 80vh; border-bottom: 1px solid #e5e7eb;">

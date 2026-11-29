@@ -3,7 +3,11 @@
 namespace Modules\Ecommerce\Providers;
 
 use App\Contracts\AdminMenuContributor;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Modules\Ecommerce\Http\Controllers\DataController;
 
@@ -17,6 +21,42 @@ class EcommerceServiceProvider extends ServiceProvider
         $this->registerFactories();
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         $this->publishAssets();
+        $this->registerRateLimiters();
+    }
+
+    /**
+     * Límites de la tienda: altos (un cliente normal nunca los alcanza) y con un
+     * contador independiente por acción. Se cuenta por cliente si inició sesión,
+     * o por IP si no. Las contraseñas incorrectas se limitan aparte en
+     * StorefrontController::login (solo cuentan los fallos).
+     */
+    protected function registerRateLimiters(): void
+    {
+        $limits = [
+            'shop-cart' => 300,    // agregar / cambiar / quitar del carrito
+            'shop-quote' => 30,    // solicitar cotización
+            'shop-auth' => 30,     // login, registro y recuperación de contraseña (respaldo)
+            'shop-account' => 60,  // comprobantes de pago
+        ];
+
+        foreach ($limits as $name => $perMinute) {
+            RateLimiter::for($name, function (Request $request) use ($perMinute) {
+                $customerId = Auth::guard('customer')->id();
+                $key = ($customerId ? 'customer:'.$customerId : 'ip:'.$request->ip()).'|'.$request->route('business_id');
+
+                return Limit::perMinute($perMinute)->by($key)->response(function (Request $request, array $headers) {
+                    $seconds = (int) ($headers['Retry-After'] ?? 60);
+                    $message = "Demasiadas solicitudes seguidas. Espera {$seconds} segundos y vuelve a intentarlo.";
+
+                    if ($request->expectsJson()) {
+                        return response()->json(['status' => 'error', 'message' => $message], 429, $headers);
+                    }
+
+                    return redirect()->back()->withInput($request->except(['password', 'password_confirmation', 'current_password', 'new_password', 'new_password_confirmation']))
+                        ->with('status', ['success' => 0, 'msg' => $message]);
+                });
+            });
+        }
     }
 
     public function register()

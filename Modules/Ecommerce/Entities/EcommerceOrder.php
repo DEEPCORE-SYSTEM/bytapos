@@ -51,6 +51,14 @@ class EcommerceOrder extends Model
         return $this->hasMany(EcommerceInventoryReservation::class, 'ecommerce_order_id');
     }
 
+    /**
+     * Ventas por sucursal generadas al aprobar el pago (una por sucursal que despacha).
+     */
+    public function sales()
+    {
+        return $this->hasMany(EcommerceOrderSale::class, 'ecommerce_order_id');
+    }
+
     public function paymentReviewer()
     {
         return $this->belongsTo(\App\Models\User::class, 'payment_reviewed_by');

@@ -24,87 +24,79 @@
     $toItem     = $pagination['to'] ?? 0;
 @endphp
 
-<div style="background: #ffffff; border-bottom: 1px solid #e5e7eb; padding: 24px 16px 20px;">
-    <div class="mx-auto max-w-7xl">
-        {{-- Breadcrumbs (PowerTech Style) --}}
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; color: #6c757d; margin-bottom: 0.85rem;">
-            <a href="{{ $homeUrl }}" style="color: #6c757d; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" onmouseover="this.style.color='#0284c7'" onmouseout="this.style.color='#6c757d'">
-                <i data-lucide="home" style="width: 14px; height: 14px;"></i> Inicio
-            </a>
-            <span style="color: #ced4da;">/</span>
-            <span style="color: #0284c7; font-weight: 800;">Tienda Online</span>
-            @if(!empty($activeCat))
-                @php
-                    $curCatObj = collect($categories)->firstWhere('id', $activeCat);
-                @endphp
-                @if($curCatObj)
-                    <span style="color: #ced4da;">/</span>
-                    <span style="color: #1a1a1a; font-weight: 800;">{{ $curCatObj['name'] }}</span>
-                @endif
-            @endif
-        </div>
+@php
+    $brands      = $catalog['brands'] ?? [];
+    $priceRanges = $catalog['priceRanges'] ?? [];
+    $activeBrand = $filters['brandId'] ?? null;
+    $activePrice = $filters['price'] ?? '';
+    $hasFilters  = $searchQ || !is_null($activeCat) || $activeBrand || $activePrice !== '' || ($activeSort !== 'default' && $activeSort !== '');
+@endphp
+<style>
+    .cf-bar { background: #ffffff; border-bottom: 1px solid #e5e7eb; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+    @media (min-width: 768px) { .cf-bar { position: sticky; top: 70px; z-index: 80; } }
+    .cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
+    @media (min-width: 768px) { .cf-grid { display: flex; flex-wrap: wrap; gap: 10px; } .cf-field { width: 200px; } }
+    .cf-field label { display: block; font-size: 0.68rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 4px 4px; }
+    .cf-select { width: 100%; padding: 9px 32px 9px 14px; border-radius: 12px; font-size: 0.82rem; font-weight: 700; color: #1a1a1a;
+        background: #f8f9fa url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%230284c7%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E') no-repeat right 12px center;
+        border: 1px solid #dee2e6; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; transition: border-color .15s, background-color .15s; }
+    .cf-select:focus { border-color: #0284c7; background-color: #ffffff; box-shadow: 0 0 0 3px rgba(2,132,199,0.15); }
+    .cf-select.is-active { border-color: #0284c7; background-color: #e0f2fe; color: #0369a1; }
+    .cf-clear { display: inline-flex; align-items: center; gap: 4px; padding: 9px 14px; font-size: 0.75rem; font-weight: 900; color: #d32f2f; text-decoration: none; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+</style>
 
-        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px;">
-            <div>
-                <h1 style="font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 900; color: #1a1a1a; line-height: 1.15; letter-spacing: -0.02em;">
-                    Todos los Productos
-                </h1>
-                <p style="color: #6c757d; font-size: 0.92rem; font-weight: 500; margin-top: 4px; max-width: 600px;">
-                    Encuentra las mejores marcas con precios exclusivos online, despacho a domicilio y retiro en tienda gratis.
-                </p>
-            </div>
-
-
-        </div>
-    </div>
-</div>
-
-
-<div style="position: sticky; top: 70px; z-index: 80; background: #ffffff; border-bottom: 1px solid #e5e7eb; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+<div class="cf-bar">
     <div class="mx-auto max-w-7xl" style="padding: 12px 16px;">
         <form method="GET" action="{{ $catalogUrl }}" id="catalog-filter-form">
-            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+            {{-- La búsqueda se hace con el buscador del encabezado; se conserva al filtrar. --}}
+            @if(!empty($searchQ))
+                <input type="hidden" name="q" value="{{ $searchQ }}">
+            @endif
 
-
-                <div style="position: relative; flex: 1; min-width: 220px;">
-                    <i data-lucide="search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #6c757d; pointer-events: none;"></i>
-                    <input type="text" name="q" id="catalog-search" value="{{ $searchQ }}"
-                           placeholder="Buscar por producto, marca o modelo..."
-                           style="width: 100%; padding: 10px 14px 10px 40px; border-radius: 99px; font-size: 0.85rem; font-weight: 600;
-                                  background: #f8f9fa; border: 1px solid #dee2e6;
-                                  color: #1a1a1a; outline: none; transition: all 0.2s;"
-                           onfocus="this.style.borderColor='#0284c7'; this.style.background='#ffffff'; this.style.boxShadow='0 0 0 3px rgba(2,132,199,0.15)';"
-                           onblur="this.style.borderColor='#dee2e6'; this.style.background='#f8f9fa'; this.style.boxShadow='none';">
+            <div class="cf-grid">
+                <div class="cf-field">
+                    <label for="cf-category">Categoría</label>
+                    <select id="cf-category" name="category_id" class="cf-select {{ !is_null($activeCat) ? 'is-active' : '' }}" onchange="this.form.submit()">
+                        <option value="">Todas</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat['id'] }}" {{ $activeCat === $cat['id'] ? 'selected' : '' }}>{{ $cat['name'] }}</option>
+                        @endforeach
+                    </select>
                 </div>
 
+                @if(count($brands) > 0)
+                    <div class="cf-field">
+                        <label for="cf-brand">Marca</label>
+                        <select id="cf-brand" name="brand_id" class="cf-select {{ $activeBrand ? 'is-active' : '' }}" onchange="this.form.submit()">
+                            <option value="">Todas</option>
+                            @foreach($brands as $brand)
+                                <option value="{{ $brand['id'] }}" {{ (int) $activeBrand === $brand['id'] ? 'selected' : '' }}>{{ $brand['name'] }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
 
-                <div class="cat-chips" style="display: flex; gap: 6px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; scrollbar-width: none;">
-                    <a href="{{ $catalogUrl }}{{ $searchQ ? '?q='.urlencode($searchQ) : '' }}"
-                       style="padding: 8px 16px; border-radius: 99px; font-size: 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s;
-                              {{ is_null($activeCat) ? 'background: #0284c7; color: #ffffff; font-weight: 900; box-shadow: 0 2px 6px rgba(2,132,199,0.25);' : 'background: #f8f9fa; color: #495057; font-weight: 600; border: 1px solid #dee2e6;' }}">
-                        <i data-lucide="grid" style="width: 14px; height: 14px;"></i>
-                        Todos los Productos
-                    </a>
-                    @foreach($categories as $cat)
-                        <a href="{{ $cat['url'] }}{{ $searchQ ? '&q='.urlencode($searchQ) : '' }}"
-                           style="padding: 8px 16px; border-radius: 99px; font-size: 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.2s;
-                                  {{ $activeCat === $cat['id'] ? 'background: #0284c7; color: #ffffff; font-weight: 900; box-shadow: 0 2px 6px rgba(2,132,199,0.25);' : 'background: #f8f9fa; color: #495057; font-weight: 600; border: 1px solid #dee2e6;' }}">
-                            {{ $cat['name'] }}
-                        </a>
-                    @endforeach
-                </div>
-
-                @if(!is_null($activeCat))
-                    <input type="hidden" name="category_id" value="{{ $activeCat }}">
+                @if(count($priceRanges) > 0 || $activePrice !== '')
+                    <div class="cf-field">
+                        <label for="cf-price">Precio</label>
+                        <select id="cf-price" name="price" class="cf-select {{ $activePrice !== '' ? 'is-active' : '' }}" onchange="this.form.submit()">
+                            <option value="">Todos</option>
+                            @foreach($priceRanges as $range)
+                                <option value="{{ $range['value'] }}" {{ $activePrice === $range['value'] ? 'selected' : '' }}>{{ $range['label'] }}</option>
+                            @endforeach
+                            @if($activePrice !== '' && !collect($priceRanges)->contains('value', $activePrice))
+                                <option value="{{ $activePrice }}" selected>Rango seleccionado</option>
+                            @endif
+                        </select>
+                    </div>
                 @endif
 
                 @if($enableCatalogSorting)
-                    <div style="position: relative;">
-                        <select name="sort" onchange="document.getElementById('catalog-filter-form').submit()"
-                                style="padding: 9px 32px 9px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 800;
-                                       background: #ffffff; border: 1.5px solid #0284c7; color: #0284c7; outline: none; cursor: pointer;
-                                       appearance: none; -webkit-appearance: none; background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2300843d%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 12px center;">
-                            <option value="default" {{ $activeSort === 'default' ? 'selected' : '' }}>Ordenar: Destacados</option>
+                    <div class="cf-field">
+                        <label for="cf-sort">Ordenar por</label>
+                        <select id="cf-sort" name="sort" class="cf-select {{ ($activeSort !== 'default' && $activeSort !== '') ? 'is-active' : '' }}" onchange="this.form.submit()">
+                            <option value="default" {{ $activeSort === 'default' ? 'selected' : '' }}>Destacados</option>
+                            <option value="newest" {{ $activeSort === 'newest' ? 'selected' : '' }}>Más recientes</option>
                             <option value="price_asc" {{ $activeSort === 'price_asc' ? 'selected' : '' }}>Menor precio</option>
                             <option value="price_desc" {{ $activeSort === 'price_desc' ? 'selected' : '' }}>Mayor precio</option>
                             <option value="name_asc" {{ $activeSort === 'name_asc' ? 'selected' : '' }}>Nombre A - Z</option>
@@ -112,14 +104,12 @@
                     </div>
                 @endif
 
-                <button type="submit" class="hidden sm:flex" style="padding: 10px 20px; border-radius: 99px; font-size: 0.8rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
-                                             background: #0284c7; color: #ffffff; border: none; cursor: pointer;
-                                             align-items: center; gap: 6px; transition: background 0.2s;"
-                        onmouseover="this.style.background='#0369a1'" onmouseout="this.style.background='#0284c7'">
-                    <i data-lucide="filter" style="width: 14px; height: 14px;"></i>
-                    Filtrar
-                </button>
+                @if($hasFilters)
+                    <a href="{{ $catalogUrl }}" class="cf-clear"><i data-lucide="x" style="width: 14px; height: 14px;"></i> Limpiar</a>
+                @endif
             </div>
+
+            <noscript><button type="submit" style="margin-top: 8px;">Filtrar</button></noscript>
         </form>
     </div>
 </div>
@@ -127,7 +117,7 @@
 
 <div class="mx-auto max-w-7xl" style="padding: 2rem 1rem 3.5rem;">
 
-    @if($searchQ || !is_null($activeCat))
+    @if($searchQ)
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem; padding: 12px 18px; background: #e0f2fe; border: 1px solid #bae6fd; border-radius: 12px;">
             <i data-lucide="info" style="width: 16px; height: 16px; color: #0284c7; flex-shrink: 0;"></i>
             <span style="font-size: 0.85rem; font-weight: 600; color: #0369a1;">
@@ -162,7 +152,7 @@
                     $price = (float) ($product['priceMin'] ?? 0);
                     $refPrice = 0;
                 @endphp
-                <article id="cp-{{ $product['id'] }}"
+                <article id="cp-{{ $product['id'] }}" class="store-product-card"
                          style="background: #ffffff; border: 1px solid #e9ecef; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease; box-shadow: 0 2px 6px rgba(0,0,0,0.02);"
                          onmouseover="this.style.borderColor='#0284c7'; this.style.boxShadow='0 10px 24px rgba(0,0,0,0.08)'; this.style.transform='translateY(-3px)';"
                          onmouseout="this.style.borderColor='#e9ecef'; this.style.boxShadow='0 2px 6px rgba(0,0,0,0.02)'; this.style.transform='none';">
@@ -178,7 +168,7 @@
 
                             {{-- PowerTech Stock Status Badge --}}
                             <div style="position: absolute; top: 10px; right: 10px;">
-                                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 5px; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+                                <span class="store-product-badge" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 5px; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
                                              {{ ($product['inStock'] ?? true) ? 'background: #e0f2fe; color: #0369a1;' : 'background: #ffebee; color: #c62828;' }}">
                                     <span style="width: 5px; height: 5px; border-radius: 50%; background: {{ ($product['inStock'] ?? true) ? '#0284c7' : '#c62828' }};"></span>
                                     {{ $product['statusLabel'] ?? 'Disponible' }}
@@ -189,12 +179,12 @@
                         {{-- Product Info --}}
                         <div style="padding: 14px 16px 8px;">
                             {{-- Brand Line --}}
-                            <span style="font-size: 0.72rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 4px;">
+                            <span class="store-product-category" style="font-size: 0.72rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 4px;">
                                 {{ $product['brand'] ?? ($product['category'] ?? 'TIENDA OFICIAL') }}
                             </span>
 
                             <a href="{{ $product['url'] ?? '#' }}" style="text-decoration: none;">
-                                <h3 style="font-size: 0.95rem; font-weight: 800; color: #1a1a1a; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; transition: color 0.15s;"
+                                <h3 class="store-product-name" style="font-size: 0.95rem; font-weight: 800; color: #1a1a1a; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; transition: color 0.15s;"
                                    onmouseover="this.style.color='#0284c7'" onmouseout="this.style.color='#1a1a1a'">
                                     {{ $product['name'] }}
                                 </h3>
@@ -212,7 +202,7 @@
                         {{-- PowerTech Pricing Box --}}
                         <div style="background: #f8f9fa; border: 1px solid #f1f3f5; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px;">
                             <div style="display: flex; align-items: baseline; gap: 8px;">
-                                <span style="font-size: 1.4rem; font-weight: 900; color: #0284c7; letter-spacing: -0.01em;">
+                                <span class="store-product-price" style="font-size: 1.4rem; font-weight: 900; color: #0284c7; letter-spacing: -0.01em;">
                                     {{ $sym . ' ' . number_format($price, $prec) }}
                                 </span>
                                 @if($refPrice > $price)
@@ -221,20 +211,20 @@
                                     </span>
                                 @endif
                             </div>
-                            <div style="font-size: 0.68rem; color: #6c757d; font-weight: 600; margin-top: 2px;">
+                            <div class="store-product-price-note" style="font-size: 0.68rem; color: #6c757d; font-weight: 600; margin-top: 2px;">
                                 Precio exclusivo online
                             </div>
                         </div>
 
                         {{-- Logistics Tag --}}
-                        <div style="font-size: 0.7rem; color: #495057; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 4px; color: #0284c7;">
+                        <div class="store-product-logistics" style="font-size: 0.7rem; color: #495057; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 4px; color: #0284c7;">
                             <i data-lucide="truck" style="width: 13px; height: 13px;"></i>
                             <span>Envío a domicilio disponible</span>
                         </div>
 
                         <div style="display: flex; gap: 8px;">
                             @if(!empty($product['addToCart']) && ($product['addToCart']['canPurchase'] ?? false))
-                                <button type="button" onclick="addToCart({{ $product['id'] }}, {{ $product['addToCart']['variationId'] }}, 1, '{{ $product['addToCart']['action'] }}')"
+                                <button type="button" class="store-product-action" onclick="addToCart({{ $product['id'] }}, {{ $product['addToCart']['variationId'] }}, 1, '{{ $product['addToCart']['action'] }}')"
                                         id="add-to-cart-{{ $product['id'] }}"
                                         style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 99px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 900; cursor: pointer; border: none;
                                                background: #0284c7; color: #ffffff; transition: background 0.2s;"
@@ -243,7 +233,7 @@
                                     Agregar
                                 </button>
                             @else
-                                <a href="{{ $product['url'] ?? '#' }}"
+                                <a href="{{ $product['url'] ?? '#' }}" class="store-product-action"
                                    style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 99px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 900; text-decoration: none;
                                           background: #0284c7; color: #ffffff; transition: all 0.2s;"
                                    onmouseover="this.style.background='#0369a1'"

@@ -32,7 +32,7 @@
                 </a>
 
                 <div class="auth-toolbar-actions">
-                    {{-- <div class="auth-language-wrap">
+                 <div class="auth-language-wrap">
                         <select class="form-select form-control-sm auth-language-select" id="change_lang">
                             @foreach (config('constants.langs') as $key => $val)
                                 <option value="{{ $key }}"
@@ -41,9 +41,9 @@
                                 </option>
                             @endforeach
                         </select>
-                    </div> --}}
+                    </div>
 
-                    @if (config('constants.allow_registration') && !request()->is('business/register*'))
+                    @if (app(\App\Utils\BusinessUtil::class)->isBusinessRegistrationOpen() && !request()->is('business/register*'))
                         <a href="{{ route('business.getRegister') }}@if (!empty(request()->lang)){{ '?lang=' . request()->lang }}@endif"
                             class="auth-toolbar-link auth-toolbar-link-primary">
                             {{ __('business.register_now') }}

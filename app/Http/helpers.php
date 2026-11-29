@@ -1,10 +1,5 @@
 <?php
 
-function pos_boot($ul, $pt, $lc, $em, $un, $type = 1, $pid = null)
-{
-    return null;
-}
-
 if (! function_exists('humanFilesize')) {
     function humanFilesize($size, $precision = 2)
     {
@@ -119,22 +114,6 @@ if (! function_exists('transaction_status')) {
         }
 
         return '';
-    }
-}
-
-if (! function_exists('mac_verify_licence_code')) {
-    /**
-     * Verifica un código de licencia MAC.
-     * Esta función puede ser sobrescrita por MacActivationKeyChecker.php si existe.
-     *
-     * @param string $licence_code El código de licencia a verificar
-     * @return bool True si el código es válido, false en caso contrario
-     */
-    function mac_verify_licence_code($licence_code)
-    {
-        // Si la función no está definida en MacActivationKeyChecker.php,
-        // retornamos false por defecto para requerir validación
-        return false;
     }
 }
 

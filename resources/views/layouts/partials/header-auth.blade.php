@@ -20,7 +20,7 @@ selected
 <div class="col-md-6">
 <div class="float-end text-white">
 @if(!($request->segment(1) == 'business' && $request->segment(2) == 'register'))
-@if(config('constants.allow_registration'))
+@if(app(\App\Utils\BusinessUtil::class)->isBusinessRegistrationOpen())
 <a href="{{ route('business.getRegister') }}@if(!empty(request()->lang)){{'?lang=' . request()->lang}} @endif"
 class="btn btn-sm bg-danger text-white margin"><b>{{ __('business.not_yet_registered')}}</b>
 {{ __('business.register_now') }}</a>

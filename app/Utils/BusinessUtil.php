@@ -19,6 +19,34 @@ use Spatie\Permission\Models\Role;
 
 class BusinessUtil extends Util
 {
+    /**
+     * ¿Se pueden registrar empresas nuevas en esta instalación?
+     *
+     * - Siempre que ALLOW_REGISTRATION esté activo, y además:
+     * - si todavía no existe ninguna empresa (para crear la primera), o
+     * - si la licencia Bytahex incluye el módulo "superadmin" (multiempresa).
+     *   En modo SaaS hasModule() siempre es verdadero.
+     */
+    public function isBusinessRegistrationOpen(): bool
+    {
+        if (! config('constants.allow_registration')) {
+            return false;
+        }
+
+        try {
+            $hasBusiness = \App\Models\Business::query()->exists();
+        } catch (\Throwable $e) {
+            // Base de datos aún sin instalar o no disponible: no ofrecer registro.
+            return false;
+        }
+
+        if (! $hasBusiness) {
+            return true;
+        }
+
+        return app(\App\Services\Licensing\LicenseManager::class)->hasModule('superadmin');
+    }
+
     public function newBusinessDefaultResources($business_id, $user_id)
     {
         $user = User::find($user_id);
