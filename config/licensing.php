@@ -12,7 +12,7 @@ return [
     'mode' => env('BYTAHEX_LICENSE_MODE', 'local') === 'saas' ? 'saas' : 'local',
 
     // Servidor de licencias Bytahex (solo HTTPS).
-    'server_url' => env('BYTAHEX_LICENSE_SERVER', 'https://licencias.bytahex.com'),
+    'server_url' => env('BYTAHEX_LICENSE_SERVER', 'https://licence.bytahex.com'),
     'http_timeout' => 10,
 
     // Estado local (token, installation_id, secreto cifrado). Archivo 0600.
@@ -53,8 +53,11 @@ return [
     | Claves públicas SOLO para desarrollo: se aceptan únicamente con APP_ENV=local o testing.
     | Su clave privada vive únicamente en el servidor de licencias local del
     | equipo de desarrollo; no sirven para firmar licencias a terceros.
-    | Antes de publicar una versión, dejar esta lista vacía.
+    | Se leen del .env (BYTAHEX_DEV_PUBLIC_KEY) para que nunca viajen con el código:
+    | en producción esa variable no existe y la lista queda vacía.
     */
-    'dev_public_keys' => [],
+    'dev_public_keys' => array_filter([
+        'bx-dev-01' => env('BYTAHEX_DEV_PUBLIC_KEY'),
+    ]),
 
 ];

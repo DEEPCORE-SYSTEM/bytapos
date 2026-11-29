@@ -29,10 +29,20 @@ body.powertech-store { --font-sans:'Plus Jakarta Sans',sans-serif; --gold-300:#0
     .store-product-card .store-product-badge { font-size:8.88px!important; }
     .store-product-card .store-product-category { font-size:9.52px!important; }
     .store-product-card .store-product-name { font-size:13.2px!important; }
-    .store-product-card .store-product-price { font-size:21.2px!important; }
-    #catalog-grid .store-product-card .store-product-price { font-size:20.4px!important; }
-    .store-product-card .store-product-price-note { font-size:8.88px!important; }
-    .store-product-card .store-product-logistics { font-size:9.2px!important; }
-    .store-product-card .store-product-action { font-size:10.8px!important; }
+    /* Tarjeta de producto compacta en celular */
+    .store-product-card .store-product-media { min-height:0!important; height:130px; padding:8px!important; }
+    .store-product-card .store-product-media img { max-height:114px!important; }
+    .store-product-card .store-product-info { padding:8px 10px 2px!important; }
+    .store-product-card .store-product-name { min-height:2.5em!important; line-height:1.25!important; }
+    .store-product-card .store-product-footer { padding:0 10px 10px!important; margin-top:4px!important; }
+    .store-product-card .store-product-pricebox { background:transparent!important; border:0!important; padding:0!important; margin-bottom:8px!important; }
+    .store-product-card .store-product-price,
+    #catalog-grid .store-product-card .store-product-price { font-size:16px!important; white-space:nowrap; }
+    .store-product-card .store-product-price-note,
+    .store-product-card .store-product-logistics,
+    .store-product-card .store-product-detail { display:none!important; }
+    .store-product-card .store-product-action { font-size:10px!important; padding:6px 8px!important; min-height:32px; gap:4px!important; letter-spacing:0.02em!important; border-radius:10px!important; }
+    .store-product-card .store-product-action svg,
+    .store-product-card .store-product-action i { width:13px!important; height:13px!important; }
 }
 </style>

@@ -36,12 +36,21 @@
     @media (min-width: 768px) { .cf-bar { position: sticky; top: 70px; z-index: 80; } }
     .cf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
     @media (min-width: 768px) { .cf-grid { display: flex; flex-wrap: wrap; gap: 10px; } .cf-field { width: 200px; } }
-    .cf-field label { display: block; font-size: 0.68rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 4px 4px; }
+    .cf-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; font-size: 0.68rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 4px 4px; }
     .cf-select { width: 100%; padding: 9px 32px 9px 14px; border-radius: 12px; font-size: 0.82rem; font-weight: 700; color: #1a1a1a;
         background: #f8f9fa url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%230284c7%22%20stroke-width%3D%222.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E') no-repeat right 12px center;
         border: 1px solid #dee2e6; outline: none; cursor: pointer; appearance: none; -webkit-appearance: none; transition: border-color .15s, background-color .15s; }
     .cf-select:focus { border-color: #0284c7; background-color: #ffffff; box-shadow: 0 0 0 3px rgba(2,132,199,0.15); }
     .cf-select.is-active { border-color: #0284c7; background-color: #e0f2fe; color: #0369a1; }
+    .cf-field { position: relative; }
+    @media (max-width: 767px) {
+        .cf-bar > div { padding: 8px 12px !important; }
+        .cf-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+        .cf-grid::-webkit-scrollbar { display: none; }
+        .cf-field { flex: 0 0 auto; }
+        .cf-select { width: auto; max-width: 150px; padding: 6px 26px 6px 12px; font-size: 0.75rem; border-radius: 99px; background-position: right 9px center; }
+        .cf-clear { padding: 6px 8px; font-size: 0.7rem; }
+    }
     .cf-clear { display: inline-flex; align-items: center; gap: 4px; padding: 9px 14px; font-size: 0.75rem; font-weight: 900; color: #d32f2f; text-decoration: none; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
 </style>
 
@@ -57,7 +66,7 @@
                 <div class="cf-field">
                     <label for="cf-category">Categoría</label>
                     <select id="cf-category" name="category_id" class="cf-select {{ !is_null($activeCat) ? 'is-active' : '' }}" onchange="this.form.submit()">
-                        <option value="">Todas</option>
+                        <option value="">Categoría</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat['id'] }}" {{ $activeCat === $cat['id'] ? 'selected' : '' }}>{{ $cat['name'] }}</option>
                         @endforeach
@@ -68,7 +77,7 @@
                     <div class="cf-field">
                         <label for="cf-brand">Marca</label>
                         <select id="cf-brand" name="brand_id" class="cf-select {{ $activeBrand ? 'is-active' : '' }}" onchange="this.form.submit()">
-                            <option value="">Todas</option>
+                            <option value="">Marca</option>
                             @foreach($brands as $brand)
                                 <option value="{{ $brand['id'] }}" {{ (int) $activeBrand === $brand['id'] ? 'selected' : '' }}>{{ $brand['name'] }}</option>
                             @endforeach
@@ -80,7 +89,7 @@
                     <div class="cf-field">
                         <label for="cf-price">Precio</label>
                         <select id="cf-price" name="price" class="cf-select {{ $activePrice !== '' ? 'is-active' : '' }}" onchange="this.form.submit()">
-                            <option value="">Todos</option>
+                            <option value="">Precio</option>
                             @foreach($priceRanges as $range)
                                 <option value="{{ $range['value'] }}" {{ $activePrice === $range['value'] ? 'selected' : '' }}>{{ $range['label'] }}</option>
                             @endforeach
@@ -95,7 +104,7 @@
                     <div class="cf-field">
                         <label for="cf-sort">Ordenar por</label>
                         <select id="cf-sort" name="sort" class="cf-select {{ ($activeSort !== 'default' && $activeSort !== '') ? 'is-active' : '' }}" onchange="this.form.submit()">
-                            <option value="default" {{ $activeSort === 'default' ? 'selected' : '' }}>Destacados</option>
+                            <option value="default" {{ $activeSort === 'default' ? 'selected' : '' }}>Ordenar</option>
                             <option value="newest" {{ $activeSort === 'newest' ? 'selected' : '' }}>Más recientes</option>
                             <option value="price_asc" {{ $activeSort === 'price_asc' ? 'selected' : '' }}>Menor precio</option>
                             <option value="price_desc" {{ $activeSort === 'price_desc' ? 'selected' : '' }}>Mayor precio</option>
@@ -159,7 +168,7 @@
 
                     <div>
                         {{-- Image Container --}}
-                        <a href="{{ $product['url'] ?? '#' }}" style="display: flex; align-items: center; justify-content: center; background: #ffffff; padding: 16px; min-height: 200px; position: relative; text-decoration: none; overflow: hidden; border-bottom: 1px solid #f8f9fa;">
+                        <a class="store-product-media" href="{{ $product['url'] ?? '#' }}" style="display: flex; align-items: center; justify-content: center; background: #ffffff; padding: 16px; min-height: 200px; position: relative; text-decoration: none; overflow: hidden; border-bottom: 1px solid #f8f9fa;">
                             <img src="{{ $product['imageUrl'] ?? '' }}" alt="{{ $product['name'] }}"
                                  style="max-height: 180px; width: 100%; object-fit: contain; margin: 0 auto; transition: transform 0.3s ease;"
                                  loading="lazy" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='none'">
@@ -177,7 +186,7 @@
                         </a>
 
                         {{-- Product Info --}}
-                        <div style="padding: 14px 16px 8px;">
+                        <div class="store-product-info" style="padding: 14px 16px 8px;">
                             {{-- Brand Line --}}
                             <span class="store-product-category" style="font-size: 0.72rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 4px;">
                                 {{ $product['brand'] ?? ($product['category'] ?? 'TIENDA OFICIAL') }}
@@ -197,10 +206,10 @@
                     </div>
 
                     {{-- Pricing + Action Buttons --}}
-                    <div style="padding: 0 16px 16px; margin-top: 6px;">
+                    <div class="store-product-footer" style="padding: 0 16px 16px; margin-top: 6px;">
 
                         {{-- PowerTech Pricing Box --}}
-                        <div style="background: #f8f9fa; border: 1px solid #f1f3f5; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px;">
+                        <div class="store-product-pricebox" style="background: #f8f9fa; border: 1px solid #f1f3f5; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px;">
                             <div style="display: flex; align-items: baseline; gap: 8px;">
                                 <span class="store-product-price" style="font-size: 1.4rem; font-weight: 900; color: #0284c7; letter-spacing: -0.01em;">
                                     {{ $sym . ' ' . number_format($price, $prec) }}
@@ -242,7 +251,7 @@
                                 </a>
                             @endif
                             <a href="{{ $product['url'] ?? '#' }}"
-                               title="Ver Detalle" style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; text-decoration: none; flex-shrink: 0;
+                               title="Ver Detalle" class="store-product-detail" style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; text-decoration: none; flex-shrink: 0;
                                                    background: #f8f9fa; border: 1px solid #dee2e6; color: #495057; transition: all 0.2s;"
                                onmouseover="this.style.background='#e0f2fe'; this.style.color='#0284c7'; this.style.borderColor='#0284c7';"
                                onmouseout="this.style.background='#f8f9fa'; this.style.color='#495057'; this.style.borderColor='#dee2e6';">

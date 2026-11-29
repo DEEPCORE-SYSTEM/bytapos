@@ -134,7 +134,7 @@ class StorefrontController extends Controller
         $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
 
         $product = $this->baseProductQuery($business_id)
-            ->with('brand')
+            ->with(['brand', 'unit', 'warranty', 'sub_category'])
             ->findOrFail($product_id);
 
         abort_if(
@@ -2178,7 +2178,7 @@ class StorefrontController extends Controller
             'sku' => $product->sku,
             'url' => route('ecommerce.product.show', [$business->id, $product->id]),
             'category' => optional($product->category)->name ?: __('ecommerce::lang.all_categories'),
-            'description' => \Illuminate\Support\Str::limit(strip_tags($product->product_description ?: __('ecommerce::lang.product_default_description')), 120),
+            'description' => \Illuminate\Support\Str::limit(trim(strip_tags((string) $product->product_description)), 120),
             'imageUrl' => ! empty($product->image_url) ? $product->image_url : $this->getDefaultProductImageUrl(),
             'priceMin' => $minPrice,
             'priceMax' => $maxPrice,
@@ -2208,7 +2208,10 @@ class StorefrontController extends Controller
             'sku' => $product->sku,
             'category' => optional($product->category)->name ?: __('ecommerce::lang.all_categories'),
             'brand' => optional($product->brand)->name ?: $business->name,
-            'description' => trim(strip_tags($product->product_description ?: __('ecommerce::lang.product_default_description'))),
+            // Descripción real del producto (HTML básico y seguro); vacía si no se cargó.
+            'description' => $this->productDescriptionHtml($product->product_description),
+            'specs' => $this->productSpecs($product, $business),
+            'warranty' => optional($product->warranty)->display_name ?? null,
             'imageUrl' => ! empty($product->image_url) ? $product->image_url : $this->getDefaultProductImageUrl(),
             'priceMin' => $priceMin,
             'priceMax' => $priceMax,
@@ -2227,12 +2230,50 @@ class StorefrontController extends Controller
                     'canPurchase' => $allowOverselling || empty($product->enable_stock) || $availableQty > 0,
                 ];
             })->values()->all(),
-            'features' => [
-                $business->name.' orienta la elección del producto o servicio según tus necesidades.',
-                'La solicitud puede convertirse en cotización o pedido con total trazabilidad comercial.',
-                'Garantía comercial y respaldo directo proporcionado por '.$business->name.'.',
-            ],
         ];
+    }
+
+    /** Descripción del producto con HTML básico (sin scripts, estilos ni atributos). */
+    private function productDescriptionHtml(?string $html): ?string
+    {
+        $html = trim((string) $html);
+        if ($html === '' || trim(strip_tags($html)) === '') {
+            return null;
+        }
+
+        $html = preg_replace('#<(script|style|iframe|object|embed)[^>]*>.*?</\\1>#is', '', $html);
+        $html = strip_tags($html, '<p><br><ul><ol><li><strong><b><em><i><u><h3><h4><h5><table><thead><tbody><tr><th><td>');
+        $html = preg_replace('#<(\\w+)\\s[^>]*>#', '<$1>', $html); // quitar atributos (on*, style, etc.)
+
+        return $html;
+    }
+
+    /** Especificaciones reales del producto; solo las que tienen valor. */
+    private function productSpecs(Product $product, Business $business): array
+    {
+        $single = $product->variations->count() === 1 ? $product->variations->first() : null;
+        $labels = json_decode((string) $business->custom_labels, true)['product'] ?? [];
+
+        $specs = [
+            'Marca' => optional($product->brand)->name,
+            'Categoría' => trim(collect([optional($product->category)->name, optional($product->sub_category)->name])->filter()->implode(' › ')),
+            'Código (SKU)' => optional($single)->sub_sku ?: $product->sku,
+            'Unidad' => optional($product->unit)->actual_name,
+            'Peso' => $product->weight,
+            'Garantía' => optional($product->warranty)->display_name,
+        ];
+
+        for ($i = 1; $i <= 4; $i++) {
+            $label = trim((string) ($labels['custom_field_'.$i] ?? ''));
+            if ($label !== '') {
+                $specs[$label] = $product->{'product_custom_field'.$i};
+            }
+        }
+
+        return collect($specs)
+            ->map(fn ($value) => is_scalar($value) ? trim(strip_tags((string) $value)) : null)
+            ->filter(fn ($value) => $value !== null && $value !== '')
+            ->all();
     }
 
     private function serializeCartItem(array $item, Business $business, BusinessLocation $location): array

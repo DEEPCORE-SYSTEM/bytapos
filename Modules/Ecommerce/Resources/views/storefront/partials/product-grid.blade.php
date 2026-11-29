@@ -46,7 +46,7 @@
                         
                         <div>
                             {{-- Product Image Area --}}
-                            <a href="{{ $product['url'] ?? '#' }}" style="display: flex; align-items: center; justify-content: center; background: #ffffff; padding: 16px; min-height: 210px; position: relative; text-decoration: none; overflow: hidden; border-bottom: 1px solid #f8f9fa;">
+                            <a class="store-product-media" href="{{ $product['url'] ?? '#' }}" style="display: flex; align-items: center; justify-content: center; background: #ffffff; padding: 16px; min-height: 210px; position: relative; text-decoration: none; overflow: hidden; border-bottom: 1px solid #f8f9fa;">
                                 @if(!empty($product['imageUrl']))
                                     <img src="{{ $product['imageUrl'] }}" alt="{{ $product['name'] }}" style="max-height: 190px; width: 100%; object-fit: contain; margin: 0 auto; transition: transform 0.3s ease;" loading="lazy" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='none'" />
                                 @else
@@ -67,7 +67,7 @@
                             </a>
 
                             {{-- Product Content --}}
-                            <div style="padding: 14px 16px 8px;">
+                            <div class="store-product-info" style="padding: 14px 16px 8px;">
                                 {{-- Brand Line --}}
                                 <span class="store-product-category" style="font-size: 0.72rem; font-weight: 800; color: #6c757d; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 4px;">
                                     {{ $product['brand'] ?? ($product['category'] ?? 'TIENDA OFICIAL') }}
@@ -87,10 +87,10 @@
                         </div>
 
                         {{-- Price & Add to Cart Area --}}
-                        <div style="padding: 0 16px 16px; margin-top: 6px;">
+                        <div class="store-product-footer" style="padding: 0 16px 16px; margin-top: 6px;">
                             
                             {{-- PowerTech Pricing Box --}}
-                            <div style="background: #f8f9fa; border: 1px solid #f1f3f5; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;">
+                            <div class="store-product-pricebox" style="background: #f8f9fa; border: 1px solid #f1f3f5; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;">
                                 <div style="display: flex; align-items: baseline; gap: 8px;">
                                     <span class="store-product-price" style="font-size: 1.45rem; font-weight: 900; color: #0284c7; letter-spacing: -0.01em;">
                                         {{ $sym . number_format($price, $prec) }}

@@ -13,7 +13,7 @@
     $homeUrl = $frontendData['navigation']['homeUrl'] ?? '#';
     $catalogUrl = $frontendData['navigation']['catalogUrl'] ?? '#';
     $variations = $product['variations'] ?? [];
-    $features = $product['features'] ?? [];
+    $specs = $product['specs'] ?? [];
     $biz = $frontendData['business'] ?? [];
     $whatsAppUrl = $biz['whatsAppUrl'] ?? null;
     $contactPhoneUrl = $biz['contactPhoneUrl'] ?? null;
@@ -40,17 +40,17 @@
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {{-- Back link --}}
-        <a href="{{ $catalogUrl }}" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 800; color: #0284c7; text-decoration: none; margin-bottom: 1.5rem;" onmouseover="this.style.color='#0369a1'" onmouseout="this.style.color='#0284c7'">
+        <a href="{{ $catalogUrl }}" class="pdp-back" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 800; color: #0284c7; text-decoration: none; margin-bottom: 1.5rem;" onmouseover="this.style.color='#0369a1'" onmouseout="this.style.color='#0284c7'">
             <i data-lucide="arrow-left" style="width: 16px; height: 16px;"></i> Volver a la tienda
         </a>
 
         {{-- Main Product Card (PowerTech PDP Layout) --}}
-        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px sm:padding: 32px; box-shadow: 0 4px 16px rgba(0,0,0,0.03); margin-bottom: 2rem;">
-            <div class="grid lg:grid-cols-2 gap-8 lg:gap-12">
+        <div class="pdp-card" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.03); margin-bottom: 1rem;">
+            <div class="pdp-grid">
                 
                 {{-- Left: Image Gallery Container --}}
-                <div>
-                    <div style="background: #ffffff; border: 1px solid #e9ecef; border-radius: 14px; padding: 24px; display: flex; align-items: center; justify-content: center; min-height: 400px; position: relative;">
+                <div class="pdp-gallery">
+                    <div class="pdp-image" style="background: #ffffff; border: 1px solid #e9ecef; border-radius: 14px; padding: 24px; display: flex; align-items: center; justify-content: center; min-height: 400px; position: relative;">
                         @if(!empty($product['imageUrl']))
                             <img src="{{ $product['imageUrl'] }}" alt="{{ $product['name'] ?? '' }}" style="max-height: 360px; width: 100%; object-fit: contain; margin: 0 auto; transition: transform 0.3s;" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='none'">
                         @else
@@ -69,7 +69,7 @@
                     </div>
 
                     {{-- PowerTech PDP Trust Badges --}}
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px;">
+                    <div class="pdp-trust-badges" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px;">
                         <div style="padding: 10px; background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 10px; text-align: center;">
                             <i data-lucide="shield-check" style="width: 18px; height: 18px; color: #0284c7; margin: 0 auto 3px;"></i>
                             <div style="font-size: 0.65rem; font-weight: 700; color: #6c757d; text-transform: uppercase;">Garantía</div>
@@ -89,8 +89,8 @@
                 </div>
 
                 {{-- Right: Product Details & Purchase --}}
-                <div style="display: flex; flex-direction: column; justify-content: space-between;">
-                    <div>
+                <div class="pdp-buy-panel" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div class="pdp-details-stack">
                         {{-- Brand Line --}}
                         <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
                             <span style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #0284c7;">
@@ -99,7 +99,7 @@
                         </div>
 
                         {{-- Title --}}
-                        <h1 style="font-size: clamp(1.5rem, 3.5vw, 2.1rem); font-weight: 900; color: #1a1a1a; line-height: 1.25; margin-bottom: 10px;">
+                        <h1 class="pdp-title" style="font-size: clamp(1.5rem, 3.5vw, 2.1rem); font-weight: 900; color: #1a1a1a; line-height: 1.25; margin-bottom: 10px;">
                             {{ $product['name'] ?? '' }}
                         </h1>
 
@@ -110,7 +110,7 @@
                         </div>
 
                         {{-- PowerTech Pricing Card --}}
-                        <div style="background: #f8f9fa; border: 1px solid #e9ecef; padding: 18px; border-radius: 14px; margin-bottom: 20px;">
+                        <div class="pdp-pricing" style="background: #f8f9fa; border: 1px solid #e9ecef; padding: 18px; border-radius: 14px; margin-bottom: 20px;">
                             <div style="display: flex; align-items: baseline; gap: 10px;">
                                 <span style="font-size: 2.3rem; font-weight: 900; color: #0284c7; letter-spacing: -0.02em;" id="product-price">
                                     {{ $sym . ' ' . number_format($price, $prec) }}
@@ -127,6 +127,8 @@
                             <div style="font-size: 0.75rem; color: #495057; font-weight: 600; margin-top: 4px;">
                                 Precio exclusivo con cualquier medio de pago
                             </div>
+
+                            <div class="pdp-code">Código: {{ $product['sku'] ?? '—' }}</div>
 
                             {{-- Stock Indicator --}}
                             <div style="display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #dee2e6;">
@@ -145,32 +147,57 @@
                         </div>
 
                         {{-- PowerTech Delivery Options Box (Signature PowerTech!) --}}
-                        <div style="background: #ffffff; border: 1px solid #dee2e6; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px;">
-                            <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: #1a1a1a; margin-bottom: 10px; letter-spacing: 0.04em;">
-                                Opciones de entrega:
+                        <div class="pdp-warranty">
+                            <i data-lucide="shield-check"></i>
+                            <div>
+                                <strong>Garantía del producto</strong>
+                                <span>{{ $product['warranty'] ?? 'Consulta las condiciones con la tienda' }}</span>
                             </div>
-                            <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.82rem;">
-                                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                                    <i data-lucide="truck" style="width: 18px; height: 18px; color: #0284c7; flex-shrink: 0; margin-top: 2px;"></i>
+                        </div>
+
+                        <div class="pdp-delivery">
+                            <div class="pdp-delivery-heading">
+                                Entrega en <u>{{ $biz['locationName'] ?? 'tu zona' }}</u>
+                            </div>
+                            <div class="pdp-delivery-options">
+                                <div class="pdp-delivery-row">
+                                    <i data-lucide="store"></i>
                                     <div>
-                                        <span style="font-weight: 800; color: #1a1a1a;">Despacho a Domicilio:</span>
-                                        <span style="color: #495057;"> Entregas coordinadas a nivel local y nacional.</span>
+                                        <strong>{{ $product['inStock'] ? 'Disponible en tienda' : 'Sin stock en tienda' }}</strong>
+                                        <span>{{ $biz['address'] ?? ($biz['locationName'] ?? '') }}</span>
                                     </div>
+                                    <i data-lucide="chevron-right" class="pdp-chevron"></i>
                                 </div>
-                                <div style="display: flex; align-items: flex-start; gap: 10px;">
-                                    <i data-lucide="store" style="width: 18px; height: 18px; color: #0284c7; flex-shrink: 0; margin-top: 2px;"></i>
+                                <div class="pdp-delivery-row">
+                                    <i data-lucide="truck"></i>
                                     <div>
-                                        <span style="font-weight: 800; color: #1a1a1a;">Retiro en Tienda:</span>
-                                        <span style="color: #0284c7; font-weight: 800;"> ¡GRATIS!</span>
-                                        <span style="color: #495057;"> Recoge tu pedido en nuestro local comercial.</span>
+                                        <strong>Despacho a domicilio</strong>
+                                        <span>Coordina cobertura y fecha de entrega</span>
                                     </div>
+                                    <i data-lucide="chevron-right" class="pdp-chevron"></i>
+                                </div>
+                                <div class="pdp-delivery-row">
+                                    <i data-lucide="package-check"></i>
+                                    <div>
+                                        <strong>Retira tu compra</strong>
+                                        <span>Recojo coordinado en tienda</span>
+                                    </div>
+                                    <i data-lucide="chevron-right" class="pdp-chevron"></i>
                                 </div>
                             </div>
                         </div>
 
+                        @if(!empty($whatsAppUrl) || !empty($contactPhoneUrl))
+                            <a class="pdp-help" href="{{ $whatsAppUrl ?: $contactPhoneUrl }}" target="{{ !empty($whatsAppUrl) ? '_blank' : '_self' }}" rel="{{ !empty($whatsAppUrl) ? 'noopener noreferrer' : '' }}">
+                                <i data-lucide="headphones"></i>
+                                <span><strong>¿Necesitas ayuda?</strong><small>Te asesoramos por chat o teléfono</small></span>
+                                <i data-lucide="chevron-right" class="pdp-chevron"></i>
+                            </a>
+                        @endif
+
                         {{-- Variations Selector (if available) --}}
                         @if (count($variations) > 1)
-                            <div style="margin-bottom: 20px;">
+                            <div class="pdp-variations" style="margin-bottom: 20px;">
                                 <label for="variation-select" style="display: block; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #495057; margin-bottom: 8px;">
                                     Seleccionar Opción / Modelo:
                                 </label>
@@ -186,7 +213,7 @@
                         @endif
 
                         {{-- Quantity Selector --}}
-                        <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 22px;">
+                        <div class="pdp-quantity" style="display: flex; align-items: center; gap: 14px; margin-bottom: 22px;">
                             <span style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: #495057;">Cantidad:</span>
                             <div style="display: inline-flex; align-items: center; border: 1px solid #ced4da; border-radius: 99px; background: #ffffff; overflow: hidden;">
                                 <button type="button" onclick="changeQty(-1)" style="border: none; background: #f8f9fa; padding: 8px 16px; font-weight: 900; font-size: 1rem; cursor: pointer; color: #1a1a1a;">−</button>
@@ -197,7 +224,7 @@
                     </div>
 
                     {{-- Actions (Add to Cart & WhatsApp) --}}
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <div class="pdp-actions" style="display: flex; flex-direction: column; gap: 10px;">
                         @if (!empty($product['addToCartAction']) && $product['inStock'])
                             <button type="button" id="add-to-cart-btn" onclick="addProductToCart()"
                                     style="width: 100%; padding: 16px 24px; border-radius: 99px; border: none; font-size: 0.9rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer;
@@ -227,7 +254,7 @@
                         @endif
 
                         <div style="font-size: 0.72rem; color: #6c757d; text-align: center; margin-top: 4px;">
-                            Vendido y despachado por <strong>{{ $biz['name'] ?? 'Tienda Oficial' }}</strong> · Garantía asegurada
+                            Vendido y despachado por <strong>{{ $biz['name'] ?? 'Tienda Oficial' }}</strong>@if (!empty($product['warranty'])) · Garantía: {{ $product['warranty'] }}@endif
                         </div>
                     </div>
                 </div>
@@ -235,28 +262,45 @@
             </div>
         </div>
 
-        {{-- Description & Details Card --}}
-        <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 28px sm:padding: 36px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); margin-bottom: 2.5rem;">
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 1.25rem;">
-                <i data-lucide="file-text" style="width: 20px; height: 20px; color: #0284c7;"></i>
-                <h3 style="font-size: 1.25rem; font-weight: 900; color: #1a1a1a;">Descripción del Producto</h3>
-            </div>
-            <p style="color: #495057; font-size: 0.95rem; line-height: 1.7; margin-bottom: 2rem;">
-                {{ $product['description'] ?? 'Información detallada sobre este producto no disponible.' }}
-            </p>
-
-            @if (count($features) > 0)
-                <h4 style="font-size: 0.82rem; font-weight: 800; color: #1a1a1a; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem;">
-                    Características Principales y Beneficios
-                </h4>
-                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;">
-                    @foreach ($features as $f)
-                        <div style="display: flex; align-items: start; gap: 10px; font-size: 0.88rem; color: #334155; background: #f8f9fa; padding: 12px 16px; border-radius: 10px; border: 1px solid #e9ecef;">
-                            <i data-lucide="check" style="width: 16px; height: 16px; color: #0284c7; flex-shrink: 0; margin-top: 2px;"></i>
-                            <span>{{ $f }}</span>
-                        </div>
-                    @endforeach
+        {{-- Acordeones inspirados en la referencia: compra protegida e información real --}}
+        <div class="pdp-accordions">
+            <details class="pdp-accordion">
+                <summary>
+                    <span>Satisfacción garantizada</span>
+                    <i data-lucide="chevron-down"></i>
+                </summary>
+                <div class="pdp-accordion-body">
+                    Tu compra es atendida directamente por <strong>{{ $biz['name'] ?? 'la tienda' }}</strong>.
+                    Puedes solicitar orientación antes de comprar y coordinar cualquier consulta posterior por nuestros canales de atención.
                 </div>
+            </details>
+
+            @if (!empty($product['description']) || count($specs) > 0)
+                <details class="pdp-accordion pd-details">
+                    <summary>
+                        <span>Información adicional</span>
+                        <i data-lucide="chevron-down"></i>
+                    </summary>
+                    <div class="pdp-accordion-body">
+                        @if (!empty($product['description']))
+                            <div class="pd-description">
+                                {!! $product['description'] !!}
+                            </div>
+                        @endif
+
+                        @if (count($specs) > 0)
+                            <h4 class="pdp-specs-title">Especificaciones</h4>
+                            <dl class="pdp-specs">
+                                @foreach ($specs as $label => $value)
+                                    <div>
+                                        <dt>{{ $label }}</dt>
+                                        <dd>{{ $value }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        @endif
+                    </div>
+                </details>
             @endif
         </div>
 
@@ -313,6 +357,104 @@
 </div>
 
 <style>
+.pdp-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(360px, .8fr);
+    gap: 36px;
+    align-items: start;
+}
+.pdp-code {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #dee2e6;
+    color: #6b7280;
+    font-size: .72rem;
+    font-weight: 600;
+}
+.pdp-warranty {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+.pdp-warranty > svg { width: 20px; height: 20px; flex: 0 0 auto; color: #374151; }
+.pdp-warranty strong, .pdp-warranty span { display: block; }
+.pdp-warranty strong { color: #262626; font-size: .84rem; }
+.pdp-warranty span { margin-top: 2px; color: #6b7280; font-size: .75rem; }
+.pdp-delivery { margin-bottom: 18px; border-top: 1px solid #e5e7eb; }
+.pdp-delivery-heading { padding: 15px 0 10px; color: #303030; font-size: .84rem; font-weight: 800; }
+.pdp-delivery-options { border-bottom: 1px solid #e5e7eb; }
+.pdp-delivery-row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 10px;
+    min-height: 62px;
+    padding: 10px 2px;
+    border-top: 1px solid #f0f0f0;
+}
+.pdp-delivery-row > svg { width: 22px; height: 22px; color: #3f3f46; }
+.pdp-delivery-row .pdp-chevron { width: 17px; height: 17px; }
+.pdp-delivery-row strong, .pdp-delivery-row span { display: block; }
+.pdp-delivery-row strong { color: #3f3f46; font-size: .82rem; }
+.pdp-delivery-row span { margin-top: 2px; color: #737373; font-size: .72rem; line-height: 1.3; }
+.pdp-help {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 18px;
+    align-items: center;
+    gap: 12px;
+    min-height: 66px;
+    margin-bottom: 18px;
+    padding: 10px 12px;
+    color: #303030;
+    text-decoration: none;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+.pdp-help > svg { width: 26px; height: 26px; }
+.pdp-help .pdp-chevron { width: 17px; height: 17px; }
+.pdp-help strong, .pdp-help small { display: block; }
+.pdp-help strong { font-size: .9rem; }
+.pdp-help small { margin-top: 1px; color: #666; font-size: .76rem; }
+.pdp-accordions { width: calc(65% - 18px); margin: 0 0 2.5rem; }
+.pdp-accordion {
+    overflow: hidden;
+    margin-bottom: 10px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+}
+.pdp-accordion summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    padding: 13px 16px;
+    color: #3f3f46;
+    font-size: .84rem;
+    font-weight: 800;
+    cursor: pointer;
+    list-style: none;
+}
+.pdp-accordion summary::-webkit-details-marker { display: none; }
+.pdp-accordion summary svg { width: 16px; height: 16px; transition: transform .2s ease; }
+.pdp-accordion[open] summary svg { transform: rotate(180deg); }
+.pdp-accordion[open] summary { border-bottom: 1px solid #e5e7eb; }
+.pdp-accordion-body { padding: 18px 20px; color: #52525b; font-size: .86rem; line-height: 1.65; }
+.pd-description ul, .pd-description ol { padding-left: 1.25rem; margin: .5rem 0; }
+.pd-description ul { list-style: disc; }
+.pd-description ol { list-style: decimal; }
+.pd-description p { margin: 0 0 .7rem; }
+.pd-description table { width: 100%; border-collapse: collapse; margin: .75rem 0; }
+.pd-description th, .pd-description td { border: 1px solid #e5e7eb; padding: 7px 9px; text-align: left; }
+.pdp-specs-title { margin: 18px 0 8px; color: #27272a; font-size: .75rem; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; }
+.pdp-specs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.pdp-specs > div { padding: 10px 12px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; }
+.pdp-specs dt { color: #71717a; font-size: .66rem; font-weight: 800; text-transform: uppercase; }
+.pdp-specs dd { margin: 2px 0 0; color: #27272a; font-size: .82rem; font-weight: 650; }
 #pdp-sticky-cta {
     position: fixed;
     left: 0; right: 0; bottom: 0;
@@ -328,6 +470,40 @@
     transition: transform 0.28s ease;
 }
 #pdp-sticky-cta.visible { transform: translateY(0); }
+
+@media (max-width: 767px) {
+    .pdp-back { display: none!important; }
+    .pdp-card { margin: 0 -16px 10px!important; padding: 0 16px 8px!important; border: 0!important; border-radius: 0!important; box-shadow: none!important; }
+    .pdp-grid { grid-template-columns: 1fr; gap: 16px; }
+    .pdp-image { min-height: 265px!important; padding: 12px!important; border: 0!important; border-radius: 0!important; }
+    .pdp-image img { max-height: 245px!important; }
+    .pdp-trust-badges { display: none!important; }
+    .pdp-buy-panel { padding: 0 10px; }
+    .pdp-details-stack { display: contents; }
+    .pdp-title { font-size: 1.08rem!important; line-height: 1.3!important; margin-bottom: 6px!important; }
+    .pdp-pricing { margin-bottom: 4px!important; padding: 10px 0!important; background: transparent!important; border: 0!important; border-radius: 0!important; }
+    .pdp-pricing { order: 3; }
+    .pdp-variations { order: 4; }
+    #product-price { font-size: 1.75rem!important; }
+    .pdp-code { margin-top: 10px; color: #737373; font-size: .66rem; }
+    .pdp-quantity { order: 5; }
+    .pdp-actions { order: 6; }
+    .pdp-warranty { order: 7; margin-bottom: 2px; padding: 14px 2px; }
+    .pdp-delivery { order: 8; margin-bottom: 0; }
+    .pdp-delivery-heading { padding: 14px 2px 9px; }
+    .pdp-delivery-row { min-height: 58px; padding: 9px 2px; }
+    .pdp-help { order: 9; margin: 14px -10px 4px; padding: 10px 14px; border-width: 1px 0; border-radius: 0; }
+    .pdp-quantity { margin: 14px 0!important; }
+    .pdp-actions { margin-bottom: 6px; }
+    .pdp-actions > a { display: none!important; }
+    .pdp-actions > div { font-size: .65rem!important; }
+    .pdp-accordions { width: auto; margin: 0 -16px 1.75rem; }
+    .pdp-accordion { margin: 0; border-width: 1px 0 0; border-radius: 0; }
+    .pdp-accordion:last-child { border-bottom-width: 1px; }
+    .pdp-accordion summary { min-height: 56px; padding: 14px 16px; font-size: .8rem; }
+    .pdp-accordion-body { padding: 16px; font-size: .8rem; }
+    .pdp-specs { grid-template-columns: 1fr; }
+}
 </style>
 @endsection
 

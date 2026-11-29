@@ -8,9 +8,17 @@ return [
 
     'disks' => [
 
+        // public/uploads: lo sirve el servidor web (logos, media, imágenes).
+        // Laravel 11+ crea carpetas privadas (0700) si no se indica; aquí deben ser públicas.
         'local' => [
             'driver' => 'local',
             'root' => public_path('uploads'),
+            'visibility' => 'public',
+            'directory_visibility' => 'public',
+            'permissions' => [
+                'file' => ['public' => 0644, 'private' => 0600],
+                'dir' => ['public' => 0755, 'private' => 0700],
+            ],
         ],
 
         'public' => [
