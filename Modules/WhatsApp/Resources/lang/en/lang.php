@@ -16,6 +16,7 @@ return [
     'mode' => 'Attention mode',
     'mode_automatic' => 'Automatic: the bot quotes prices',
     'mode_manual' => 'Manual: only staff replies',
+    'mode_ai_agent' => 'Automatic: AI assistant (chats using your products and prices)',
     'display_phone' => 'Display number',
     'phone_number_id' => 'Phone Number ID',
     'waba_id' => 'WhatsApp Business Account ID (WABA)',

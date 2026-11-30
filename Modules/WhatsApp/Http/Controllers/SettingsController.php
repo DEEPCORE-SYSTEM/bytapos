@@ -50,7 +50,7 @@ class SettingsController extends Controller
 
         $data = $request->validate([
             'is_active' => 'nullable|boolean',
-            'mode' => ['required', Rule::in([WhatsAppConnection::MODE_AUTOMATIC, WhatsAppConnection::MODE_MANUAL])],
+            'mode' => ['required', Rule::in([WhatsAppConnection::MODE_AUTOMATIC, WhatsAppConnection::MODE_AI_AGENT, WhatsAppConnection::MODE_MANUAL])],
             'display_phone' => ['nullable', 'regex:/^\+?[0-9 ]{7,20}$/'],
             'phone_number_id' => ['nullable', 'regex:/^[0-9]{5,64}$/'],
             'waba_id' => ['nullable', 'regex:/^[0-9]{5,64}$/'],

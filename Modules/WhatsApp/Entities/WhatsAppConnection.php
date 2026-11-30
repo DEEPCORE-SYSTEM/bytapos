@@ -11,6 +11,9 @@ class WhatsAppConnection extends Model
 
     public const MODE_MANUAL = 'manual';
 
+    /** Automático con asistente IA (ARIA) que conversa usando los precios del POS. */
+    public const MODE_AI_AGENT = 'ai_agent';
+
     protected $table = 'whatsapp_connections';
 
     protected $guarded = ['id'];
@@ -48,9 +51,15 @@ class WhatsAppConnection extends Model
         return $this->hasMany(WhatsAppConversation::class, 'connection_id');
     }
 
+    /** El bot atiende (cotizador o asistente IA). */
     public function isAutomatic(): bool
     {
-        return $this->mode === self::MODE_AUTOMATIC;
+        return in_array($this->mode, [self::MODE_AUTOMATIC, self::MODE_AI_AGENT], true);
+    }
+
+    public function isAiAgent(): bool
+    {
+        return $this->mode === self::MODE_AI_AGENT;
     }
 
     /**

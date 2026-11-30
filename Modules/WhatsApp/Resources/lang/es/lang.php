@@ -17,6 +17,7 @@ return [
     'mode' => 'Modo de atención',
     'mode_automatic' => 'Automático: el bot cotiza precios',
     'mode_manual' => 'Manual: solo atiende el equipo',
+    'mode_ai_agent' => 'Automático: asistente IA (conversa con tus productos y precios)',
     'display_phone' => 'Número visible',
     'phone_number_id' => 'Phone Number ID',
     'waba_id' => 'WhatsApp Business Account ID (WABA)',

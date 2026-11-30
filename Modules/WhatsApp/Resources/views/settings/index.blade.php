@@ -33,6 +33,7 @@
                                 <select class="form-select form-select-sm" id="mode" name="mode">
                                     <option value="manual" @selected(old('mode', $connection?->mode ?? 'manual') === 'manual')>@lang('whatsapp::lang.mode_manual')</option>
                                     <option value="automatic" @selected(old('mode', $connection?->mode) === 'automatic')>@lang('whatsapp::lang.mode_automatic')</option>
+                                    <option value="ai_agent" @selected(old('mode', $connection?->mode) === 'ai_agent')>@lang('whatsapp::lang.mode_ai_agent')</option>
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">

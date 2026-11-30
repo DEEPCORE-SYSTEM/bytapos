@@ -24,6 +24,7 @@ class QuoteBot
         private readonly GraphApiClient $graph,
         private readonly ModuleUtil $moduleUtil,
         private readonly LicenseManager $licenses,
+        private readonly AiAgentReply $aiAgent,
     ) {}
 
     public function handle(int $messageId): void
@@ -66,6 +67,18 @@ class QuoteBot
             $conversation->forceFill(['needs_attention' => true])->save();
 
             return;
+        }
+
+        // Modo "asistente IA": ARIA redacta la respuesta con los precios del POS.
+        // Si la IA no responde, se continúa con el cotizador clásico.
+        if ($connection->isAiAgent()) {
+            $ai = $this->aiAgent->reply($connection, $conversation, $message);
+            if ($ai !== null) {
+                $aiContext = ['options' => [], 'misses' => 0];
+                $this->send($connection, $conversation, $message, $ai['reply'], $aiContext, $ai['handoff'], $ai['handoff']);
+
+                return;
+            }
         }
 
         $context = (array) ($conversation->bot_context ?? []);
