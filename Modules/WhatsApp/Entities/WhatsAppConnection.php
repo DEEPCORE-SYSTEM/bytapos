@@ -14,6 +14,19 @@ class WhatsAppConnection extends Model
     /** Automático con asistente IA (ARIA) que conversa usando los precios del POS. */
     public const MODE_AI_AGENT = 'ai_agent';
 
+    /** Niveles del permiso "ver stock" del asistente IA. */
+    public const STOCK_NONE = 'none';
+
+    public const STOCK_AVAILABILITY = 'availability';
+
+    public const STOCK_EXACT = 'exact';
+
+    /** Permisos del asistente IA y sus valores por defecto (todo apagado). */
+    public const AI_PERMISSION_DEFAULTS = [
+        'stock' => self::STOCK_NONE,
+        'hide_out_of_stock' => false,
+    ];
+
     protected $table = 'whatsapp_connections';
 
     protected $guarded = ['id'];
@@ -25,6 +38,7 @@ class WhatsAppConnection extends Model
         'is_active' => 'boolean',
         'ai_interpretation' => 'boolean',
         'price_lists' => 'array',
+        'ai_permissions' => 'array',
         'access_token' => 'encrypted',
         'app_secret' => 'encrypted',
         'verify_token' => 'encrypted',
@@ -60,6 +74,28 @@ class WhatsAppConnection extends Model
     public function isAiAgent(): bool
     {
         return $this->mode === self::MODE_AI_AGENT;
+    }
+
+    /** Permisos del asistente IA, completados con los valores por defecto. */
+    public function aiPermissions(): array
+    {
+        return array_merge(self::AI_PERMISSION_DEFAULTS, array_intersect_key(
+            (array) ($this->ai_permissions ?? []),
+            self::AI_PERMISSION_DEFAULTS
+        ));
+    }
+
+    public function aiPermission(string $key): mixed
+    {
+        return $this->aiPermissions()[$key] ?? null;
+    }
+
+    /** "none" | "availability" | "exact" */
+    public function aiStockLevel(): string
+    {
+        $level = (string) $this->aiPermission('stock');
+
+        return in_array($level, [self::STOCK_AVAILABILITY, self::STOCK_EXACT], true) ? $level : self::STOCK_NONE;
     }
 
     /**

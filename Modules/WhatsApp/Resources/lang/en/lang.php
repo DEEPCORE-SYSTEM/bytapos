@@ -119,4 +119,20 @@ return [
     'bot_footer' => 'Current prices at :location, taxes included.',
     'bot_pick_number' => 'Reply with the option number to check it.',
     'bot_handoff_hint' => 'Type *agent* to talk to a seller.',
+
+    // AI assistant permissions
+    'ai_permissions' => 'AI assistant permissions',
+    'ai_permissions_help' => 'Only apply in «Automatic: AI assistant» mode.',
+    'ai_perm_stock' => 'See stock',
+    'ai_perm_stock_help' => 'Stock of the configured location. «Available/out of stock» never reveals quantities.',
+    'ai_perm_stock_none' => 'No',
+    'ai_perm_stock_availability' => 'Available / out of stock',
+    'ai_perm_stock_exact' => 'Exact quantity',
+    'ai_perm_hide_out_of_stock' => 'Hide out-of-stock products',
+    'ai_perm_hide_out_of_stock_help' => 'Does not offer products without stock and suggests alternatives. Requires «See stock».',
+    'coming_soon' => 'Coming soon',
+    'ai_perm_take_orders' => 'Take orders',
+    'ai_perm_save_customers' => 'Save customers',
+    'ai_perm_notify_staff' => 'Notify staff',
+    'ai_perm_draft_sales' => 'Draft sale',
 ];

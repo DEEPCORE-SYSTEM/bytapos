@@ -14,6 +14,8 @@
     @php
         $selectedLists = old('price_lists', $connection?->price_lists ?? []);
         $selectedRef = old('credentials_ref', $connection?->credentials_ref);
+        $aiPerms = $connection?->aiPermissions() ?? \Modules\WhatsApp\Entities\WhatsAppConnection::AI_PERMISSION_DEFAULTS;
+        $aiStock = old('ai_permissions.stock', $aiPerms['stock']);
     @endphp
 
     <form method="POST" action="{{ route('whatsapp.settings.save') }}" autocomplete="off">
@@ -126,6 +128,36 @@
                         @else
                             <p class="text-body-secondary mb-0">@lang('whatsapp::lang.webhook_save_first')</p>
                         @endif
+                    </div>
+                </div>
+
+                <div class="card card-primary card-outline mb-3">
+                    <div class="card-header py-2"><h2 class="card-title fs-6 fw-semibold mb-0">@lang('whatsapp::lang.ai_permissions')</h2></div>
+                    <div class="card-body py-2 small">
+                        <div class="d-flex align-items-center justify-content-between gap-2 py-1">
+                            <label class="mb-0" for="ai_perm_stock">@lang('whatsapp::lang.ai_perm_stock')
+                                <i class="fas fa-info-circle text-body-secondary" title="@lang('whatsapp::lang.ai_perm_stock_help')"></i></label>
+                            <select class="form-select form-select-sm w-auto" id="ai_perm_stock" name="ai_permissions[stock]">
+                                @foreach (['none', 'availability', 'exact'] as $level)
+                                    <option value="{{ $level }}" @selected($aiStock === $level)>@lang('whatsapp::lang.ai_perm_stock_'.$level)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-check form-switch py-1 mb-0">
+                            <input class="form-check-input" id="ai_perm_hide" type="checkbox" name="ai_permissions[hide_out_of_stock]" value="1" @checked(old('ai_permissions.hide_out_of_stock', $aiPerms['hide_out_of_stock']))>
+                            <label class="form-check-label" for="ai_perm_hide">@lang('whatsapp::lang.ai_perm_hide_out_of_stock')
+                                <i class="fas fa-info-circle text-body-secondary" title="@lang('whatsapp::lang.ai_perm_hide_out_of_stock_help')"></i></label>
+                        </div>
+                        <div class="text-body-secondary text-uppercase mt-2 mb-1" style="font-size:.7rem;letter-spacing:.04em">@lang('whatsapp::lang.coming_soon')</div>
+                        <div class="row g-0 text-body-secondary">
+                            @foreach (['take_orders', 'save_customers', 'notify_staff', 'draft_sales'] as $soon)
+                                <div class="col-6 form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" disabled>
+                                    <label class="form-check-label">@lang('whatsapp::lang.ai_perm_'.$soon)</label>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="form-text mt-1">@lang('whatsapp::lang.ai_permissions_help')</div>
                     </div>
                 </div>
             </div>

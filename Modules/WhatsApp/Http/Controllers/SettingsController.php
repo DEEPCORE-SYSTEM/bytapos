@@ -59,6 +59,8 @@ class SettingsController extends Controller
             'price_lists' => 'nullable|array',
             'price_lists.*' => 'string|max:20',
             'ai_interpretation' => 'nullable|boolean',
+            'ai_permissions.stock' => ['nullable', Rule::in([WhatsAppConnection::STOCK_NONE, WhatsAppConnection::STOCK_AVAILABILITY, WhatsAppConnection::STOCK_EXACT])],
+            'ai_permissions.hide_out_of_stock' => 'nullable|boolean',
             'credentials_ref' => ['nullable', Rule::in($credentialRefs)],
             'access_token' => 'nullable|string|max:4096',
             'app_secret' => 'nullable|string|max:255',
@@ -93,6 +95,14 @@ class SettingsController extends Controller
             'ai_interpretation' => $request->boolean('ai_interpretation'),
             'credentials_ref' => $data['credentials_ref'] ?? null,
         ]);
+
+        // Permisos del asistente IA (requiere la migración ai_permissions).
+        if (\Illuminate\Support\Facades\Schema::hasColumn('whatsapp_connections', 'ai_permissions')) {
+            $connection->ai_permissions = [
+                'stock' => $data['ai_permissions']['stock'] ?? WhatsAppConnection::STOCK_NONE,
+                'hide_out_of_stock' => $request->boolean('ai_permissions.hide_out_of_stock'),
+            ];
+        }
 
         // Campos secretos: vacío = conservar el valor guardado.
         foreach (['access_token', 'app_secret', 'verify_token'] as $secret) {

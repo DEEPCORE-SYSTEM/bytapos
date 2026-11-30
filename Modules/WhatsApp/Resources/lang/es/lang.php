@@ -123,4 +123,20 @@ return [
     'bot_footer' => 'Precios vigentes en :location, incluyen impuestos.',
     'bot_pick_number' => 'Responde con el número de la opción para consultarla.',
     'bot_handoff_hint' => 'Escribe *asesor* para hablar con un vendedor.',
+
+    // Permisos del asistente IA
+    'ai_permissions' => 'Permisos del asistente IA',
+    'ai_permissions_help' => 'Solo aplican en el modo «Automático: asistente IA».',
+    'ai_perm_stock' => 'Ver stock',
+    'ai_perm_stock_help' => 'Stock de la sucursal configurada. «Disponible/agotado» no revela cantidades.',
+    'ai_perm_stock_none' => 'No',
+    'ai_perm_stock_availability' => 'Disponible / agotado',
+    'ai_perm_stock_exact' => 'Cantidad exacta',
+    'ai_perm_hide_out_of_stock' => 'Ocultar productos agotados',
+    'ai_perm_hide_out_of_stock_help' => 'No ofrece productos sin stock y sugiere alternativas. Requiere «Ver stock».',
+    'coming_soon' => 'Próximamente',
+    'ai_perm_take_orders' => 'Tomar pedidos',
+    'ai_perm_save_customers' => 'Registrar clientes',
+    'ai_perm_notify_staff' => 'Avisar al personal',
+    'ai_perm_draft_sales' => 'Borrador de venta',
 ];

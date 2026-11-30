@@ -29,6 +29,7 @@ class AiAgentReply
         private readonly PriceQuoteService $quotes,
         private readonly ReplyComposer $composer,
         private readonly MessageInterpreter $interpreter,
+        private readonly StockAvailability $stock,
     ) {}
 
     /** @return array{reply: string, handoff: bool}|null */
@@ -57,8 +58,8 @@ class AiAgentReply
             $locationName = (string) DB::table('business_locations')
                 ->where('business_id', $businessId)->where('id', $connection->location_id)->value('name');
 
-            $options = $this->relevantProducts($connection, $text);
-            $context = $this->buildContext($conversation, $options, $currency, $locationName, $businessId, $text);
+            $options = $this->applyStockPermissions($connection, $this->relevantProducts($connection, $text));
+            $context = $this->buildContext($connection, $conversation, $options, $currency, $locationName, $businessId, $text);
             $history = $this->history($conversation, (int) $inbound->id);
 
             $result = app(\Modules\Ai\Utils\AiProviderClient::class)
@@ -89,8 +90,11 @@ class AiAgentReply
             if ($type === 'show_products' && ! $this->mentionsPrice($message, $currency)) {
                 $query = trim((string) ($action['query'] ?? ''));
                 $found = $query !== '' ? $this->quotes->search($connection, $this->interpreter->rules($query)['terms'] ?: [$query]) : null;
-                if ($found && in_array($found['status'], ['ok', 'partial'], true)) {
-                    $message .= "\n\n".$this->composer->quote($found['options'], $currency, $locationName);
+                $shown = $found && in_array($found['status'], ['ok', 'partial'], true)
+                    ? $this->applyStockPermissions($connection, $found['options'])
+                    : [];
+                if (! empty($shown)) {
+                    $message .= "\n\n".$this->composer->quote($shown, $currency, $locationName);
                 }
             }
 
@@ -125,6 +129,32 @@ class AiAgentReply
         return $options;
     }
 
+    /**
+     * Agrega el stock a cada opción según el permiso "stock" y, si está activo
+     * "hide_out_of_stock", quita los agotados. Sin permiso no se lee el stock.
+     */
+    private function applyStockPermissions(WhatsAppConnection $connection, array $options): array
+    {
+        if ($connection->aiStockLevel() === WhatsAppConnection::STOCK_NONE || empty($options)) {
+            return $options;
+        }
+
+        $stock = $this->stock->forVariations($connection, array_column($options, 'variation_id'));
+        $hide = (bool) $connection->aiPermission('hide_out_of_stock');
+
+        $result = [];
+        foreach ($options as $option) {
+            $info = $stock[(int) $option['variation_id']] ?? null;
+            if ($hide && $info !== null && ! $info['available']) {
+                continue;
+            }
+            $option['stock'] = $info;
+            $result[] = $option;
+        }
+
+        return $result;
+    }
+
     /** Variantes a la venta en la sucursal (mismos filtros que el cotizador). */
     private function catalogueVariationIds(WhatsAppConnection $connection): array
     {
@@ -151,6 +181,7 @@ class AiAgentReply
     }
 
     private function buildContext(
+        WhatsAppConnection $connection,
         WhatsAppConversation $conversation,
         array $options,
         array $currency,
@@ -173,6 +204,16 @@ class AiAgentReply
             '- Si ya escribiste los precios en tu mensaje, usa "action": null.',
         ]);
 
+        $stockLevel = $connection->aiStockLevel();
+        $parts[] = match ($stockLevel) {
+            WhatsAppConnection::STOCK_EXACT => "STOCK: cada producto indica su stock en esta sucursal. Puedes decir la cantidad disponible. Si está agotado, dilo y ofrece alternativas disponibles. No prometas más unidades de las que hay.",
+            WhatsAppConnection::STOCK_AVAILABILITY => "STOCK: cada producto indica si está \"disponible\" o \"agotado\". Informa solo eso, NUNCA digas cantidades. Si está agotado, dilo y ofrece alternativas disponibles.",
+            default => "STOCK: no tienes acceso al stock. Si preguntan por disponibilidad, di que un asesor lo confirmará; no afirmes que hay o no hay unidades.",
+        };
+        if ($stockLevel !== WhatsAppConnection::STOCK_NONE && $connection->aiPermission('hide_out_of_stock')) {
+            $parts[] = 'La lista solo incluye productos con stock: no ofrezcas productos que no aparezcan en ella.';
+        }
+
         if (! empty($conversation->contact_name)) {
             $parts[] = 'El cliente se llama "'.Str::limit(strip_tags((string) $conversation->contact_name), 60, '').'". Puedes llamarlo por su primer nombre.';
         }
@@ -180,7 +221,7 @@ class AiAgentReply
         $lines = ['PRODUCTOS Y PRECIOS (sucursal '.$locationName.'):'];
         foreach ($options as $option) {
             if (empty($option['prices'])) {
-                $lines[] = '- '.$option['label'].': precio a confirmar con un asesor';
+                $lines[] = '- '.$option['label'].': precio a confirmar con un asesor'.$this->stockLabel($option, $stockLevel);
 
                 continue;
             }
@@ -195,7 +236,8 @@ class AiAgentReply
                 }
                 $prices[] = $entry;
             }
-            $lines[] = '- '.$option['label'].($option['sku'] ? ' [cód. '.$option['sku'].']' : '').': '.implode('; ', $prices);
+            $lines[] = '- '.$option['label'].($option['sku'] ? ' [cód. '.$option['sku'].']' : '').': '.implode('; ', $prices)
+                .$this->stockLabel($option, $stockLevel);
         }
         if (count($lines) === 1) {
             $lines[] = '(no hay productos disponibles para cotizar en esta sucursal)';
@@ -208,6 +250,22 @@ class AiAgentReply
         }
 
         return implode("\n\n", $parts);
+    }
+
+    private function stockLabel(array $option, string $level): string
+    {
+        $info = $option['stock'] ?? null;
+        if ($level === WhatsAppConnection::STOCK_NONE || $info === null) {
+            return '';
+        }
+        if (! $info['available']) {
+            return ' | agotado';
+        }
+        if ($level === WhatsAppConnection::STOCK_EXACT && $info['managed']) {
+            return ' | stock: '.rtrim(rtrim(number_format($info['qty'], 2, '.', ''), '0'), '.');
+        }
+
+        return ' | disponible';
     }
 
     /** Documentos listos del módulo IA que mejor coinciden con la pregunta. */
