@@ -13,6 +13,10 @@ return [
     // trabajo se ejecuta después de responder a Meta (dispatchAfterResponse).
     'queue' => env('WHATSAPP_QUEUE', 'whatsapp'),
 
+    // true: el webhook responde al cliente en la misma petición (sin cola ni
+    // cron; recomendado en hosting compartido). false: usa la cola de Laravel.
+    'process_inline' => (bool) env('WHATSAPP_PROCESS_INLINE', true),
+
     // Credenciales referenciadas por configuración segura (variables de entorno
     // del servidor). Una conexión puede usar "credentials_ref" = clave de este
     // arreglo en lugar de guardar los secretos cifrados en la base de datos.

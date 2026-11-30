@@ -6,7 +6,9 @@ use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\WhatsApp\Entities\WhatsAppConnection;
+use Illuminate\Support\Facades\Log;
 use Modules\WhatsApp\Jobs\ProcessInboundMessage;
+use Modules\WhatsApp\Services\QuoteBot;
 use Modules\WhatsApp\Services\WebhookIngestor;
 
 /**
@@ -61,9 +63,33 @@ class WebhookController extends Controller
         }
 
         foreach ($ingestor->ingest($connection, $payload) as $messageId) {
-            ProcessInboundMessage::queue($messageId);
+            if (config('whatsapp.process_inline', true)) {
+                $this->processNow($messageId);
+            } else {
+                ProcessInboundMessage::queue($messageId);
+            }
         }
 
         return response('EVENT_RECEIVED', 200);
+    }
+
+    /**
+     * Responde en la misma petición, sin cola ni cron (hosting compartido).
+     * Si Meta reintenta por demora, el ingestor descarta el duplicado y
+     * QuoteBot reclama cada mensaje de forma atómica: nunca responde dos veces.
+     */
+    private function processNow(int $messageId): void
+    {
+        @set_time_limit(60);
+
+        try {
+            app(QuoteBot::class)->handle($messageId);
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp: fallo al responder en línea', [
+                'message_id' => $messageId,
+                'exception' => $e::class,
+                'error' => mb_substr($e->getMessage(), 0, 300),
+            ]);
+        }
     }
 }
