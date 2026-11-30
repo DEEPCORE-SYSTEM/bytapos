@@ -1,0 +1,17 @@
+{
+    "name": "bytahex/whatsapp",
+    "description": "Atención y cotización de precios por WhatsApp Cloud API",
+    "autoload": {
+        "psr-4": {
+            "Modules\\WhatsApp\\": ""
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\WhatsApp\\Providers\\WhatsAppServiceProvider"
+            ],
+            "aliases": {}
+        }
+    }
+}

@@ -1,0 +1,102 @@
+<?php
+
+namespace Modules\WhatsApp\Entities;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+class WhatsAppConnection extends Model
+{
+    public const MODE_AUTOMATIC = 'automatic';
+
+    public const MODE_MANUAL = 'manual';
+
+    protected $table = 'whatsapp_connections';
+
+    protected $guarded = ['id'];
+
+    // Los secretos nunca se serializan (toArray/JSON/logs).
+    protected $hidden = ['access_token', 'app_secret', 'verify_token'];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'ai_interpretation' => 'boolean',
+        'price_lists' => 'array',
+        'access_token' => 'encrypted',
+        'app_secret' => 'encrypted',
+        'verify_token' => 'encrypted',
+        'last_webhook_at' => 'datetime',
+    ];
+
+    public static function newWebhookKey(): string
+    {
+        return Str::random(48);
+    }
+
+    public function scopeForBusiness($query, int $businessId)
+    {
+        return $query->where('business_id', $businessId);
+    }
+
+    public function location()
+    {
+        return $this->belongsTo(\App\Models\BusinessLocation::class, 'location_id');
+    }
+
+    public function conversations()
+    {
+        return $this->hasMany(WhatsAppConversation::class, 'connection_id');
+    }
+
+    public function isAutomatic(): bool
+    {
+        return $this->mode === self::MODE_AUTOMATIC;
+    }
+
+    /**
+     * Lee un secreto: primero la configuración segura referenciada (variables de
+     * entorno del servidor) y, si no hay referencia, el valor cifrado en BD.
+     */
+    public function secret(string $name): ?string
+    {
+        if (! in_array($name, ['access_token', 'app_secret', 'verify_token'], true)) {
+            return null;
+        }
+
+        if (! empty($this->credentials_ref)) {
+            $value = config('whatsapp.credentials.'.$this->credentials_ref.'.'.$name);
+        } else {
+            try {
+                $value = $this->getAttribute($name);
+            } catch (\Throwable $e) {
+                // APP_KEY cambió: el secreto ya no puede descifrarse.
+                $value = null;
+            }
+        }
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    public function hasSecret(string $name): bool
+    {
+        return $this->secret($name) !== null;
+    }
+
+    /** @return list<string> */
+    public function authorizedPriceLists(): array
+    {
+        return array_values(array_filter(
+            array_map('strval', (array) $this->price_lists),
+            fn ($v) => $v === 'default' || ctype_digit($v)
+        ));
+    }
+
+    public function isReadyForTraffic(): bool
+    {
+        return $this->is_active
+            && ! empty($this->phone_number_id)
+            && ! empty($this->location_id)
+            && $this->hasSecret('access_token')
+            && $this->hasSecret('app_secret');
+    }
+}

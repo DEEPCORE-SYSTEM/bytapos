@@ -1,0 +1,15 @@
+{
+    "name": "WhatsApp",
+    "alias": "whatsapp",
+    "description": "Atención y cotización de precios por WhatsApp Cloud API (piloto)",
+    "keywords": [],
+    "active": 1,
+    "order": 0,
+    "version": "0.1.0",
+    "providers": [
+        "Modules\\WhatsApp\\Providers\\WhatsAppServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

@@ -15,7 +15,7 @@ Complementa `formato-licencia-v1.md` (contrato del token) y el README del servid
 
 ### Control por módulos
 
-Las rutas de módulos con licencia usan `license.module:<slug>` además del control de suscripción de BytaPOS. Slugs: `facturacion`, `repair`, `manufacturing`, `productcatalogue`, `essentials`, `ecommerce`, `project`, `connector`, `ai` y `productocr`. Las rutas de instalación permanecen accesibles para poder instalar o actualizar módulos; las funciones del módulo requieren la licencia correspondiente.
+Las rutas de módulos con licencia usan `license.module:<slug>` además del control de suscripción de BytaPOS. Slugs: `facturacion`, `repair`, `manufacturing`, `productcatalogue`, `essentials`, `ecommerce`, `project`, `connector`, `ai`, `productocr` y `whatsapp`. Las rutas de instalación permanecen accesibles para poder instalar o actualizar módulos; las funciones del módulo requieren la licencia correspondiente.
 
 ## Estados
 

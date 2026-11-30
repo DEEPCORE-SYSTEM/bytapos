@@ -23,6 +23,7 @@
 "subtotal" => "Subtotal", /* modified */
 "recent_transactions" => "Tus transacciones recientes",
 "pos_sale_added" => "Venta añadida con éxito",
+"sale_saved_follow_up_failed" => "La venta se guardó. Revisa el comprobante en el listado de ventas.",
 "price_inc_tax" => "Precio inc. Impuesto",
 "tax" => "Impuesto",
 "edit_discount" => "Editar descuento",

@@ -33,6 +33,7 @@ return [
     'qty' => 'Quantity',
     'subtotal' => 'Subtotal',
     'pos_sale_added' => 'Sale added successfully',
+    'sale_saved_follow_up_failed' => 'The sale was saved. Check the receipt in the sales list.',
     'price_inc_tax' => 'Price inc. tax',
     'tax' => 'Tax',
     'edit_discount' => 'Edit Discount',

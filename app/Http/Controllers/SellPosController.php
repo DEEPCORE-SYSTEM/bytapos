@@ -264,6 +264,7 @@ class SellPosController extends Controller
             return redirect()->action('CashRegisterController@create');
         }
 
+        $saleCommitted = false;
         try {
             $input = $request->except('_token');
 
@@ -482,6 +483,7 @@ class SellPosController extends Controller
                 $this->transactionUtil->activityLog($transaction, 'added');
 
                 DB::commit();
+                $saleCommitted = true;
 
                 $sunatResult = $this->runAfterSaleCommitted($transaction, $input);
                 $fiscalEmissionFailed = ! empty($transaction->fresh()->sunat_voucher_type)
@@ -546,24 +548,33 @@ class SellPosController extends Controller
                     'msg' => trans('messages.something_went_wrong'),
                 ];
             }
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-            $msg = trans('messages.something_went_wrong');
+        } catch (\Throwable $e) {
+            if ($saleCommitted) {
+                report($e);
+                $msg = __('sale.sale_saved_follow_up_failed');
+                $output = [
+                    'success' => 1,
+                    'msg' => $msg,
+                    'receipt' => '',
+                    'transaction_id' => $transaction->id,
+                ];
+            } else {
+                DB::rollBack();
+                if (! $e instanceof \Exception) {
+                    throw $e;
+                }
+                Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+                $msg = trans('messages.something_went_wrong');
 
-            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
-                $msg = $e->getMessage();
-            }
-            if (get_class($e) == \App\Exceptions\AdvanceBalanceNotAvailable::class) {
-                $msg = $e->getMessage();
-            }
-            if ($e instanceof ValidationException) {
-                $msg = $e->validator->errors()->first();
-            }
+                if ($e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \App\Exceptions\AdvanceBalanceNotAvailable) {
+                    $msg = $e->getMessage();
+                }
+                if ($e instanceof ValidationException) {
+                    $msg = $e->validator->errors()->first();
+                }
 
-            $output = ['success' => 0,
-                'msg' => $msg,
-            ];
+                $output = ['success' => 0, 'msg' => $msg];
+            }
         }
 
         if (! $is_direct_sale) {
