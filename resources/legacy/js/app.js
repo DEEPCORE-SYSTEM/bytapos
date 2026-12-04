@@ -1306,23 +1306,31 @@ $(document).ready(function () {
     });
 
     // Handle check all functionality
+    // "Seleccionar todo" también tiene la clase input-icheck: se excluye siempre
+    // para no volver a dispararse a sí mismo (bucle infinito) ni contarse.
     $(document).on("change", ".check_all", function () {
         var isChecked = $(this).is(":checked");
         $(this)
             .closest(".check_group")
             .find(".input-icheck")
+            .not(".check_all")
             .prop("checked", isChecked)
             .trigger("change");
     });
 
     // Handle individual checkbox changes
     $(document).on("change", ".input-icheck", function () {
+        if ($(this).hasClass("check_all")) {
+            return;
+        }
         var $checkGroup = $(this).closest(".check_group");
         var $checkAll = $checkGroup.find(".check_all");
-        var totalCheckboxes = $checkGroup.find(".input-icheck").length;
-        var checkedCheckboxes = $checkGroup.find(
-            ".input-icheck:checked"
-        ).length;
+        var totalCheckboxes = $checkGroup
+            .find(".input-icheck")
+            .not(".check_all").length;
+        var checkedCheckboxes = $checkGroup
+            .find(".input-icheck:checked")
+            .not(".check_all").length;
 
         if (checkedCheckboxes === 0) {
             $checkAll.prop("indeterminate", false).prop("checked", false);
@@ -1336,12 +1344,14 @@ $(document).ready(function () {
     // Initialize check all states
     $(".check_all").each(function () {
         var $checkGroup = $(this).closest(".check_group");
-        var totalCheckboxes = $checkGroup.find(".input-icheck").length;
-        var checkedCheckboxes = $checkGroup.find(
-            ".input-icheck:checked"
-        ).length;
+        var totalCheckboxes = $checkGroup
+            .find(".input-icheck")
+            .not(".check_all").length;
+        var checkedCheckboxes = $checkGroup
+            .find(".input-icheck:checked")
+            .not(".check_all").length;
 
-        if (checkedCheckboxes === totalCheckboxes) {
+        if (totalCheckboxes > 0 && checkedCheckboxes === totalCheckboxes) {
             $(this).prop("checked", true);
         } else if (checkedCheckboxes > 0) {
             $(this).prop("indeterminate", true);

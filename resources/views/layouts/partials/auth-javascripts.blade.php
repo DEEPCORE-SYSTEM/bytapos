@@ -103,6 +103,8 @@
         if (typeof window.toastr !== 'undefined') {
             toastr.options.preventDuplicates = true;
             toastr.options.timeOut = '3000';
+            toastr.options.closeButton = true;
+            toastr.options.extendedTimeOut = '1000';
         }
 
         if (window.jQuery && window.jQuery.validator) {
