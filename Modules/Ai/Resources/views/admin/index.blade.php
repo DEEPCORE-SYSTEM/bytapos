@@ -30,26 +30,36 @@
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
+                    @if (\Modules\Ai\Utils\AiAccess::can(auth()->user(), \Modules\Ai\Utils\AiAccess::VIEW_COMMERCIAL))
                     <a href="{{ route('ai.commercial') }}" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-briefcase"></i>
                         {{ __('ai::lang.commercial_intelligence') }}
                     </a>
+                    @endif
+                    @if (\Modules\Ai\Utils\AiAccess::can(auth()->user(), \Modules\Ai\Utils\AiAccess::USE_LAB))
                     <a href="{{ route('ai.lab.index') }}" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-flask"></i>
                         {{ __('ai::lang.lab') }}
                     </a>
+                    @endif
+                    @if (\Modules\Ai\Utils\AiAccess::canAccessSettings(auth()->user()))
                     <a href="{{ route('ai.settings') }}" class="btn btn-sm btn-primary">
                         <i class="fas fa-sliders-h"></i>
                         {{ __('ai::lang.settings') }}
                     </a>
+                    @endif
+                    @if (\Modules\Ai\Utils\AiAccess::canAny(auth()->user(), [\Modules\Ai\Utils\AiAccess::VIEW_DOCUMENTS, \Modules\Ai\Utils\AiAccess::MANAGE_DOCUMENTS]))
                     <a href="{{ route('ai.documents.index') }}" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-book"></i>
                         {{ __('ai::lang.documents') }}
                     </a>
+                    @endif
+                    @if (\Modules\Ai\Utils\AiAccess::canAny(auth()->user(), [\Modules\Ai\Utils\AiAccess::VIEW_RUNS, \Modules\Ai\Utils\AiAccess::MANAGE_RUNS]))
                     <a href="{{ route('ai.runs.index') }}" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-play-circle"></i>
                         {{ __('ai::lang.training_runs') }}
                     </a>
+                    @endif
                 </div>
             </div>
         </section>
@@ -119,10 +129,12 @@
                                 <h3 class="card-title fs-6 fw-semibold mb-0">{{ __('ai::lang.recent_documents') }}</h3>
                                 <p class="text-body-secondary small mb-0">Base de conocimiento cargada.</p>
                             </div>
+                            @if (\Modules\Ai\Utils\AiAccess::canAny(auth()->user(), [\Modules\Ai\Utils\AiAccess::VIEW_DOCUMENTS, \Modules\Ai\Utils\AiAccess::MANAGE_DOCUMENTS]))
                             <a href="{{ route('ai.documents.index') }}" class="btn btn-outline-secondary btn-sm">
                                 <i class="fas fa-arrow-right"></i>
                                 {{ __('ai::lang.documents') }}
                             </a>
+                            @endif
                         </div>
                         <div class="card-body p-0 table-responsive">
                             <table class="table table-striped table-hover align-middle mb-0">
@@ -158,10 +170,12 @@
                                 <h3 class="card-title fs-6 fw-semibold mb-0">{{ __('ai::lang.recent_runs') }}</h3>
                                 <p class="text-body-secondary small mb-0">Procesos y entrenamientos.</p>
                             </div>
+                            @if (\Modules\Ai\Utils\AiAccess::canAny(auth()->user(), [\Modules\Ai\Utils\AiAccess::VIEW_RUNS, \Modules\Ai\Utils\AiAccess::MANAGE_RUNS]))
                             <a href="{{ route('ai.runs.index') }}" class="btn btn-outline-secondary btn-sm">
                                 <i class="fas fa-arrow-right"></i>
                                 {{ __('ai::lang.training_runs') }}
                             </a>
+                            @endif
                         </div>
                         <div class="card-body p-0 table-responsive">
                             <table class="table table-striped table-hover align-middle mb-0">

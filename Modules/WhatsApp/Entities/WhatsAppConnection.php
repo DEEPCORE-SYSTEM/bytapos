@@ -21,11 +21,27 @@ class WhatsAppConnection extends Model
 
     public const STOCK_EXACT = 'exact';
 
-    /** Permisos del asistente IA y sus valores por defecto (todo apagado). */
+    /**
+     * Permisos del asistente IA y sus valores por defecto. Productos, precio,
+     * base de conocimiento, aviso y paso a asesor vienen encendidos porque así
+     * funcionaba el asistente antes de existir estos permisos.
+     */
     public const AI_PERMISSION_DEFAULTS = [
+        'search_products' => true,
+        'sell_price' => true,
         'stock' => self::STOCK_NONE,
         'hide_out_of_stock' => false,
+        'knowledge' => true,
+        'notify_staff' => true,
+        'handoff' => true,
+        'save_customers' => false,
+        'create_orders' => false,
+        'order_user_id' => null,
+        'instructions' => '',
     ];
+
+    /** Largo máximo de las instrucciones propias del agente de WhatsApp. */
+    public const AI_INSTRUCTIONS_MAX = 2000;
 
     protected $table = 'whatsapp_connections';
 
@@ -88,6 +104,24 @@ class WhatsAppConnection extends Model
     public function aiPermission(string $key): mixed
     {
         return $this->aiPermissions()[$key] ?? null;
+    }
+
+    public function aiAllows(string $key): bool
+    {
+        return (bool) $this->aiPermission($key);
+    }
+
+    /** Usuario que figura como creador de los pedidos (borradores) de WhatsApp. */
+    public function orderUserId(): ?int
+    {
+        $id = (int) $this->aiPermission('order_user_id');
+        if ($id > 0 && \App\Models\User::where('id', $id)->where('business_id', (int) $this->business_id)->exists()) {
+            return $id;
+        }
+
+        $owner = (int) \Illuminate\Support\Facades\DB::table('business')->where('id', (int) $this->business_id)->value('owner_id');
+
+        return $owner > 0 ? $owner : null;
     }
 
     /** "none" | "availability" | "exact" */

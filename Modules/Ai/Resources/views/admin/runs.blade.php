@@ -58,6 +58,10 @@
             @endif
 
             <div class="row">
+                @php
+                    $canManage = \Modules\Ai\Utils\AiAccess::can(auth()->user(), \Modules\Ai\Utils\AiAccess::MANAGE_RUNS);
+                @endphp
+                @if ($canManage)
                 <div class="col-md-4">
                     <div class="card">
                         <div class="card-header">
@@ -168,8 +172,9 @@
                         </form>
                     </div>
                 </div>
+                @endif
 
-                <div class="col-md-8">
+                <div class="{{ $canManage ? 'col-md-8' : 'col-md-12' }}">
                     <div class="card">
                         <div class="card-header">
                             <div>
@@ -200,7 +205,7 @@
                                             <td>{{ !empty($run->runtime_last_status) ? $run->runtime_last_status : '--' }}</td>
                                             <td>{{ optional($run->started_at)->format('Y-m-d H:i') ?? '--' }}</td>
                                             <td>
-                                                @if (!empty($run->runtime_run_id))
+                                                @if (!empty($run->runtime_run_id) && $canManage)
                                                     <form action="{{ route('ai.runs.sync', ['run' => $run->id]) }}" method="POST">
                                                         @csrf
                                                         <button type="submit" class="btn btn-outline-secondary btn-sm">

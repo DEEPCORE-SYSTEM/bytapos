@@ -2,10 +2,10 @@
 
 namespace App\Services\Audit;
 
-use Illuminate\Support\Str;
+use App\Http\Middleware\AuditAccessMiddleware;
 use Spatie\Activitylog\Models\Activity;
 
-/** Textos del Registro de actividad para las entradas automáticas (log_name "audit"). */
+/** Etiquetas y resúmenes del registro de actividades. */
 class AuditPresenter
 {
     /** Tipos para el filtro del reporte => clases. */
@@ -63,64 +63,38 @@ class AuditPresenter
         ];
     }
 
-    public static function subjectLabel(Activity $row): string
+    public static function summary(Activity $activity, array $transactionTypes): string
     {
-        $names = self::NAMES[$row->subject_type] ?? [class_basename((string) $row->subject_type), class_basename((string) $row->subject_type)];
-        $label = $names[self::spanish() ? 0 : 1];
-
-        if ($row->subject_type === \App\Models\Transaction::class && ! empty($row->subject->type)) {
-            $label .= ' ('.str_replace('_', ' ', $row->subject->type).')';
+        if ($activity->log_name === AuditAccessMiddleware::BUSINESS_LOG) {
+            return match ($activity->getExtraProperty('operation')) {
+                'POST /opening-stock/save' => __('lang_v1.audit_opening_stock_request'),
+                'POST /products/bulk-update-location' => __('lang_v1.audit_product_location_request'),
+                default => __('lang_v1.business_request'),
+            };
         }
 
-        return $label;
-    }
-
-    /** Detalle: identificador, cambios campo por campo, cliente web e IP. */
-    public static function noteHtml(Activity $row): string
-    {
-        $es = self::spanish();
-        $html = '';
-        $label = $row->getExtraProperty('label');
-        if ($label) {
-            $html .= '<strong>'.e($label).'</strong> <span class="text-muted">#'.e($row->subject_id).'</span><br>';
+        $action = trans('lang_v1.'.$activity->description);
+        if (! is_string($action) || $action === 'lang_v1.'.$activity->description) {
+            $action = __('messages.action');
         }
 
-        $new = (array) ($row->getExtraProperty('attributes') ?? []);
-        $old = (array) ($row->getExtraProperty('old') ?? []);
-        $lines = [];
+        if (in_array($activity->description, ['login', 'logout'], true)) {
+            return $action;
+        }
 
-        if ($row->description === 'updated') {
-            foreach ($new as $field => $value) {
-                $lines[] = '<code>'.e($field).'</code>: '.self::value($old[$field] ?? null).' → '.self::value($value);
-            }
-        } else {
-            foreach (array_slice($row->description === 'deleted' ? $old : $new, 0, 8, true) as $field => $value) {
-                $lines[] = '<code>'.e($field).'</code>: '.self::value($value);
+        $labels = self::NAMES[$activity->subject_type] ?? null;
+        $subject = $labels[self::spanish() ? 0 : 1] ?? null;
+        if ($activity->subject_type === \App\Models\Transaction::class) {
+            $type = $activity->transaction_type
+                ?? $activity->getExtraProperty('attributes.type')
+                ?? $activity->getExtraProperty('old.type');
+
+            if (is_string($type)) {
+                $subject = $transactionTypes[$type] ?? $subject;
             }
         }
 
-        if ($lines) {
-            $html .= '<small>'.implode('<br>', $lines).'</small><br>';
-        }
-        if ($customer = $row->getExtraProperty('customer')) {
-            $html .= '<small>'.e($customer).'</small><br>';
-        }
-        if ($ip = $row->getExtraProperty('ip')) {
-            $html .= '<small class="text-muted">IP: '.e($ip).'</small>';
-        } elseif ($row->getExtraProperty('source') === 'console') {
-            $html .= '<small class="text-muted">'.($es ? 'Proceso automático' : 'Automatic process').'</small>';
-        }
-
-        return $html;
-    }
-
-    private static function value($value): string
-    {
-        if ($value === null || $value === '') {
-            return '<em class="text-muted">∅</em>';
-        }
-
-        return e(Str::limit(is_scalar($value) ? (string) $value : json_encode($value), 80));
+        return $subject ? $subject.' · '.$action : $action;
     }
 
     private static function spanish(): bool

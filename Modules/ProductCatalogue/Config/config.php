@@ -2,6 +2,6 @@
 
 return [
     'name' => 'ProductCatalogue',
-    'module_version' => '1.0',
+    'module_version' => '1.1',
     'pid' => 8,
 ];

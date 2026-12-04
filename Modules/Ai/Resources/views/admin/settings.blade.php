@@ -64,10 +64,16 @@
                 </div>
             @endif
 
+            @if (! ($canSupport && $canVision && $canApiKeys))
+                <div class="alert alert-info py-2 small">
+                    <i class="fas fa-lock"></i> Las secciones bloqueadas son de solo lectura para su rol. Al guardar se conservan sus valores actuales.
+                </div>
+            @endif
             <form action="{{ route('ai.settings.update') }}" method="POST" id="ai-settings-form">
                 @csrf
                 <div class="row">
                     <div class="col-md-8">
+                        <fieldset @disabled(! $canSupport)>
                         <div class="card mb-3 ai-provider-panel" data-ai-block="support">
                             <div class="card-header d-flex justify-content-between align-items-center gap-2">
                                 <div>
@@ -93,6 +99,7 @@
                                             </select>
                                         </div>
                                     </div>
+                                    @if ($canApiKeys)
                                     <div class="col-md-5">
                                         <div class="mb-3">
                                             <label class="form-label" for="support_api_key">API key</label>
@@ -100,6 +107,7 @@
                                             <small class="text-muted ai-key-status"></small>
                                         </div>
                                     </div>
+                                    @endif
                                     <div class="col-md-3">
                                         <div class="mb-3">
                                             <span class="form-label d-block" aria-hidden="true">&nbsp;</span>
@@ -135,7 +143,9 @@
                                 </div>
                             </div>
                         </div>
+                        </fieldset>
 
+                        <fieldset @disabled(! $canVision)>
                         <div class="card mb-3 ai-provider-panel" data-ai-block="vision">
                             <div class="card-header d-flex justify-content-between align-items-center gap-2">
                                 <div>
@@ -161,6 +171,7 @@
                                             </select>
                                         </div>
                                     </div>
+                                    @if ($canApiKeys)
                                     <div class="col-md-5">
                                         <div class="mb-3">
                                             <label class="form-label" for="vision_api_key">API key</label>
@@ -168,6 +179,7 @@
                                             <small class="text-muted ai-key-status"></small>
                                         </div>
                                     </div>
+                                    @endif
                                     <div class="col-md-3">
                                         <div class="mb-3">
                                             <span class="form-label d-block" aria-hidden="true">&nbsp;</span>
@@ -193,10 +205,12 @@
                                 </div>
                             </div>
                         </div>
+                        </fieldset>
 
                     </div>
 
                     <div class="col-md-4">
+                        <fieldset @disabled(! $canApiKeys)>
                         <div class="card mb-3">
                             <div class="card-header">
                                 <div>
@@ -240,6 +254,7 @@
                                 </details>
                             </div>
                         </div>
+                        </fieldset>
 
                         <div class="d-flex justify-content-end">
                             <button type="submit" class="btn btn-sm btn-primary">
@@ -267,6 +282,10 @@
                 const provider = panel.querySelector('.ai-provider-select').value;
                 const apiInput = panel.querySelector('.ai-api-key');
                 const status = panel.querySelector('.ai-key-status');
+                // Sin permiso de API keys el campo no se renderiza.
+                if (!apiInput || !status) {
+                    return;
+                }
 
                 apiInput.disabled = provider === 'custom';
                 apiInput.placeholder = providerPlaceholders[provider] || 'API key';
@@ -336,7 +355,7 @@
             button.addEventListener('click', function () {
                 const panel = button.closest('.ai-provider-panel');
                 const provider = panel.querySelector('.ai-provider-select').value;
-                const apiKey = panel.querySelector('.ai-api-key').value;
+                const apiKey = panel.querySelector('.ai-api-key')?.value || '';
                 const status = panel.querySelector('.ai-test-status');
                 status.className = 'text-muted ai-test-status';
                 status.textContent = 'Probando conexion...';

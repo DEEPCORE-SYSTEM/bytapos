@@ -490,7 +490,9 @@ class JobSheetController extends Controller
                 ->take(5)
                 ->get();
 
-            $can_analyze_with_ai = ! empty($ai_settings['vision_enabled']) &&
+            $can_analyze_with_ai = class_exists(\Modules\Ai\Utils\AiAccess::class) &&
+                \Modules\Ai\Utils\AiAccess::can(auth()->user(), \Modules\Ai\Utils\AiAccess::REPAIR_VISION) &&
+                ! empty($ai_settings['vision_enabled']) &&
                 ! empty($ai_settings['runtime_base_url']) &&
                 $job_sheet->media->count() > 0;
         }

@@ -11,13 +11,13 @@
         <span class="badge text-bg-success">
             <i class="fa fa-check"></i> {{ $comprobante->nombre_comprobante }}
         </span>
-        @if($comprobante->xml_path)
+        @if($comprobante->xml_path && \Modules\Facturacion\Services\FacturacionAccess::can(auth()->user(), \Modules\Facturacion\Services\FacturacionAccess::DOWNLOAD))
             <a href="{{ route('facturacion.download.xml', $comprobante->id) }}"
                class="btn btn-sm btn-outline-secondary" title="Descargar XML">
                 <i class="fa fa-download"></i> XML
             </a>
         @endif
-    @else
+    @elseif(\Modules\Facturacion\Services\FacturacionAccess::can(auth()->user(), \Modules\Facturacion\Services\FacturacionAccess::RESEND))
         <button type="button" class="btn btn-sm btn-warning btn-send-comprobante"
                 data-transaction="{{ $transaction->id }}"
                 data-url="{{ route('facturacion.send', $transaction->id) }}">

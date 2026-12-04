@@ -11,6 +11,8 @@ use App\Utils\SecurityUtil;
 
 class AuditAccessMiddleware
 {
+    public const BUSINESS_LOG = 'business_request';
+
     public function handle(Request $request, Closure $next)
     {
         $startTime = microtime(true);
@@ -24,8 +26,39 @@ class AuditAccessMiddleware
         $executionTime = microtime(true) - $startTime;
         
         $this->logActivity($requestData, $responseData, $executionTime);
+        $this->logBusinessRequest($request, $response->getStatusCode());
         
         return $response;
+    }
+
+    private function logBusinessRequest(Request $request, int $status): void
+    {
+        $route = $request->route();
+        if ($route === null || ! in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+            || $status < 200 || $status >= 400) {
+            return;
+        }
+
+        $user = $request->user();
+        if (! $user instanceof \App\Models\User || ! $user->business_id
+            || $route->getActionMethod() === 'login') {
+            return;
+        }
+
+        try {
+            activity(self::BUSINESS_LOG)
+                ->causedBy($user)
+                ->withProperties([
+                    'operation' => $request->method().' /'.$route->uri(),
+                    'status' => $status,
+                ])
+                ->tap(function ($activity) use ($user) {
+                    $activity->business_id = $user->business_id;
+                })
+                ->log('business_request');
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     protected function captureRequestData(Request $request): array

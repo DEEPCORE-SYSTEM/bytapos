@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\BusinessLocation;
 use App\Models\Transaction;
 use App\Models\User;
+use Modules\Ecommerce\Services\EcommerceAccess;
 use Illuminate\Support\Str;
 use Modules\Ecommerce\Entities\EcommerceOrder;
 
@@ -368,35 +369,14 @@ class EcommerceUtil
         return ! empty($posSettings['allow_overselling']);
     }
 
+    /**
+     * Comprueba permisos del módulo. Solo cuentan los permisos `ecommerce.*`
+     * (más superadmin y el rol Admin del negocio). Sin habilidades concretas,
+     * basta con cualquier permiso del módulo.
+     */
     public function userCanAccess(?User $user, array $abilities = []): bool
     {
-        if (! $user) {
-            return false;
-        }
-
-        if ($user->can('superadmin')) {
-            return true;
-        }
-
-        $requestedAbilities = empty($abilities) ? [
-            'ecommerce.manage_store',
-            'ecommerce.view_orders',
-            'ecommerce.update_orders',
-        ] : array_values(array_unique($abilities));
-
-        $legacyAbilityMap = [
-            'ecommerce.manage_store' => ['business_settings.access'],
-            'ecommerce.view_orders' => ['sell.view', 'direct_sell.view', 'direct_sell.access', 'view_own_sell_only'],
-            'ecommerce.update_orders' => ['sell.update', 'direct_sell.update'],
-        ];
-
-        $allowedAbilities = [];
-        foreach ($requestedAbilities as $ability) {
-            $allowedAbilities[] = $ability;
-            $allowedAbilities = array_merge($allowedAbilities, $legacyAbilityMap[$ability] ?? []);
-        }
-
-        return $user->hasAnyPermission(array_values(array_unique($allowedAbilities)));
+        return EcommerceAccess::canAny($user, empty($abilities) ? EcommerceAccess::all() : $abilities);
     }
 
     public function buildOrderNumber(array $settings): string

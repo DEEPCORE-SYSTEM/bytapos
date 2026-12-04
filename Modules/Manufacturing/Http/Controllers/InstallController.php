@@ -47,6 +47,10 @@ class InstallController extends Controller
 
     public function install()
     {
+        if (! auth()->user()->can('superadmin')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         // Define STDIN if not defined (for web context)
         if (!defined('STDIN')) {
             define('STDIN', fopen('php://stdin', 'r'));

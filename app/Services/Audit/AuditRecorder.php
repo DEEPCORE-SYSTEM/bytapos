@@ -63,20 +63,25 @@ class AuditRecorder
         }
 
         // Solo cuando la transacción de BD se confirma (inmediato si no hay transacción).
-        \Illuminate\Support\Facades\DB::afterCommit(fn () => $this->push($entry));
+        $model->getConnection()->afterCommit(fn () => $this->push($entry));
     }
 
     /** Marca registros que ya tienen un log manual (activityLog) en esta petición. */
     public function markManual(Activity $activity): void
     {
         if (! $this->flushing && $activity->log_name !== self::LOG_NAME && $activity->subject_type && $activity->subject_id) {
-            $this->manual[$activity->subject_type.'#'.$activity->subject_id] = true;
+            $key = $activity->subject_type.'#'.$activity->subject_id;
+            $activity->getConnection()->afterCommit(function () use ($key) {
+                $this->manual[$key] = true;
+            });
         }
     }
 
     public function flush(): void
     {
         if (empty($this->pending)) {
+            $this->manual = [];
+
             return;
         }
 
@@ -89,10 +94,12 @@ class AuditRecorder
                 if (isset($this->manual[$key]) && $entry['event'] !== 'deleted') {
                     continue;
                 }
-                $this->write($entry);
+                try {
+                    $this->write($entry);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
             }
-        } catch (\Throwable $e) {
-            report($e); // La auditoría nunca debe romper la operación del usuario.
         } finally {
             $this->manual = [];
             $this->flushing = false;
@@ -145,17 +152,18 @@ class AuditRecorder
         $logger = activity(self::LOG_NAME)
             ->performedOn($this->subjectStub($entry))
             ->event($entry['event'])
-            ->withProperties($properties);
+            ->withProperties($properties)
+            ->tap(function (Activity $activity) use ($entry) {
+                $activity->business_id = $entry['business_id'];
+                $activity->created_at = $entry['at']->copy()
+                    ->setTimezone($this->businessTimezone($entry['business_id']))
+                    ->format('Y-m-d H:i:s');
+                $activity->updated_at = $activity->created_at;
+            });
 
         $entry['causer'] ? $logger->causedBy($entry['causer']) : $logger->causedByAnonymous();
 
-        $activity = $logger->log($entry['event']);
-        $activity->business_id = $entry['business_id'];
-
-        // Misma convención que activityLog(): hora local de la empresa.
-        $activity->created_at = $entry['at']->copy()->setTimezone($this->businessTimezone($entry['business_id']))->format('Y-m-d H:i:s');
-        $activity->updated_at = $activity->created_at;
-        $activity->save();
+        $logger->log($entry['event']);
     }
 
     /** Sujeto mínimo (sirve también para registros ya borrados). */

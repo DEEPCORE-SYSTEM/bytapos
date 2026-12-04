@@ -59,7 +59,7 @@
                 <div class="mb-3">
                     <label for="unit_id" class="form-label">{{ __('product.unit') }}:*</label>
                     <div class="input-group input-group-sm">
-                        <select name="unit_id" id="unit_id" class="form-select form-select-sm select2 w-100" required>
+                        <select name="unit_id" id="unit_id" class="form-select form-select-sm select2" required>
                             @foreach($units as $id => $name)
                             <option value="{{ $id }}"
                                 {{ !empty($duplicate_product->unit_id) && $duplicate_product->unit_id == $id ? 'selected' : ($id == old('unit_id', session('business.default_unit')) ? 'selected' : '') }}>
@@ -96,7 +96,7 @@
                 <div class="mb-3">
                     <label for="brand_id" class="form-label">{{ __('product.brand') }}:</label>
                     <div class="input-group input-group-sm">
-                        <select name="brand_id" id="brand_id" class="form-select form-select-sm select2 w-100">
+                        <select name="brand_id" id="brand_id" class="form-select form-select-sm select2">
                             <option value="" disabled selected>{{ __('messages.please_select') }}</option>
                             @foreach($brands as $key => $value)
                             <option value="{{ $key }}"
@@ -117,7 +117,7 @@
                 <div class="mb-3">
                     <label for="category_id" class="form-label">{{ __('product.category') }}:</label>
                     <div class="input-group input-group-sm">
-                        <select name="category_id" id="category_id" class="form-select form-select-sm select2 w-100">
+                        <select name="category_id" id="category_id" class="form-select form-select-sm select2">
                             <option value="" disabled selected>{{ __('messages.please_select') }}</option>
                             @foreach($categories as $key => $value)
                             <option value="{{ $key }}"
@@ -247,7 +247,7 @@
                             @lang('lang_v1.aspect_ratio_should_be_1_1')
                         </p>
                     </small>
-                    @if(app(\App\Utils\ModuleUtil::class)->isModuleInstalled('ProductOcr') && auth()->user()->can('product.create'))
+                    @if(app(\App\Utils\ModuleUtil::class)->isModuleInstalled('ProductOcr') && auth()->user()->can('product.create') && (auth()->user()->can('superadmin') || auth()->user()->can('productocr.use')))
                         @include('productocr::analyzer')
                     @endif
                 </div>
@@ -534,7 +534,7 @@
 @php $asset_v = env('APP_VERSION'); @endphp
 <script src="{{ frontend_asset('js/product.js') }}"></script>
 <script src="{{ frontend_asset('js/product-image-camera.js') }}"></script>
-@if(app(\App\Utils\ModuleUtil::class)->isModuleInstalled('ProductOcr') && app(\App\Utils\ModuleUtil::class)->hasThePermissionInSubscription((int) session('user.business_id'), 'productocr_module') && auth()->user()->can('product.create'))
+@if(app(\App\Utils\ModuleUtil::class)->isModuleInstalled('ProductOcr') && app(\App\Utils\ModuleUtil::class)->hasThePermissionInSubscription((int) session('user.business_id'), 'productocr_module') && auth()->user()->can('product.create') && (auth()->user()->can('superadmin') || auth()->user()->can('productocr.use')))
 <script src="{{ asset('modules/productocr/analyzer.js') }}"></script>
 @endif
 

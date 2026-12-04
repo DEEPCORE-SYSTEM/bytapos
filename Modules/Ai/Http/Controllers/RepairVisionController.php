@@ -25,6 +25,7 @@ class RepairVisionController extends Controller
         if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($businessId, 'repair_module') && (auth()->user()->can('job_sheet.view_assigned') || auth()->user()->can('job_sheet.view_all') || auth()->user()->can('job_sheet.edit'))))) {
             abort(403, 'Unauthorized action.');
         }
+        abort_unless(\Modules\Ai\Utils\AiAccess::can(auth()->user(), \Modules\Ai\Utils\AiAccess::REPAIR_VISION), 403, 'Unauthorized action.');
 
         $query = JobSheet::with(['media', 'brand', 'device', 'deviceModel'])
             ->where('business_id', $businessId);

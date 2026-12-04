@@ -11,8 +11,12 @@
                     data-sunat-configured="{{ !empty($view_data['configured']) ? '1' : '0' }}"
                 >
                     <option value="ticket" @selected(($view_data['selected_type'] ?? 'ticket') === 'ticket')>Ticket </option>
+                    @if(in_array('03', $view_data['allowed_types'] ?? [], true))
                     <option value="03" @selected(($view_data['selected_type'] ?? null) === '03') @disabled(empty($view_data['configured']))>Boleta </option>
+                    @endif
+                    @if(in_array('01', $view_data['allowed_types'] ?? [], true))
                     <option value="01" @selected(($view_data['selected_type'] ?? null) === '01') @disabled(empty($view_data['configured']))>Factura </option>
+                    @endif
                 </select>
                 @if(empty($view_data['configured']))
                     @php

@@ -134,29 +134,41 @@
                 <div class="card card-primary card-outline mb-3">
                     <div class="card-header py-2"><h2 class="card-title fs-6 fw-semibold mb-0">@lang('whatsapp::lang.ai_permissions')</h2></div>
                     <div class="card-body py-2 small">
+                        <div class="row g-0">
+                            @foreach (['search_products', 'sell_price', 'knowledge', 'notify_staff', 'handoff', 'save_customers', 'create_orders', 'hide_out_of_stock'] as $perm)
+                                <div class="col-6 form-check form-switch py-1 mb-0">
+                                    <input class="form-check-input" id="ai_perm_{{ $perm }}" type="checkbox" name="ai_permissions[{{ $perm }}]" value="1" @checked(old('ai_permissions.'.$perm, $errors->any() ? false : $aiPerms[$perm]))>
+                                    <label class="form-check-label" for="ai_perm_{{ $perm }}">@lang('whatsapp::lang.ai_perm_'.$perm)
+                                        <i class="fas fa-info-circle text-body-secondary" title="@lang('whatsapp::lang.ai_perm_'.$perm.'_help')"></i></label>
+                                </div>
+                            @endforeach
+                        </div>
                         <div class="d-flex align-items-center justify-content-between gap-2 py-1">
-                            <label class="mb-0" for="ai_perm_stock">@lang('whatsapp::lang.ai_perm_stock')
-                                <i class="fas fa-info-circle text-body-secondary" title="@lang('whatsapp::lang.ai_perm_stock_help')"></i></label>
-                            <select class="form-select form-select-sm w-auto" id="ai_perm_stock" name="ai_permissions[stock]">
-                                @foreach (['none', 'availability', 'exact'] as $level)
+                            <div class="form-check form-switch mb-0">
+                                <input type="hidden" name="ai_permissions[stock]" value="none">
+                                <input class="form-check-input" id="ai_perm_stock_on" type="checkbox" @checked($aiStock !== 'none') onchange="document.getElementById('ai_perm_stock').disabled = !this.checked">
+                                <label class="form-check-label" for="ai_perm_stock_on">@lang('whatsapp::lang.ai_perm_stock')
+                                    <i class="fas fa-info-circle text-body-secondary" title="@lang('whatsapp::lang.ai_perm_stock_help')"></i></label>
+                            </div>
+                            <select class="form-select form-select-sm w-auto" id="ai_perm_stock" name="ai_permissions[stock]" @disabled($aiStock === 'none') aria-label="@lang('whatsapp::lang.ai_perm_stock')">
+                                @foreach (['availability', 'exact'] as $level)
                                     <option value="{{ $level }}" @selected($aiStock === $level)>@lang('whatsapp::lang.ai_perm_stock_'.$level)</option>
                                 @endforeach
                             </select>
                         </div>
-                        <div class="form-check form-switch py-1 mb-0">
-                            <input class="form-check-input" id="ai_perm_hide" type="checkbox" name="ai_permissions[hide_out_of_stock]" value="1" @checked(old('ai_permissions.hide_out_of_stock', $aiPerms['hide_out_of_stock']))>
-                            <label class="form-check-label" for="ai_perm_hide">@lang('whatsapp::lang.ai_perm_hide_out_of_stock')
-                                <i class="fas fa-info-circle text-body-secondary" title="@lang('whatsapp::lang.ai_perm_hide_out_of_stock_help')"></i></label>
+                        <div class="d-flex align-items-center justify-content-between gap-2 py-1">
+                            <label class="mb-0" for="ai_perm_order_user">@lang('whatsapp::lang.ai_perm_order_user')
+                                <i class="fas fa-info-circle text-body-secondary" title="@lang('whatsapp::lang.ai_perm_order_user_help')"></i></label>
+                            <select class="form-select form-select-sm w-auto" id="ai_perm_order_user" name="ai_permissions[order_user_id]">
+                                <option value="">@lang('whatsapp::lang.ai_perm_order_user_owner')</option>
+                                @foreach ($orderUsers as $userId => $userName)
+                                    <option value="{{ $userId }}" @selected((string) old('ai_permissions.order_user_id', $aiPerms['order_user_id']) === (string) $userId)>{{ $userName }}</option>
+                                @endforeach
+                            </select>
                         </div>
-                        <div class="text-body-secondary text-uppercase mt-2 mb-1" style="font-size:.7rem;letter-spacing:.04em">@lang('whatsapp::lang.coming_soon')</div>
-                        <div class="row g-0 text-body-secondary">
-                            @foreach (['take_orders', 'save_customers', 'notify_staff', 'draft_sales'] as $soon)
-                                <div class="col-6 form-check form-switch mb-0">
-                                    <input class="form-check-input" type="checkbox" disabled>
-                                    <label class="form-check-label">@lang('whatsapp::lang.ai_perm_'.$soon)</label>
-                                </div>
-                            @endforeach
-                        </div>
+                        <label class="mb-1 mt-1" for="ai_perm_instructions">@lang('whatsapp::lang.ai_perm_instructions')
+                            <i class="fas fa-info-circle text-body-secondary" title="@lang('whatsapp::lang.ai_perm_instructions_help')"></i></label>
+                        <textarea class="form-control form-control-sm" id="ai_perm_instructions" name="ai_permissions[instructions]" rows="3" maxlength="{{ \Modules\WhatsApp\Entities\WhatsAppConnection::AI_INSTRUCTIONS_MAX }}" placeholder="@lang('whatsapp::lang.ai_perm_instructions_placeholder')">{{ old('ai_permissions.instructions', $aiPerms['instructions']) }}</textarea>
                         <div class="form-text mt-1">@lang('whatsapp::lang.ai_permissions_help')</div>
                     </div>
                 </div>

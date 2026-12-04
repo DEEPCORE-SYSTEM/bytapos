@@ -91,7 +91,7 @@
                                     ]));
                                     $waUrl = "https://wa.me/{$cleanPhone}?text={$waMsg}";
                                 @endphp
-                                <div class="kanban-card border rounded p-2 bg-body" id="card-{{ $order->id }}" draggable="true" ondragstart="dragOrder(event, {{ $order->id }})">
+                                <div class="kanban-card border rounded p-2 bg-body" id="card-{{ $order->id }}" @if ($canUpdateStatus) draggable="true" ondragstart="dragOrder(event, {{ $order->id }})" @endif>
                                     <div class="kanban-card-header d-flex justify-content-between align-items-center gap-2 mb-2">
                                         <a href="{{ route('ecommerce.orders.show', $order) }}" class="kanban-card-title fw-semibold text-decoration-none">
                                             {{ $order->order_number }}
@@ -146,10 +146,11 @@
                                                             <i class="fas fa-eye"></i> {{ __('messages.view') }}
                                                         </a>
                                                     </li>
+                                                    @if ($canUpdateStatus)
                                                     <li><hr class="dropdown-divider"></li>
                                                     <li class="dropdown-header">{{ __('ecommerce::lang.status') }}</li>
                                                     @foreach ($statusOptions as $stKey => $stLabel)
-                                                        @if ($stKey !== $order->status)
+                                                        @if ($stKey !== $order->status && ($stKey !== 'cancelled' || $canCancelOrders))
                                                             <li>
                                                                 <a class="dropdown-item" href="javascript:void(0)" onclick="quickChangeStatus({{ $order->id }}, '{{ $stKey }}')">
                                                                     <i class="fas fa-angle-right"></i> Mover a {{ $stLabel }}
@@ -157,6 +158,7 @@
                                                             </li>
                                                         @endif
                                                     @endforeach
+                                                    @endif
                                                 </ul>
                                             </div>
                                         </div>

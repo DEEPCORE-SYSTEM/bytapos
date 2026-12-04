@@ -14,6 +14,16 @@ class DataController implements AdminMenuContributor
         return [['name' => 'productocr_module', 'label' => 'OCR de productos', 'default' => false]];
     }
 
+    /**
+     * Permisos que aparecen en el editor de roles en cuanto se instala el módulo.
+     */
+    public function user_permissions(): array
+    {
+        return [
+            ['value' => 'productocr.use', 'label' => 'Agregar productos con OCR (requiere además "Agregar producto")', 'default' => false],
+        ];
+    }
+
     public function adminMenuModule(): string { return 'ProductOcr'; }
 
     public function adminMenuSlots(): array { return [self::SLOT_AFTER_PRODUCTS]; }
@@ -22,7 +32,8 @@ class DataController implements AdminMenuContributor
 
     public function modifyAdminMenu(Menu $menu, string $slot = self::SLOT_AFTER_PRODUCTS): void
     {
-        if (! auth()->user()?->can('product.create')) return;
+        $user = auth()->user();
+        if (! $user?->can('product.create') || ! ($user->can('superadmin') || $user->can('productocr.use'))) return;
         $businessId = (int) session('user.business_id');
         $included = app(ModuleUtil::class)->hasThePermissionInSubscription($businessId, 'productocr_module');
         $subMenu = AdminLTEPresenter::submenu();

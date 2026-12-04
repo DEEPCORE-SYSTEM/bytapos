@@ -40,7 +40,13 @@ class SettingsController extends Controller
 
         $webhookUrl = $connection ? route('whatsapp.webhook.receive', ['webhookKey' => $connection->webhook_key]) : null;
 
-        return view('whatsapp::settings.index', compact('connection', 'locations', 'priceGroups', 'credentialRefs', 'secrets', 'webhookUrl'));
+        // Usuarios que pueden figurar como creadores de los pedidos de WhatsApp.
+        $orderUsers = DB::table('users')->where('business_id', $businessId)->whereNull('deleted_at')
+            ->where('user_type', 'user')->orderBy('first_name')
+            ->get(['id', 'first_name', 'last_name', 'username'])
+            ->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name) ?: $u->username]);
+
+        return view('whatsapp::settings.index', compact('connection', 'locations', 'priceGroups', 'credentialRefs', 'secrets', 'webhookUrl', 'orderUsers'));
     }
 
     public function save(Request $request)
@@ -61,6 +67,15 @@ class SettingsController extends Controller
             'ai_interpretation' => 'nullable|boolean',
             'ai_permissions.stock' => ['nullable', Rule::in([WhatsAppConnection::STOCK_NONE, WhatsAppConnection::STOCK_AVAILABILITY, WhatsAppConnection::STOCK_EXACT])],
             'ai_permissions.hide_out_of_stock' => 'nullable|boolean',
+            'ai_permissions.search_products' => 'nullable|boolean',
+            'ai_permissions.sell_price' => 'nullable|boolean',
+            'ai_permissions.knowledge' => 'nullable|boolean',
+            'ai_permissions.notify_staff' => 'nullable|boolean',
+            'ai_permissions.handoff' => 'nullable|boolean',
+            'ai_permissions.save_customers' => 'nullable|boolean',
+            'ai_permissions.create_orders' => 'nullable|boolean',
+            'ai_permissions.order_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where('business_id', $businessId)],
+            'ai_permissions.instructions' => 'nullable|string|max:'.WhatsAppConnection::AI_INSTRUCTIONS_MAX,
             'credentials_ref' => ['nullable', Rule::in($credentialRefs)],
             'access_token' => 'nullable|string|max:4096',
             'app_secret' => 'nullable|string|max:255',
@@ -99,8 +114,17 @@ class SettingsController extends Controller
         // Permisos del asistente IA (requiere la migración ai_permissions).
         if (\Illuminate\Support\Facades\Schema::hasColumn('whatsapp_connections', 'ai_permissions')) {
             $connection->ai_permissions = [
+                'search_products' => $request->boolean('ai_permissions.search_products'),
+                'sell_price' => $request->boolean('ai_permissions.sell_price'),
                 'stock' => $data['ai_permissions']['stock'] ?? WhatsAppConnection::STOCK_NONE,
                 'hide_out_of_stock' => $request->boolean('ai_permissions.hide_out_of_stock'),
+                'knowledge' => $request->boolean('ai_permissions.knowledge'),
+                'notify_staff' => $request->boolean('ai_permissions.notify_staff'),
+                'handoff' => $request->boolean('ai_permissions.handoff'),
+                'save_customers' => $request->boolean('ai_permissions.save_customers'),
+                'create_orders' => $request->boolean('ai_permissions.create_orders'),
+                'order_user_id' => ! empty($data['ai_permissions']['order_user_id']) ? (int) $data['ai_permissions']['order_user_id'] : null,
+                'instructions' => trim(strip_tags((string) ($data['ai_permissions']['instructions'] ?? ''))),
             ];
         }
 

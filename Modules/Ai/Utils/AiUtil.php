@@ -212,30 +212,13 @@ class AiUtil
         ];
     }
 
+    /**
+     * Comprueba permisos del AI Center. Sin habilidades concretas basta con
+     * cualquier permiso del módulo.
+     */
     public function userCanAccess(?User $user, array $abilities = []): bool
     {
-        if (! $user) {
-            return false;
-        }
-
-        if ($user->can('superadmin')) {
-            return true;
-        }
-
-        $businessId = (int) session()->get('user.business_id');
-        if ($businessId && $user->hasRole('Admin#' . $businessId)) {
-            return true;
-        }
-
-        $requestedAbilities = empty($abilities) ? [
-            'ai.view_dashboard',
-            'ai.manage_settings',
-            'ai.manage_documents',
-            'ai.manage_datasets',
-            'ai.manage_runs',
-        ] : array_values(array_unique($abilities));
-
-        return $user->hasAnyPermission($requestedAbilities);
+        return AiAccess::canAny($user, empty($abilities) ? AiAccess::all() : $abilities);
     }
 
     public function trimTagString(?string $value): ?string

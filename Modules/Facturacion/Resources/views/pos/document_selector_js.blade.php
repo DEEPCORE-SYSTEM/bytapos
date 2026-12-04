@@ -156,6 +156,10 @@
         var isRuc = /^\d{11}$/.test(documentNumber) || documentType === '6';
         var canInvoice = isRuc && /^\d{11}$/.test(documentNumber);
         var invoiceOption = selector.find('option[value="01"]');
+        // Sin permiso para emitir facturas la opción no se renderiza.
+        if (!invoiceOption.length) {
+            canInvoice = false;
+        }
         var info = $('#sunat_voucher_info');
 
         invoiceOption.prop('disabled', !canInvoice);
@@ -176,7 +180,7 @@
         } else {
             invoiceOption.attr('disabled', 'disabled');
             if (selector.val() === '01') {
-                selector.val('03').trigger('change');
+                selector.val(selector.find('option[value="03"]').length ? '03' : 'ticket').trigger('change');
             }
 
             if (info.length) {

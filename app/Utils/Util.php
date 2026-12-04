@@ -1162,13 +1162,13 @@ class Util
 
         date_default_timezone_set($business_timezone);
 
-        $activity = activity()
+        activity()
             ->performedOn($on)
             ->withProperties($properties)
+            ->tap(function ($activity) use ($business_id) {
+                $activity->business_id = $business_id;
+            })
             ->log($action);
-
-        $activity->business_id = $business_id;
-        $activity->save();
     }
 
     public function getLocationFromCoordinates($lat, $long)

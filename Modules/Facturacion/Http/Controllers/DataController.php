@@ -7,6 +7,7 @@ use App\Http\Presenters\AdminLTEPresenter;
 use App\Models\Transaction;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
+use Modules\Facturacion\Services\FacturacionAccess;
 use Modules\Facturacion\Services\PosEmissionService;
 use Spatie\Menu\Laravel\Link;
 use Spatie\Menu\Laravel\Menu;
@@ -22,6 +23,29 @@ class DataController extends Controller implements AdminMenuContributor
         ]];
     }
 
+    /**
+     * Permisos que aparecen en el editor de roles en cuanto se instala el módulo.
+     */
+    public function user_permissions(): array
+    {
+        $comprobantes = 'Comprobantes';
+        $emision = 'Emisión en POS';
+        $ajustes = 'Ajustes SUNAT';
+
+        return [
+            ['value' => FacturacionAccess::VIEW_ALL, 'label' => 'Ver todos los comprobantes (de sus sucursales)', 'default' => false, 'group' => $comprobantes],
+            ['value' => FacturacionAccess::VIEW_OWN, 'label' => 'Ver solo los comprobantes de sus propias ventas', 'default' => false, 'group' => $comprobantes],
+            ['value' => FacturacionAccess::DOWNLOAD, 'label' => 'Descargar XML y CDR', 'default' => false, 'group' => $comprobantes],
+            ['value' => FacturacionAccess::RESEND, 'label' => 'Enviar o reenviar manualmente a SUNAT', 'default' => false, 'group' => $comprobantes],
+            ['value' => FacturacionAccess::RECOVER_CDR, 'label' => 'Recuperar CDR de comprobantes con envío incierto', 'default' => false, 'group' => $comprobantes],
+            ['value' => FacturacionAccess::EMIT_BOLETA, 'label' => 'Emitir boleta electrónica', 'default' => false, 'group' => $emision],
+            ['value' => FacturacionAccess::EMIT_FACTURA, 'label' => 'Emitir factura electrónica', 'default' => false, 'group' => $emision],
+            ['value' => FacturacionAccess::SETTINGS_EMISOR, 'label' => 'Editar datos del emisor (RUC, razón social, dirección fiscal)', 'default' => false, 'group' => $ajustes],
+            ['value' => FacturacionAccess::SETTINGS_SERIES, 'label' => 'Editar series y tratamiento tributario', 'default' => false, 'group' => $ajustes],
+            ['value' => FacturacionAccess::SETTINGS_CREDENTIALS, 'label' => 'Editar credenciales SOL, certificado digital y ambiente', 'default' => false, 'group' => $ajustes],
+        ];
+    }
+
     public function get_pos_screen_view(array $params = []): array
     {
         $businessId = (int) session()->get('user.business_id');
@@ -31,9 +55,13 @@ class DataController extends Controller implements AdminMenuContributor
 
         $status = app(PosEmissionService::class)->configurationStatus($businessId);
         $transaction = $params['transaction'] ?? null;
+        $status['allowed_types'] = FacturacionAccess::emittableTypes(auth()->user());
         $status['selected_type'] = $transaction instanceof Transaction
             ? ($transaction->sunat_voucher_type ?: 'ticket')
             : ($status['configured'] ? '03' : 'ticket');
+        if (! in_array($status['selected_type'], $status['allowed_types'], true)) {
+            $status['selected_type'] = 'ticket';
+        }
 
         return [
             'view_path' => 'facturacion::pos.document_selector',
@@ -104,10 +132,8 @@ class DataController extends Controller implements AdminMenuContributor
             return;
         }
 
-        $isSuperadmin = $user->can('superadmin');
-        $canView = $isSuperadmin
-            || $user->hasAnyPermission(['sell.view', 'direct_sell.view', 'view_own_sell_only', 'print_invoice']);
-        $canConfigure = $isSuperadmin || $user->can('business_settings.access');
+        $canView = FacturacionAccess::canViewComprobantes($user);
+        $canConfigure = FacturacionAccess::canAccessSettings($user);
 
         if (! $canView && ! $canConfigure) {
             return;

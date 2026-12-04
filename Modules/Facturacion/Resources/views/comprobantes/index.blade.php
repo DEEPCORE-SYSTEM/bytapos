@@ -2,6 +2,9 @@
 @section('title', __('Facturación Electrónica'))
 
 @section('content')
+@php
+    $canDownload = \Modules\Facturacion\Services\FacturacionAccess::can(auth()->user(), \Modules\Facturacion\Services\FacturacionAccess::DOWNLOAD);
+@endphp
 <section class="app-content-header">
     <h1 class="mb-0 fs-3">
         Facturación Electrónica
@@ -20,7 +23,7 @@
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2 py-2 px-3">
             <h3 class="card-title fs-6 fw-semibold mb-0">Comprobantes</h3>
             <div class="card-tools">
-                @if(auth()->user()->can('superadmin') || auth()->user()->can('business_settings.access'))
+                @if(\Modules\Facturacion\Services\FacturacionAccess::canAccessSettings(auth()->user()))
                     <a href="{{ route('facturacion.settings') }}" class="btn btn-outline-secondary btn-sm">
                         <i class="fa fa-cog"></i> Ajustes SUNAT
                     </a>
@@ -72,20 +75,20 @@
                         </td>
                         <td>{{ $c->enviado_at ? $c->enviado_at->format('d/m/Y H:i') : '-' }}</td>
                         <td>
-                            @if($c->xml_path)
+                            @if($c->xml_path && $canDownload)
                                 <a href="{{ route('facturacion.download.xml', $c->id) }}"
                                    class="btn btn-sm btn-outline-secondary" title="Descargar XML">
                                     <i class="fa fa-code"></i> XML
                                 </a>
                             @endif
-                            @if($c->cdr_path)
+                            @if($c->cdr_path && $canDownload)
                                 <a href="{{ route('facturacion.download.cdr', $c->id) }}"
                                    class="btn btn-sm btn-outline-secondary" title="Descargar CDR">
                                     <i class="fa fa-file-archive-o"></i> CDR
                                 </a>
                             @endif
                             @if($c->estado === 'envio_incierto' && $c->tipo_doc === '01'
-                                && (auth()->user()->can('superadmin') || auth()->user()->can('sell.create')))
+                                && \Modules\Facturacion\Services\FacturacionAccess::can(auth()->user(), \Modules\Facturacion\Services\FacturacionAccess::RECOVER_CDR))
                                 <button type="button" class="btn btn-sm btn-warning btn-recover-cdr"
                                         data-url="{{ route('facturacion.recover-cdr', $c->id) }}"
                                         title="Consultar y recuperar el CDR sin reenviar el XML">

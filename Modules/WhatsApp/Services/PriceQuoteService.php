@@ -70,6 +70,175 @@ class PriceQuoteService
         return ['status' => 'none', 'options' => []];
     }
 
+    /** Palabras que no aportan a la búsqueda de un cliente por WhatsApp. */
+    private const SMART_STOP = [
+        'de', 'del', 'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'para', 'por', 'con', 'sin', 'y', 'o', 'a', 'al', 'en',
+        'mi', 'me', 'su', 'tu', 'que', 'q', 'cual', 'cuanto', 'cuanta', 'cuesta', 'precio', 'precios', 'vale', 'quiero', 'quisiera',
+        'busco', 'necesito', 'tienen', 'tiene', 'tienes', 'hay', 'venden', 'vendes', 'favor', 'porfa', 'hola', 'buenas', 'modelo',
+        'celular', 'telefono', 'equipo',
+    ];
+
+    /** Sinónimos: cualquiera de las palabras del grupo encuentra a las demás. */
+    private const SMART_SYNONYMS = [
+        ['pantalla', 'display', 'lcd', 'modulo', 'tactil', 'touch', 'oled', 'incell', 'amoled'],
+        ['bateria', 'pila'],
+        ['cargador', 'charger'],
+        ['mica', 'protector', 'vidrio', 'templado', 'hidrogel'],
+        ['funda', 'case', 'carcasa', 'estuche', 'protectora'],
+        ['audifono', 'auricular', 'earbuds', 'headset', 'handsfree'],
+        ['tapa', 'trasera', 'back'],
+        ['xiaomi', 'redmi', 'poco'],
+        ['iphone', 'apple'],
+        ['samsung', 'galaxy'],
+        ['tipoc', 'usbc', 'typec'],
+    ];
+
+    /**
+     * Búsqueda tolerante para el asistente IA: "pantalla a 16" encuentra
+     * "PANTALLA SAMSUNG A16" y "DISPLAY OPPO A-16". Ignora espacios y guiones
+     * en los modelos, usa sinónimos, busca en nombre, código, marca y categoría
+     * y ordena por parecido. Devuelve los mejores aunque haya muchos.
+     *
+     * @return array{status: 'ok'|'partial'|'none', total: int, options: list<array>}
+     */
+    public function smartSearch(WhatsAppConnection $connection, string $text, ?string $brand = null, ?string $category = null, int $limit = 15): array
+    {
+        $groups = $this->smartGroups($text);
+        $filters = array_values(array_filter([
+            $brand !== null && trim($brand) !== '' ? $this->smartGroups($brand) : [],
+            $category !== null && trim($category) !== '' ? $this->smartGroups($category) : [],
+        ]));
+
+        if ((empty($groups) && empty($filters)) || empty($connection->location_id)) {
+            return ['status' => 'none', 'total' => 0, 'options' => []];
+        }
+
+        $allGroups = array_merge($groups, ...$filters);
+        $haystack = "LOWER(CONCAT_WS(' ', p.name, p.sku, v.sub_sku, v.name, b.name, c.name, sc.name))";
+        $compact = "REPLACE(REPLACE(REPLACE(REPLACE({$haystack}, ' ', ''), '-', ''), '.', ''), '/', '')";
+
+        $query = $this->baseQuery($connection)
+            ->leftJoin('brands as b', 'b.id', '=', 'p.brand_id')
+            ->leftJoin('categories as c', 'c.id', '=', 'p.category_id')
+            ->leftJoin('categories as sc', 'sc.id', '=', 'p.sub_category_id')
+            ->addSelect(DB::raw("{$haystack} as smart_haystack"));
+
+        // Marca y categoría pedidas por la IA son obligatorias.
+        foreach ($filters as $filterGroups) {
+            foreach ($filterGroups as $group) {
+                $query->where(fn ($w) => $this->smartWhere($w, $group, $compact));
+            }
+        }
+
+        // Basta con que coincida un término; el orden lo decide el puntaje.
+        if (! empty($groups)) {
+            $query->where(function ($w) use ($groups, $compact) {
+                foreach ($groups as $group) {
+                    $w->orWhere(fn ($g) => $this->smartWhere($g, $group, $compact));
+                }
+            });
+        }
+
+        $rows = $query->limit(400)->get();
+        if ($rows->isEmpty()) {
+            return ['status' => 'none', 'total' => 0, 'options' => []];
+        }
+
+        $maxScore = array_sum(array_map(fn ($g) => $g['weight'], $allGroups));
+        $scored = $rows->map(function ($row) use ($allGroups) {
+            $hay = $this->smartNormalize((string) $row->smart_haystack);
+            $hayCompact = str_replace(' ', '', $hay);
+            $score = 0;
+            foreach ($allGroups as $group) {
+                foreach ($group['words'] as $word) {
+                    if (str_contains($hayCompact, $word)) {
+                        // Palabra exacta (no parte de otra) suma un poco más.
+                        $score += $group['weight'] + (preg_match('/(^|[^a-z0-9])'.preg_quote($word, '/').'($|[^a-z0-9])/', $hay) ? 0.1 : 0);
+                        break;
+                    }
+                }
+            }
+            $row->smart_score = $score;
+
+            return $row;
+        });
+
+        $best = $scored->max('smart_score');
+        $complete = $scored->filter(fn ($r) => $r->smart_score >= $maxScore);
+        $pool = $complete->isNotEmpty() ? $complete : $scored->filter(fn ($r) => $r->smart_score >= $best - 0.05);
+
+        $pool = $pool->sortBy([['smart_score', 'desc'], ['product_name', 'asc']])->values();
+        $top = $pool->take(max(1, $limit))->values();
+
+        return [
+            'status' => $complete->isNotEmpty() ? 'ok' : 'partial',
+            'total' => $pool->count(),
+            'options' => $this->priceRows($connection, $top),
+        ];
+    }
+
+    /** @return list<array{words: list<string>, model: bool, weight: float}> */
+    private function smartGroups(string $text): array
+    {
+        $tokens = preg_split('/\s+/', $this->smartNormalize($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        // "a 16" / "note 13" quedan como un modelo: "a16", "note13".
+        $merged = [];
+        foreach ($tokens as $token) {
+            $last = count($merged) - 1;
+            // "tipo c" queda como "tipoc" (sinónimo de usb-c).
+            if ($last >= 0 && (ctype_digit($token) && preg_match('/^[a-z]{1,2}$/', $merged[$last])
+                || $merged[$last] === 'tipo' && preg_match('/^[a-z]$/', $token))) {
+                $merged[$last] .= $token;
+
+                continue;
+            }
+            $merged[] = $token;
+        }
+
+        $groups = [];
+        foreach (array_unique($merged) as $token) {
+            if (in_array($token, self::SMART_STOP, true) || mb_strlen($token) < 2 && ! ctype_digit($token)) {
+                continue;
+            }
+            $isModel = (bool) preg_match('/\d/', $token);
+            $base = ! $isModel && mb_strlen($token) > 4 ? preg_replace('/(es|s)$/', '', $token) : $token;
+
+            $words = [$base];
+            foreach (self::SMART_SYNONYMS as $synonyms) {
+                if (in_array($base, $synonyms, true) || in_array($token, $synonyms, true)) {
+                    $words = array_merge($words, $synonyms);
+                }
+            }
+
+            $groups[] = [
+                'words' => array_values(array_unique($words)),
+                'model' => $isModel,
+                // El modelo (a16, 14, note13) pesa más que una palabra genérica.
+                'weight' => $isModel ? 3.0 : 1.0,
+            ];
+        }
+
+        return array_slice($groups, 0, 8);
+    }
+
+    private function smartWhere($query, array $group, string $compact): void
+    {
+        foreach ($group['words'] as $word) {
+            $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word).'%';
+            // Sin espacios ni guiones: "usbc" encuentra "USB-C", "a16" encuentra "A 16".
+            $query->orWhereRaw("{$compact} LIKE ?", [$like]);
+        }
+    }
+
+    private function smartNormalize(string $text): string
+    {
+        $text = mb_strtolower(\Illuminate\Support\Str::ascii($text));
+        $text = preg_replace('/[^a-z0-9]+/', ' ', $text) ?? $text;
+
+        return trim($text);
+    }
+
     /**
      * Vuelve a cotizar opciones mostradas antes (precios frescos, mismas reglas).
      *

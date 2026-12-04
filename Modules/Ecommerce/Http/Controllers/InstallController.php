@@ -43,6 +43,10 @@ class InstallController extends Controller
 
     public function install()
     {
+        if (! auth()->user()->can('superadmin')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         // Licencia Bytahex: el módulo debe estar incluido (en SaaS decide la suscripción).
         if (! app(\App\Services\Licensing\LicenseManager::class)->hasModule('ecommerce')) {
             return redirect()->back()->with('status', ['success' => 0, 'msg' => __('El módulo no está incluido en la licencia Bytahex de esta instalación.')]);

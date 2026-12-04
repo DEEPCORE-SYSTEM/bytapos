@@ -29,8 +29,15 @@
                     </div>
                 @endif
 
+                @if(! ($canEmisor && $canSeries && $canCredentials))
+                    <div class="alert alert-info py-2 small">
+                        <i class="fa fa-lock"></i> Las secciones bloqueadas son de solo lectura para su rol. Al guardar se conservan sus valores actuales.
+                    </div>
+                @endif
+
                 <div class="row">
                     <div class="col-md-6">
+                        <fieldset @disabled(! $canEmisor)>
                         <h4 class="h5 mb-3">Datos del Emisor</h4>
 
                         <div class="mb-3">
@@ -95,9 +102,11 @@
                                 </div>
                             </div>
                         </div>
+                        </fieldset>
                     </div>
 
                     <div class="col-md-6">
+                        <fieldset @disabled(! $canCredentials)>
                         <h4 class="h5 mb-3">Credenciales SOL</h4>
 
                         <div class="mb-3">
@@ -117,7 +126,9 @@
                                 <small class="text-muted">Dejar en blanco para no cambiarla.</small>
                             @endif
                         </div>
+                        </fieldset>
 
+                        <fieldset @disabled(! $canSeries)>
                         <h4 class="fs-6 fw-semibold">Series</h4>
                         <div class="row">
                             <div class="col-md-6">
@@ -183,7 +194,9 @@
                             </select>
                             <p class="form-text">No es obligatoria para todas las ventas. Solo se añade al XML cuando usted selecciona un campo y la venta tiene un valor.</p>
                         </div>
+                        </fieldset>
 
+                        <fieldset @disabled(! $canCredentials)>
                         <h4 class="fs-6 fw-semibold">Ambiente</h4>
                         <div class="mb-3">
                             <label class="form-label" for="ambiente">Ambiente SUNAT <span class="text-danger">*</span></label>
@@ -216,6 +229,7 @@
                             <input type="password"  id="certificate_password" name="certificate_password" class="form-control form-control-sm"
                                    placeholder="Dejar en blanco si es .pem">
                         </div>
+                        </fieldset>
                     </div>
                 </div>
             </div>
@@ -224,9 +238,11 @@
                 <button type="submit" class="btn btn-sm btn-primary">
                     <i class="fa fa-save"></i> Guardar Configuración
                 </button>
+                @if($canViewComprobantes)
                 <a href="{{ route('facturacion.index') }}" class="btn btn-sm btn-outline-secondary">
                     Ver Comprobantes
                 </a>
+                @endif
             </div>
         </form>
     </div>

@@ -174,10 +174,12 @@
                     </div>
 
                     <!-- BATCH ACTIONS TOOLBAR -->
+                    @if ($canBatchUpdate)
                     <div id="batch-actions-bar" class="d-flex gap-2 align-items-center">
                         <select id="batch_target_status" class="form-select form-select-sm w-auto">
                             <option value="">-- {{ __('ecommerce::lang.batch_change_status') }} --</option>
                             @foreach ($statusOptions as $stVal => $stLbl)
+                                @continue($stVal === 'cancelled' && ! $canCancelOrders)
                                 <option value="{{ $stVal }}">{{ $stLbl }}</option>
                             @endforeach
                         </select>
@@ -185,6 +187,7 @@
                             <i class="fas fa-check-double"></i> {{ __('ecommerce::lang.apply_to_selected') }}
                         </button>
                     </div>
+                    @endif
                 </div>
                 <div class="card-body p-0 table-responsive">
                     <table class="table table-striped table-hover align-middle mb-0">

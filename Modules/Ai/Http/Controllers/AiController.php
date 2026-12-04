@@ -14,6 +14,7 @@ use Modules\Ai\Entities\AiKnowledgeDocument;
 use Modules\Ai\Entities\AiTrainingRun;
 use Modules\Ai\Entities\AiVisionAnalysis;
 use Modules\Ai\Entities\AiVisionDataset;
+use Modules\Ai\Utils\AiAccess;
 use Modules\Ai\Utils\AiUtil;
 use Modules\Ai\Utils\CommercialInsightUtil;
 use ZipArchive;
@@ -33,7 +34,7 @@ class AiController extends Controller
     public function index()
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.view_dashboard', 'ai.manage_settings', 'ai.manage_documents', 'ai.manage_datasets', 'ai.manage_runs']);
+        $this->authorizeAccess([AiAccess::VIEW_DASHBOARD]);
 
         $business = Business::findOrFail($businessId);
         $settings = $this->aiUtil->getSettings($businessId);
@@ -49,20 +50,25 @@ class AiController extends Controller
     public function settings()
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_settings']);
+        $this->authorizeAccess(array_keys(AiAccess::SETTINGS_FIELDS));
 
         $settings = $this->aiUtil->getSettings($businessId);
         $providerOptions = $this->aiUtil->providerOptions();
         $trainingStackOptions = $this->aiUtil->trainingStackOptions();
         $readiness = $this->aiUtil->readiness($businessId, $settings);
 
-        return view('ai::admin.settings', compact('settings', 'providerOptions', 'trainingStackOptions', 'readiness'));
+        $user = auth()->user();
+        $canSupport = AiAccess::can($user, AiAccess::SETTINGS_SUPPORT);
+        $canVision = AiAccess::can($user, AiAccess::SETTINGS_VISION);
+        $canApiKeys = AiAccess::can($user, AiAccess::MANAGE_API_KEYS);
+
+        return view('ai::admin.settings', compact('settings', 'providerOptions', 'trainingStackOptions', 'readiness', 'canSupport', 'canVision', 'canApiKeys'));
     }
 
     public function commercial(Request $request)
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.view_dashboard']);
+        $this->authorizeAccess([AiAccess::VIEW_COMMERCIAL]);
 
         $business = Business::findOrFail($businessId);
         $snapshot = $this->commercialInsightUtil->buildSnapshot($businessId, $request->only([
@@ -78,7 +84,27 @@ class AiController extends Controller
     public function updateSettings(Request $request)
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_settings']);
+        $this->authorizeAccess(array_keys(AiAccess::SETTINGS_FIELDS));
+
+        // Las secciones que el rol no puede editar conservan su valor guardado.
+        $user = auth()->user();
+        $existingSettings = $this->aiUtil->getSettings($businessId);
+        $allowedFields = [];
+        foreach (AiAccess::SETTINGS_FIELDS as $permission => $fields) {
+            if (AiAccess::can($user, $permission)) {
+                $allowedFields = array_merge($allowedFields, $fields);
+            }
+        }
+        foreach (['support_provider', 'vision_provider', 'training_stack', 'dataset_notes'] as $field) {
+            if (! in_array($field, $allowedFields, true)) {
+                $request->merge([$field => $existingSettings[$field] ?? null]);
+            }
+        }
+        if (! AiAccess::can($user, AiAccess::MANAGE_API_KEYS)) {
+            $request->request->remove('openai_api_key');
+            $request->request->remove('support_api_key');
+            $request->request->remove('vision_api_key');
+        }
 
         $supportEnabled = $request->boolean('support_enabled');
         $visionEnabled = $request->boolean('vision_enabled');
@@ -102,7 +128,6 @@ class AiController extends Controller
         ]);
 
         // Preserve existing API keys when the user submits a blank field
-        $existingSettings = $this->aiUtil->getSettings($businessId);
         $resolveKey = function (string $field) use ($validated, $existingSettings): ?string {
             $submitted = trim((string) ($validated[$field] ?? ''));
             return $submitted !== '' ? $submitted : ($existingSettings[$field] ?? null);
@@ -133,7 +158,7 @@ class AiController extends Controller
         $supportModel = $validated['support_model'] ?? null;
         $visionModel = $validated['vision_model'] ?? null;
 
-        $this->aiUtil->persistSettings($businessId, [
+        $submittedSettings = [
             'support_enabled' => $supportEnabled,
             'support_provider' => $validated['support_provider'],
             'support_model' => $supportModel,
@@ -148,7 +173,17 @@ class AiController extends Controller
             'training_stack' => $validated['training_stack'],
             'dataset_notes' => $validated['dataset_notes'] ?? null,
             'openai_api_key' => $apiKeys['openai_api_key'],
-        ]);
+        ];
+
+        // persistSettings() reemplaza la fila completa: se parte de lo guardado
+        // y solo se sobrescriben los campos de las secciones permitidas.
+        $finalSettings = $existingSettings;
+        foreach ($allowedFields as $field) {
+            if (array_key_exists($field, $submittedSettings)) {
+                $finalSettings[$field] = $submittedSettings[$field];
+            }
+        }
+        $this->aiUtil->persistSettings($businessId, $finalSettings);
 
         return redirect()->route('ai.settings')->with('status', ['success' => 1, 'msg' => __('ai::lang.settings_updated')]);
     }
@@ -156,7 +191,7 @@ class AiController extends Controller
     public function providerModels(Request $request)
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_settings']);
+        $this->authorizeAccess([AiAccess::SETTINGS_SUPPORT, AiAccess::SETTINGS_VISION]);
 
         $validated = $request->validate([
             'provider' => ['required', Rule::in(array_keys($this->aiUtil->providerOptions()))],
@@ -186,7 +221,7 @@ class AiController extends Controller
     public function documents()
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_documents']);
+        $this->authorizeAccess([AiAccess::VIEW_DOCUMENTS, AiAccess::MANAGE_DOCUMENTS]);
 
         $documents = AiKnowledgeDocument::forBusiness($businessId)->latest('id')->get();
         $scopeOptions = $this->aiUtil->documentScopeOptions();
@@ -203,7 +238,7 @@ class AiController extends Controller
     public function storeDocument(Request $request)
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_documents']);
+        $this->authorizeAccess([AiAccess::MANAGE_DOCUMENTS]);
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -255,7 +290,7 @@ class AiController extends Controller
     public function datasets()
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_datasets']);
+        $this->authorizeAccess([AiAccess::VIEW_DATASETS, AiAccess::MANAGE_DATASETS]);
 
         $datasets = AiVisionDataset::forBusiness($businessId)->latest('id')->get();
         $statusOptions = $this->aiUtil->datasetStatusOptions();
@@ -266,7 +301,7 @@ class AiController extends Controller
     public function storeDataset(Request $request)
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_datasets']);
+        $this->authorizeAccess([AiAccess::MANAGE_DATASETS]);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -318,7 +353,7 @@ class AiController extends Controller
     public function runs()
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_runs']);
+        $this->authorizeAccess([AiAccess::VIEW_RUNS, AiAccess::MANAGE_RUNS]);
 
         $runs = AiTrainingRun::forBusiness($businessId)->with('dataset')->latest('id')->get();
         $datasets = AiVisionDataset::forBusiness($businessId)->orderBy('name')->get();
@@ -333,7 +368,7 @@ class AiController extends Controller
     public function storeRun(Request $request)
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_runs']);
+        $this->authorizeAccess([AiAccess::MANAGE_RUNS]);
 
         $settings = $this->aiUtil->getSettings($businessId);
         $datasetIds = AiVisionDataset::forBusiness($businessId)->pluck('id')->all();
@@ -396,7 +431,7 @@ class AiController extends Controller
     public function syncRun($run)
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ai.manage_runs']);
+        $this->authorizeAccess([AiAccess::MANAGE_RUNS]);
 
         $settings = $this->aiUtil->getSettings($businessId);
         $run = AiTrainingRun::forBusiness($businessId)->with('dataset')->findOrFail($run);
@@ -411,7 +446,7 @@ class AiController extends Controller
 
     private function authorizeAccess(array $abilities = [])
     {
-        abort_unless($this->aiUtil->userCanAccess(auth()->user(), $abilities), 403, 'Unauthorized action.');
+        abort_unless(AiAccess::canAny(auth()->user(), $abilities), 403, 'Unauthorized action.');
     }
 
     private function storeDocumentUpload(int $businessId, $uploadedFile): array

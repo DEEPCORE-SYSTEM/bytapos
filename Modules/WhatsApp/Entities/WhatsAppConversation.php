@@ -42,6 +42,12 @@ class WhatsAppConversation extends Model
         return $this->belongsTo(\App\Models\User::class, 'assigned_user_id');
     }
 
+    /** Cliente vinculado en Contactos (permiso "Registrar clientes"). */
+    public function contact()
+    {
+        return $this->belongsTo(\App\Models\Contact::class, 'contact_id');
+    }
+
     public function isManual(): bool
     {
         return $this->mode === self::MODE_MANUAL;

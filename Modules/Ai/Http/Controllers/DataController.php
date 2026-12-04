@@ -6,6 +6,7 @@ use App\Contracts\AdminMenuContributor;
 use App\Http\Presenters\AdminLTEPresenter;
 use App\Utils\ModuleUtil;
 use Illuminate\Routing\Controller;
+use Modules\Ai\Utils\AiAccess;
 use Modules\Ai\Utils\AiUtil;
 use Spatie\Menu\Laravel\Link;
 use Spatie\Menu\Laravel\Menu;
@@ -21,14 +22,25 @@ class DataController extends Controller implements AdminMenuContributor
         ]];
     }
 
-    public function user_permissions()
+    /**
+     * Permisos que aparecen en el editor de roles en cuanto se instala el módulo.
+     */
+    public function user_permissions(): array
     {
         return [
-            ['value' => 'ai.view_dashboard', 'label' => __('ai::lang.permission_view_dashboard'), 'default' => false],
-            ['value' => 'ai.manage_settings', 'label' => __('ai::lang.permission_manage_settings'), 'default' => false],
-            ['value' => 'ai.manage_documents', 'label' => __('ai::lang.permission_manage_documents'), 'default' => false],
-            ['value' => 'ai.manage_datasets', 'label' => __('ai::lang.permission_manage_datasets'), 'default' => false],
-            ['value' => 'ai.manage_runs', 'label' => __('ai::lang.permission_manage_runs'), 'default' => false],
+            ['value' => AiAccess::VIEW_DASHBOARD, 'label' => 'Ver panel de AI Center', 'default' => false, 'group' => 'General'],
+            ['value' => AiAccess::VIEW_COMMERCIAL, 'label' => 'Ver inteligencia comercial (datos de ventas)', 'default' => false, 'group' => 'General'],
+            ['value' => AiAccess::USE_LAB, 'label' => 'Usar el laboratorio de pruebas (consume tokens)', 'default' => false, 'group' => 'General'],
+            ['value' => AiAccess::SETTINGS_SUPPORT, 'label' => 'Configurar asistente de soporte (proveedor, modelo, prompt, alcance)', 'default' => false, 'group' => 'Ajustes'],
+            ['value' => AiAccess::SETTINGS_VISION, 'label' => 'Configurar visión (proveedor, modelo, casos de uso)', 'default' => false, 'group' => 'Ajustes'],
+            ['value' => AiAccess::MANAGE_API_KEYS, 'label' => 'Gestionar API keys y opciones avanzadas (entrenamiento)', 'default' => false, 'group' => 'Ajustes'],
+            ['value' => AiAccess::VIEW_DOCUMENTS, 'label' => 'Ver documentos de conocimiento', 'default' => false, 'group' => 'Documentos'],
+            ['value' => AiAccess::MANAGE_DOCUMENTS, 'label' => 'Subir documentos de conocimiento', 'default' => false, 'group' => 'Documentos'],
+            ['value' => AiAccess::VIEW_DATASETS, 'label' => 'Ver datasets de visión', 'default' => false, 'group' => 'Datasets y entrenamiento'],
+            ['value' => AiAccess::MANAGE_DATASETS, 'label' => 'Crear datasets de visión', 'default' => false, 'group' => 'Datasets y entrenamiento'],
+            ['value' => AiAccess::VIEW_RUNS, 'label' => 'Ver entrenamientos', 'default' => false, 'group' => 'Datasets y entrenamiento'],
+            ['value' => AiAccess::MANAGE_RUNS, 'label' => 'Crear y sincronizar entrenamientos', 'default' => false, 'group' => 'Datasets y entrenamiento'],
+            ['value' => AiAccess::REPAIR_VISION, 'label' => 'Analizar hojas de trabajo de Reparación con IA', 'default' => false, 'group' => 'Integraciones'],
         ];
     }
 
@@ -54,45 +66,29 @@ class DataController extends Controller implements AdminMenuContributor
             return;
         }
 
-        $aiUtil = app(AiUtil::class);
         $user = auth()->user();
-
-        $canViewDashboard = $aiUtil->userCanAccess($user, ['ai.view_dashboard']);
-        $canManageSettings = $aiUtil->userCanAccess($user, ['ai.manage_settings']);
-        $canManageDocuments = $aiUtil->userCanAccess($user, ['ai.manage_documents']);
-        $canManageDatasets = $aiUtil->userCanAccess($user, ['ai.manage_datasets']);
-        $canManageRuns = $aiUtil->userCanAccess($user, ['ai.manage_runs']);
-        $canAccessLab = $canViewDashboard || $canManageSettings || $canManageDocuments || $canManageDatasets || $canManageRuns;
-
-        if (! ($canViewDashboard || $canManageSettings || $canManageDocuments || $canManageDatasets || $canManageRuns)) {
-            return;
-        }
+        $A = AiAccess::class;
+        $links = [
+            [[$A::VIEW_DASHBOARD], 'AiController@index', 'fa-chart-line', __('ai::lang.dashboard')],
+            [[$A::VIEW_COMMERCIAL], 'AiController@commercial', 'fa-briefcase', __('ai::lang.commercial_intelligence')],
+            [[$A::USE_LAB], 'AiLabController@index', 'fa-flask', __('ai::lang.lab')],
+            [array_keys($A::SETTINGS_FIELDS), 'AiController@settings', 'fa-sliders-h', __('ai::lang.settings')],
+            [[$A::VIEW_DOCUMENTS, $A::MANAGE_DOCUMENTS], 'AiController@documents', 'fa-book', __('ai::lang.documents')],
+            [[$A::VIEW_DATASETS, $A::MANAGE_DATASETS], 'AiController@datasets', 'fa-database', __('ai::lang.datasets')],
+            [[$A::VIEW_RUNS, $A::MANAGE_RUNS], 'AiController@runs', 'fa-microchip', __('ai::lang.training_runs')],
+        ];
 
         $subMenu = AdminLTEPresenter::submenu();
-
-        if ($canViewDashboard) {
-            $subMenu->add(Link::to(action('\\Modules\\Ai\\Http\\Controllers\\AiController@index'), '<i class="fa fas fa-chart-line"></i> <span>'.__('ai::lang.dashboard').'</span>'));
-            $subMenu->add(Link::to(action('\\Modules\\Ai\\Http\\Controllers\\AiController@commercial'), '<i class="fa fas fa-briefcase"></i> <span>'.__('ai::lang.commercial_intelligence').'</span>'));
+        $hasLinks = false;
+        foreach ($links as [$permissions, $action, $icon, $label]) {
+            if (AiAccess::canAny($user, $permissions)) {
+                $subMenu->add(Link::to(action('\\Modules\\Ai\\Http\\Controllers\\'.$action), '<i class="fa fas '.$icon.'"></i> <span>'.$label.'</span>'));
+                $hasLinks = true;
+            }
         }
 
-        if ($canAccessLab) {
-            $subMenu->add(Link::to(action('\\Modules\\Ai\\Http\\Controllers\\AiLabController@index'), '<i class="fa fas fa-flask"></i> <span>'.__('ai::lang.lab').'</span>'));
-        }
-
-        if ($canManageSettings) {
-            $subMenu->add(Link::to(action('\\Modules\\Ai\\Http\\Controllers\\AiController@settings'), '<i class="fa fas fa-sliders-h"></i> <span>'.__('ai::lang.settings').'</span>'));
-        }
-
-        if ($canManageDocuments) {
-            $subMenu->add(Link::to(action('\\Modules\\Ai\\Http\\Controllers\\AiController@documents'), '<i class="fa fas fa-book"></i> <span>'.__('ai::lang.documents').'</span>'));
-        }
-
-        if ($canManageDatasets) {
-            $subMenu->add(Link::to(action('\\Modules\\Ai\\Http\\Controllers\\AiController@datasets'), '<i class="fa fas fa-database"></i> <span>'.__('ai::lang.datasets').'</span>'));
-        }
-
-        if ($canManageRuns) {
-            $subMenu->add(Link::to(action('\\Modules\\Ai\\Http\\Controllers\\AiController@runs'), '<i class="fa fas fa-microchip"></i> <span>'.__('ai::lang.training_runs').'</span>'));
+        if (! $hasLinks) {
+            return;
         }
 
         $menu->submenu(

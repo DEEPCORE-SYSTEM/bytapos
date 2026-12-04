@@ -4,7 +4,11 @@
 @section('content')
 <section class="app-content-header d-flex flex-wrap align-items-center gap-2">
     <h1 class="mb-0 fs-3 me-auto">{{ $conversation->contact_name ?: '+'.$conversation->wa_id }}
-        <small class="d-block fs-6 fw-normal text-body-secondary">+{{ $conversation->wa_id }}</small>
+        <small class="d-block fs-6 fw-normal text-body-secondary">+{{ $conversation->wa_id }}
+            @if (! empty($conversation->contact_id) && ($linkedContact = $conversation->contact))
+                · <a href="{{ route('contacts.show', $linkedContact->id) }}" target="_blank" rel="noopener"><i class="fas fa-user"></i> {{ $linkedContact->name }}</a>
+            @endif
+        </small>
     </h1>
     <a class="btn btn-sm btn-outline-secondary" href="{{ route('whatsapp.inbox') }}">@lang('whatsapp::lang.back')</a>
     <a class="btn btn-sm btn-outline-secondary" href="{{ url()->current() }}"><i class="fa fas fa-sync-alt"></i> @lang('whatsapp::lang.refresh')</a>

@@ -112,7 +112,7 @@ class EcommerceNotificationService
     {
         try {
             $users = User::where('business_id', $business->id)->where('status', 'active')->get()
-                ->filter(fn ($user) => $user->id === $business->owner_id || $user->canAny(['ecommerce.view_orders', 'ecommerce.update_orders']));
+                ->filter(fn ($user) => $user->id === $business->owner_id || $user->can('ecommerce.view_orders'));
             Notification::send($users, new EcommerceAdminAlert([
                 'title' => $title, 'message' => $message, 'url' => $url, 'module' => 'ecommerce',
             ]));

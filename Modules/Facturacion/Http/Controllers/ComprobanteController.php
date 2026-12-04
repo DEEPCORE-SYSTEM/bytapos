@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Modules\Facturacion\Entities\Comprobante;
 use Modules\Facturacion\Services\CdrRecoveryService;
 use Modules\Facturacion\Services\CorrelativoService;
+use Modules\Facturacion\Services\FacturacionAccess;
 use Modules\Facturacion\Services\GreenterService;
 use Throwable;
 
@@ -18,7 +19,7 @@ class ComprobanteController extends Controller
 {
     public function index()
     {
-        $this->authorizeAny(['sell.view', 'direct_sell.view', 'view_own_sell_only', 'print_invoice']);
+        $this->authorizeAny([FacturacionAccess::VIEW_ALL, FacturacionAccess::VIEW_OWN]);
 
         $business_id = session('user.business_id');
 
@@ -32,10 +33,14 @@ class ComprobanteController extends Controller
 
     public function send(Request $request, int $transactionId)
     {
-        $this->authorizeAny(['sell.create']);
+        $this->authorizeAny([FacturacionAccess::RESEND]);
         $request->validate([
             'tipo_comprobante' => ['nullable', 'in:01,03'],
         ]);
+        $explicitType = (string) $request->input('tipo_comprobante');
+        if ($explicitType !== '') {
+            $this->authorizeAny([FacturacionAccess::EMIT_BY_TYPE[$explicitType]]);
+        }
 
         $business_id = session('user.business_id');
 
@@ -95,7 +100,8 @@ class ComprobanteController extends Controller
 
     public function downloadXml(int $id)
     {
-        $this->authorizeAny(['sell.view', 'direct_sell.view', 'view_own_sell_only', 'print_invoice']);
+        $this->authorizeAny([FacturacionAccess::VIEW_ALL, FacturacionAccess::VIEW_OWN]);
+        $this->authorizeAny([FacturacionAccess::DOWNLOAD]);
 
         $business_id = session('user.business_id');
 
@@ -113,7 +119,8 @@ class ComprobanteController extends Controller
 
     public function downloadCdr(int $id)
     {
-        $this->authorizeAny(['sell.view', 'direct_sell.view', 'view_own_sell_only', 'print_invoice']);
+        $this->authorizeAny([FacturacionAccess::VIEW_ALL, FacturacionAccess::VIEW_OWN]);
+        $this->authorizeAny([FacturacionAccess::DOWNLOAD]);
 
         $business_id = session('user.business_id');
 
@@ -163,7 +170,7 @@ class ComprobanteController extends Controller
 
     public function recoverCdr(int $id)
     {
-        $this->authorizeAny(['sell.create']);
+        $this->authorizeAny([FacturacionAccess::RECOVER_CDR]);
 
         $businessId = (int) session('user.business_id');
         $comprobante = $this->visibleComprobantes(Comprobante::query(), $businessId)
@@ -324,17 +331,15 @@ class ComprobanteController extends Controller
             $query->whereIn('location_id', $permittedLocations);
         }
 
-        if (! $user->hasAnyPermission(['sell.view', 'direct_sell.view'])) {
+        if (! FacturacionAccess::can($user, FacturacionAccess::VIEW_ALL)) {
             $query->where('created_by', $user->id);
         }
     }
 
     private function authorizeAny(array $permissions): void
     {
-        $user = auth()->user();
-        if ($user === null
-            || (! $user->can('superadmin') && ! $user->hasAnyPermission($permissions))) {
-            abort(403, 'No tiene permiso para gestionar comprobantes electrónicos.');
+        if (! FacturacionAccess::canAny(auth()->user(), $permissions)) {
+            abort(403, 'No tiene permiso para esta acción de comprobantes electrónicos.');
         }
     }
 }

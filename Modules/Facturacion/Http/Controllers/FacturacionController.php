@@ -14,6 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Modules\Facturacion\Services\CertificateService;
+use Modules\Facturacion\Services\FacturacionAccess;
 use Modules\Facturacion\Services\GreenterService;
 
 class FacturacionController extends Controller
@@ -47,7 +48,16 @@ class FacturacionController extends Controller
             'PK' => 'Paquete',
         ];
 
-        return view('facturacion::settings.index', compact('settings', 'unidadesSunat'));
+        $user = auth()->user();
+        $canEmisor = FacturacionAccess::can($user, FacturacionAccess::SETTINGS_EMISOR);
+        $canSeries = FacturacionAccess::can($user, FacturacionAccess::SETTINGS_SERIES);
+        $canCredentials = FacturacionAccess::can($user, FacturacionAccess::SETTINGS_CREDENTIALS);
+        $canViewComprobantes = FacturacionAccess::canViewComprobantes($user);
+
+        return view('facturacion::settings.index', compact(
+            'settings', 'unidadesSunat',
+            'canEmisor', 'canSeries', 'canCredentials', 'canViewComprobantes'
+        ));
     }
 
     public function saveSettings(Request $request)
@@ -60,7 +70,27 @@ class FacturacionController extends Controller
             ? json_decode($existing->facturacion_settings, true)
             : [];
 
-        $claveRule = ! empty($existingSettings['clave_sol']) ? 'nullable|string|max:20' : 'required|string|max:20';
+        // Las secciones que el rol no puede editar conservan su valor guardado:
+        // se ignora lo que llegue del formulario para esos campos.
+        $user = auth()->user();
+        $canCredentials = FacturacionAccess::can($user, FacturacionAccess::SETTINGS_CREDENTIALS);
+        foreach (FacturacionAccess::SETTINGS_FIELDS as $permission => $sectionFields) {
+            if (FacturacionAccess::can($user, $permission)) {
+                continue;
+            }
+            foreach ($sectionFields as $field) {
+                $request->merge([$field => $existingSettings[$field] ?? null]);
+            }
+        }
+        if (! $canCredentials) {
+            $request->request->remove('clave_sol');
+            $request->request->remove('certificate_password');
+            $request->files->remove('certificate');
+        }
+
+        $claveRule = (! $canCredentials || ! empty($existingSettings['clave_sol']))
+            ? 'nullable|string|max:20'
+            : 'required|string|max:20';
 
         $request->validate([
             'ruc' => [
@@ -225,10 +255,8 @@ class FacturacionController extends Controller
 
     private function authorizeSettings(): void
     {
-        $user = auth()->user();
-        if ($user === null
-            || (! $user->can('superadmin') && ! $user->can('business_settings.access'))) {
-            abort(403, 'No tiene permiso para cambiar las credenciales SUNAT.');
+        if (! FacturacionAccess::canAccessSettings(auth()->user())) {
+            abort(403, 'No tiene permiso para ver los ajustes SUNAT.');
         }
     }
 }

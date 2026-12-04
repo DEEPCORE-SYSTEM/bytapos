@@ -27,6 +27,16 @@ class DataController extends Controller implements AdminMenuContributor
     }
 
     /**
+     * Permisos que aparecen en el editor de roles en cuanto se instala el módulo.
+     */
+    public function user_permissions(): array
+    {
+        return [
+            ['value' => 'productcatalogue.generate_qr', 'label' => 'Ver el menú Catalogue QR y generar el código QR del catálogo', 'default' => false],
+        ];
+    }
+
+    /**
      * Adds Catalogue QR menus
      *
      * @return null
@@ -52,7 +62,10 @@ class DataController extends Controller implements AdminMenuContributor
         $module_util = new ModuleUtil;
         $is_productcatalogue_enabled = (bool) $module_util->hasThePermissionInSubscription($business_id, 'productcatalogue_module', 'superadmin_package');
 
-        if ($is_productcatalogue_enabled) {
+        $user = auth()->user();
+        $can_generate_qr = $user && ($user->can('superadmin') || $user->can('productcatalogue.generate_qr'));
+
+        if ($is_productcatalogue_enabled && $can_generate_qr) {
             $menu->add(Link::to(
                 action('\Modules\ProductCatalogue\Http\Controllers\ProductCatalogueController@generateQr'),
                 '<i class="fa fas fa-qrcode"></i> <span>'.__('productcatalogue::lang.catalogue_qr').'</span>'

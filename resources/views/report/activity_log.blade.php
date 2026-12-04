@@ -47,10 +47,8 @@
 <thead>
 <tr>
 <th>@lang('lang_v1.date')</th>
-<th>@lang('lang_v1.subject_type')</th>
-<th>@lang('messages.action')</th>
 <th>@lang('lang_v1.by')</th>
-<th>@lang('brand.note')</th>
+<th>@lang('messages.action')</th>
 </tr>
 </thead>
 </table>
@@ -98,24 +96,16 @@ d.subject_type = $('#subject_type').val();
 },
 columns: [{
 data: 'created_at',
-name: 'created_at'
-},
-{
-data: 'subject_type',
-"orderable": false,
-"searchable": false
-},
-{
-data: 'description',
-name: 'description'
+name: 'activity_log.created_at'
 },
 {
 data: 'created_by',
 name: 'created_by'
 },
 {
-data: 'note',
-name: 'note'
+data: 'summary',
+orderable: false,
+searchable: false
 }
 ]
 });

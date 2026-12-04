@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Models\Variation;
 use App\Models\VariationLocationDetails;
 use App\Restaurant\ResTable;
+use App\Services\Audit\AuditPresenter;
 use App\Utils\BusinessUtil;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
@@ -3281,7 +3282,10 @@ class ReportController extends Controller
     public function activityLog()
     {
         $business_id = request()->session()->get('user.business_id');
+        abort_unless($business_id && request()->user()?->hasRole('Admin#'.$business_id), 403);
+
         $transaction_types = [
+            'business_request' => __('lang_v1.business_request'),
             'contact' => __('report.contact'),
             'user' => __('report.user'),
             'sell' => __('sale.sale'),
@@ -3293,14 +3297,25 @@ class ReportController extends Controller
             'sell_transfer' => __('lang_v1.stock_transfer'),
             'stock_adjustment' => __('stock_adjustment.stock_adjustment'),
             'expense' => __('lang_v1.expense'),
-        ] + \App\Services\Audit\AuditPresenter::filterLabels();
+            'opening_stock' => __('report.opening_stock'),
+        ] + AuditPresenter::filterLabels();
 
         if (request()->ajax()) {
-            $activities = Activity::with(['subject'])
-                ->leftjoin('users as u', 'u.id', '=', 'activity_log.causer_id')
+            $activities = Activity::query()
+                ->leftJoin('users as u', 'u.id', '=', 'activity_log.causer_id')
+                ->leftJoin('transactions as audit_transaction', function ($join) {
+                    $join->on('audit_transaction.id', '=', 'activity_log.subject_id')
+                        ->on('audit_transaction.business_id', '=', 'activity_log.business_id')
+                        ->where('activity_log.subject_type', Transaction::class);
+                })
                 ->where('activity_log.business_id', $business_id)
                 ->select(
-                    'activity_log.*',
+                    'activity_log.created_at',
+                    'activity_log.description',
+                    'activity_log.log_name',
+                    'activity_log.subject_type',
+                    'activity_log.properties',
+                    'audit_transaction.type as transaction_type',
                     DB::raw("CONCAT(COALESCE(u.surname, ''), ' ', COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) as created_by")
                 );
 
@@ -3317,109 +3332,40 @@ class ReportController extends Controller
 
             $subject_type = request()->subject_type;
             if (! empty($subject_type)) {
-                if ($subject_type == 'contact') {
+                if ($subject_type === 'business_request') {
+                    $activities->where('log_name', \App\Http\Middleware\AuditAccessMiddleware::BUSINESS_LOG);
+                } elseif ($subject_type == 'contact') {
                     $activities->where('subject_type', \App\Models\Contact::class);
                 } elseif ($subject_type == 'user') {
                     $activities->where('subject_type', \App\Models\User::class);
                 } elseif (in_array($subject_type, ['sell', 'purchase',
-                    'sales_order', 'purchase_order', 'sell_return', 'purchase_return', 'sell_transfer', 'expense', 'purchase_order'])) {
-                    $activities->where('subject_type', \App\Models\Transaction::class);
-                    $activities->whereHasMorph('subject', Transaction::class, function ($q) use ($subject_type) {
-                        $q->where('type', $subject_type);
-                    });
-                } elseif (isset(\App\Services\Audit\AuditPresenter::FILTERS[$subject_type])) {
+                    'sales_order', 'purchase_order', 'sell_return', 'purchase_return', 'sell_transfer', 'expense', 'stock_adjustment', 'opening_stock'], true)) {
+                    $activities->where('audit_transaction.type', $subject_type);
+                } elseif (isset(AuditPresenter::FILTERS[$subject_type])) {
                     // Auditoría automática (productos, caja, configuración, …).
-                    $activities->whereIn('subject_type', \App\Services\Audit\AuditPresenter::FILTERS[$subject_type]);
+                    $activities->whereIn('subject_type', AuditPresenter::FILTERS[$subject_type]);
                 }
             }
 
-            $sell_statuses = Transaction::sell_statuses();
-            $sales_order_statuses = Transaction::sales_order_statuses(true);
-            $purchase_statuses = $this->transactionUtil->orderStatuses();
-            $shipping_statuses = $this->transactionUtil->shipping_statuses();
-
-            $statuses = array_merge($sell_statuses, $sales_order_statuses, $purchase_statuses);
-
-            return Datatables::of($activities)
+            $response = Datatables::of($activities)
                 ->editColumn('created_at', '{{@format_datetime($created_at)}}')
-                ->addColumn('subject_type', function ($row) use ($transaction_types) {
-                    $subject_type = '';
-                    if ($row->subject_type == \App\Models\Contact::class) {
-                        $subject_type = __('contact.contact');
-                    } elseif ($row->subject_type == \App\Models\User::class) {
-                        $subject_type = __('report.user');
-                    } elseif ($row->subject_type == \App\Models\Transaction::class && ! empty($row->subject->type)) {
-                        $subject_type = isset($transaction_types[$row->subject->type]) ? $transaction_types[$row->subject->type] : '';
-                    } elseif (($row->subject_type == \App\Models\TransactionPayment::class)) {
-                        $subject_type = __('lang_v1.payment');
-                    }
-
-                    if ($subject_type === '' && ! empty($row->subject_type)) {
-                        $subject_type = \App\Services\Audit\AuditPresenter::subjectLabel($row);
-                    }
-
-                    return $subject_type;
-                })
-                ->addColumn('note', function ($row) use ($statuses, $shipping_statuses) {
-                    if ($row->log_name === \App\Services\Audit\AuditRecorder::LOG_NAME) {
-                        return \App\Services\Audit\AuditPresenter::noteHtml($row);
-                    }
-
-                    $html = '';
-                    if (! empty($row->subject->ref_no)) {
-                        $html .= __('purchase.ref_no').': '.$row->subject->ref_no.'<br>';
-                    }
-                    if (! empty($row->subject->invoice_no)) {
-                        $html .= __('sale.invoice_no').': '.$row->subject->invoice_no.'<br>';
-                    }
-                    if ($row->subject_type == \App\Models\Transaction::class && ! empty($row->subject) && in_array($row->subject->type, ['sell', 'purchase'])) {
-                        $html .= view('sale_pos.partials.activity_row', ['activity' => $row, 'statuses' => $statuses, 'shipping_statuses' => $shipping_statuses])->render();
-                    } else {
-                        $update_note = $row->getExtraProperty('update_note');
-                        if (! empty($update_note) && ! is_array($update_note)) {
-                            $html .= $update_note;
-                        }
-                    }
-
-                    if ($row->description == 'contact_deleted') {
-                        $html .= $row->getExtraProperty('supplier_business_name') ?? '';
-                        $html .= '<br>';
-                    }
-
-                    if (! empty($row->getExtraProperty('name'))) {
-                        $html .= __('user.name').': '.$row->getExtraProperty('name').'<br>';
-                    }
-
-                    if (! empty($row->getExtraProperty('id'))) {
-                        $html .= 'id: '.$row->getExtraProperty('id').'<br>';
-                    }
-                    if (! empty($row->getExtraProperty('invoice_no'))) {
-                        $html .= __('sale.invoice_no').': '.$row->getExtraProperty('invoice_no');
-                    }
-
-                    if (! empty($row->getExtraProperty('ref_no'))) {
-                        $html .= __('purchase.ref_no').': '.$row->getExtraProperty('ref_no');
-                    }
-
-                    return $html;
-                })
+                ->addColumn('summary', fn (Activity $row) => AuditPresenter::summary($row, $transaction_types))
                 ->filterColumn('created_by', function ($query, $keyword) {
-                    $query->whereRaw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) like ?", ["%{$keyword}%"]);
-                })
-                ->editColumn('description', function ($row) {
-                    return __('lang_v1.'.$row->description);
+                    $query->whereRaw("CONCAT(COALESCE(u.surname, ''), ' ', COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) like ?", ["%{$keyword}%"]);
                 })
                 ->editColumn('created_by', function ($row) {
-                    if (trim((string) $row->created_by) !== '') {
-                        return $row->created_by;
-                    }
-
-                    // Sin usuario del sistema: cliente de la tienda web o proceso automático.
-                    return $row->getExtraProperty('customer')
-                        ?? (str_starts_with(app()->getLocale(), 'es') ? 'Sistema' : 'System');
+                    return trim((string) $row->created_by) ?: __('lang_v1.audit_system');
                 })
-                ->rawColumns(['note'])
+                ->only(['created_at', 'created_by', 'summary'])
                 ->make(true);
+
+            $payload = $response->getData(true);
+            $publicPayload = \Illuminate\Support\Arr::only($payload, ['draw', 'recordsTotal', 'recordsFiltered', 'data']);
+            if (isset($payload['error'])) {
+                $publicPayload['error'] = __('messages.something_went_wrong');
+            }
+
+            return $response->setData($publicPayload);
         }
 
         $users = User::allUsersDropdown($business_id, false);

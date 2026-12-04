@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Modules\Ecommerce\Entities\EcommerceOrder;
+use Modules\Ecommerce\Services\EcommerceAccess;
 use Modules\Ecommerce\Utils\EcommerceUtil;
 
 class EcommerceController extends Controller
@@ -24,9 +25,9 @@ class EcommerceController extends Controller
     {
         $businessId = (int) session()->get('user.business_id');
         $user = auth()->user();
-        $canManageStore = $this->ecommerceUtil->userCanAccess($user, ['ecommerce.manage_store']);
-        $canViewOrders = $this->ecommerceUtil->userCanAccess($user, ['ecommerce.view_orders', 'ecommerce.update_orders']);
-        abort_unless($canManageStore || $canViewOrders, 403, 'Unauthorized action.');
+        abort_unless(EcommerceAccess::can($user, EcommerceAccess::VIEW_DASHBOARD), 403, 'Unauthorized action.');
+        $canManageStore = EcommerceAccess::canAccessSettings($user);
+        $canViewOrders = EcommerceAccess::can($user, EcommerceAccess::VIEW_ORDERS);
 
         $business = Business::findOrFail($businessId);
         $settings = $this->ecommerceUtil->getSettings($businessId);
@@ -65,7 +66,7 @@ class EcommerceController extends Controller
         ];
 
         if ($canViewOrders) {
-            $orderQuery = EcommerceOrder::forBusiness($businessId)
+            $orderQuery = EcommerceAccess::restrictOrdersToLocations(EcommerceOrder::forBusiness($businessId), $user)
                 ->when($dateRange === 'today', function ($q) {
                     $q->whereDate('placed_at', today());
                 })
@@ -109,7 +110,7 @@ class EcommerceController extends Controller
             for ($i = 6; $i >= 0; $i--) {
                 $date = now()->subDays($i)->format('Y-m-d');
                 $dayLabel = now()->subDays($i)->format('d M');
-                $dayQuery = EcommerceOrder::forBusiness($businessId)->whereDate('placed_at', $date);
+                $dayQuery = EcommerceAccess::restrictOrdersToLocations(EcommerceOrder::forBusiness($businessId), $user)->whereDate('placed_at', $date);
 
                 $chartData['labels'][] = $dayLabel;
                 $chartData['revenues'][] = (float) $dayQuery->sum('total');
@@ -135,7 +136,7 @@ class EcommerceController extends Controller
     public function settings()
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ecommerce.manage_store']);
+        abort_unless(EcommerceAccess::canAccessSettings(auth()->user()), 403, 'Unauthorized action.');
 
         $business = Business::findOrFail($businessId);
         $settings = $this->ecommerceUtil->getSettings($businessId);
@@ -145,13 +146,30 @@ class EcommerceController extends Controller
             ->get();
         $statusOptions = $this->ecommerceUtil->orderStatusOptions();
 
-        return view('ecommerce::admin.settings', compact('business', 'settings', 'locations', 'statusOptions'));
+        $user = auth()->user();
+        $settingsAccess = [];
+        foreach (array_keys(EcommerceAccess::SETTINGS_FIELDS) as $permission) {
+            $settingsAccess[$permission] = EcommerceAccess::can($user, $permission);
+        }
+
+        return view('ecommerce::admin.settings', compact('business', 'settings', 'locations', 'statusOptions', 'settingsAccess'));
     }
 
     public function updateSettings(Request $request)
     {
         $businessId = (int) session()->get('user.business_id');
-        $this->authorizeAccess(['ecommerce.manage_store']);
+        $user = auth()->user();
+        abort_unless(EcommerceAccess::canAccessSettings($user), 403, 'Unauthorized action.');
+        $allowedSettings = array_filter(
+            array_keys(EcommerceAccess::SETTINGS_FIELDS),
+            fn (string $permission) => EcommerceAccess::can($user, $permission)
+        );
+        // Sin acceso a la pestaña General se valida con el estado inicial ya guardado.
+        if (! in_array(EcommerceAccess::SETTINGS_GENERAL, $allowedSettings, true)) {
+            $request->merge([
+                'default_order_status' => $this->ecommerceUtil->getSettings($businessId)['default_order_status'] ?? 'pending',
+            ]);
+        }
 
         $availableLocationIds = BusinessLocation::where('business_id', $businessId)
             ->active()
@@ -207,7 +225,7 @@ class EcommerceController extends Controller
             $defaultLocationId = null;
         }
 
-        $this->ecommerceUtil->persistSettings($businessId, [
+        $newSettings = [
             'enabled' => $request->boolean('enabled'),
             'show_out_of_stock_products' => $request->boolean('show_out_of_stock_products'),
             'hero_title' => $validated['hero_title'] ?? null,
@@ -218,7 +236,9 @@ class EcommerceController extends Controller
             'contact_phone' => $validated['contact_phone'] ?? null,
             'contact_email' => $validated['contact_email'] ?? null,
             'whatsapp_number' => $validated['whatsapp_number'] ?? null,
-            'hero_banners' => $this->saveHeroBanners($request, $businessId),
+            'hero_banners' => in_array(EcommerceAccess::SETTINGS_DESIGN, $allowedSettings, true)
+                ? $this->saveHeroBanners($request, $businessId)
+                : null,
             'order_prefix' => $validated['order_prefix'] ?? null,
             'enabled_location_ids' => $enabledLocationIds,
             'default_location_id' => $defaultLocationId,
@@ -234,7 +254,19 @@ class EcommerceController extends Controller
             'payment_plin_number' => $validated['payment_plin_number'] ?? null,
             'payment_bank_details' => $validated['payment_bank_details'] ?? null,
             'payment_instructions' => $validated['payment_instructions'] ?? null,
-        ]);
+        ];
+
+        // Solo se guardan las pestañas que el rol puede editar; el resto conserva
+        // su valor actual porque persistSettings() combina con lo guardado.
+        foreach (EcommerceAccess::SETTINGS_FIELDS as $permission => $keys) {
+            if (! in_array($permission, $allowedSettings, true)) {
+                foreach ($keys as $key) {
+                    unset($newSettings[$key]);
+                }
+            }
+        }
+
+        $this->ecommerceUtil->persistSettings($businessId, $newSettings);
 
         return redirect()
             ->route('ecommerce.settings')

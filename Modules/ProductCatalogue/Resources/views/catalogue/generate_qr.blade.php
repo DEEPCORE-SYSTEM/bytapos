@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', __( 'productcatalogue::lang.catalogue_qr' ))
+@section('title', __( 'productcatalogue::lang.product_catalogue' ))
 
 @section('css')
 <style>
@@ -80,22 +80,12 @@
 
 <section class="app-content-header bg-body-tertiary border-bottom py-3 py-lg-4 mb-4">
     <div class="container-fluid">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-            <div class="d-flex align-items-center gap-3">
-                <span class="d-inline-flex align-items-center justify-content-center rounded-4 bg-dark text-white shadow-sm"
-                    style="width: 52px; height: 52px; background-color: #0f172a !important;">
-                    <i class="fas fa-qrcode fa-xl" aria-hidden="true"></i>
-                </span>
-                <div>
-                    <h1 class="mb-0 fs-3 fw-bold text-dark">@lang('productcatalogue::lang.catalogue_qr')</h1>
-                    <p class="mb-0 text-muted small">Genera, personaliza e imprime códigos QR para que tus clientes accedan al catálogo digital.</p>
-                </div>
-            </div>
-            <div>
-                <span class="badge rounded-pill bg-light text-dark border px-3 py-2 fw-semibold">
-                    <i class="fas fa-mobile-screen-button me-1 text-primary"></i> Optimizado para Celulares
-                </span>
-            </div>
+        <div class="d-flex align-items-center gap-3">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-4 bg-dark text-white shadow-sm"
+                style="width: 52px; height: 52px; background-color: #0f172a !important;">
+                <i class="fas fa-qrcode fa-xl" aria-hidden="true"></i>
+            </span>
+            <h1 class="mb-0 fs-3 fw-bold text-dark">@lang('productcatalogue::lang.product_catalogue')</h1>
         </div>
     </div>
 </section>

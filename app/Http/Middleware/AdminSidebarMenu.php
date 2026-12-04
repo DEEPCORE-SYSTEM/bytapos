@@ -227,7 +227,8 @@ class AdminSidebarMenu
         }
         if ($user->can('product.create')) {
             $subMenu->add(Link::to(action('ProductController@create'), '<i class="fa fas fa-plus-circle"></i> <span>'.__('product.add_product').'</span>'));
-            if ($this->context['moduleUtil']->isModuleInstalled('ProductOcr')) {
+            if ($this->context['moduleUtil']->isModuleInstalled('ProductOcr')
+                && ($user->can('superadmin') || $user->can('productocr.use'))) {
                 $ocrIncluded = $this->context['moduleUtil']->hasThePermissionInSubscription((int) session('user.business_id'), 'productocr_module');
                 $ocrLabel = '<i class="fa fas fa-camera"></i> <span>Agregar con OCR'.($ocrIncluded ? '' : ' (no incluido en plan)').'</span>';
                 $subMenu->add($ocrIncluded

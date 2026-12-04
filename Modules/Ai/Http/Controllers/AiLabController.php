@@ -6,6 +6,7 @@ use App\Models\Business;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Modules\Ai\Entities\AiVisionAnalysis;
+use Modules\Ai\Utils\AiAccess;
 use Modules\Ai\Utils\AiUtil;
 use Modules\Ai\Utils\SupportAnswerUtil;
 use Modules\Ai\Utils\VisionLabUtil;
@@ -106,13 +107,7 @@ class AiLabController extends Controller
     private function authorizeAccess(): void
     {
         abort_unless(
-            $this->aiUtil->userCanAccess(auth()->user(), [
-                'ai.view_dashboard',
-                'ai.manage_settings',
-                'ai.manage_documents',
-                'ai.manage_datasets',
-                'ai.manage_runs',
-            ]),
+            AiAccess::can(auth()->user(), AiAccess::USE_LAB),
             403,
             'Unauthorized action.'
         );

@@ -65,6 +65,14 @@ final class PosEmissionService
             return null;
         }
 
+        if (! FacturacionAccess::can(auth()->user(), FacturacionAccess::EMIT_BY_TYPE[$type])) {
+            throw ValidationException::withMessages([
+                'sunat_voucher_type' => $type === '01'
+                    ? 'No tiene permiso para emitir facturas electrónicas.'
+                    : 'No tiene permiso para emitir boletas electrónicas.',
+            ]);
+        }
+
         $status = $this->configurationStatus($businessId);
         if (! $status['configured']) {
             throw ValidationException::withMessages([

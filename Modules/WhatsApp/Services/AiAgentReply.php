@@ -4,39 +4,48 @@ namespace Modules\WhatsApp\Services;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Modules\WhatsApp\Entities\WhatsAppConnection;
 use Modules\WhatsApp\Entities\WhatsAppConversation;
 use Modules\WhatsApp\Entities\WhatsAppMessage;
 
 /**
- * Modo "asistente IA": ARIA (Modules/Ai) conversa con el cliente usando
- * SOLO los productos y precios que entrega PriceQuoteService (misma sucursal
- * y listas de precios autorizadas que el cotizador). La IA redacta; las
- * cifras salen del POS.
+ * Modo "asistente IA" de WhatsApp. La IA conversa y, cuando lo necesita,
+ * llama herramientas que ejecuta este código:
+ *  - buscar_productos: búsqueda tolerante en los productos a la venta de la
+ *    sucursal (PriceQuoteService::smartSearch). Precio y stock solo si los
+ *    permisos de la conexión lo autorizan.
+ *  - avisar_personal: marca el chat como "requiere atención" sin callar al bot.
+ *  - pasar_a_asesor: pasa el chat a manual.
+ *  - guardar_cliente: registra o completa el cliente en Contactos (ContactLinker).
+ *  - crear_pedido: crea una venta en borrador con precios del POS (DraftOrderService).
  *
- * Devuelve null si la IA no está disponible o falla: QuoteBot usa entonces
- * el cotizador clásico como respaldo.
+ * Usa sus propias instrucciones (permisos de la conexión), no el prompt del
+ * módulo IA; de ese módulo solo toma la clave y el modelo de OpenAI.
+ *
+ * Devuelve null si la IA falla y el cotizador clásico puede responder.
  */
 class AiAgentReply
 {
-    private const HISTORY_MESSAGES = 10;
+    private const HISTORY_MESSAGES = 12;
 
-    private const CATALOGUE_LIMIT = 40;
+    private const RESULTS_LIMIT = 15;
 
     public function __construct(
         private readonly PriceQuoteService $quotes,
         private readonly ReplyComposer $composer,
         private readonly MessageInterpreter $interpreter,
         private readonly StockAvailability $stock,
+        private readonly AiToolChat $chat,
+        private readonly ContactLinker $contacts,
+        private readonly DraftOrderService $orders,
     ) {}
 
-    /** @return array{reply: string, handoff: bool}|null */
+    /** @return array{reply: string, handoff: bool, attention: bool}|null */
     public function reply(WhatsAppConnection $connection, WhatsAppConversation $conversation, WhatsAppMessage $inbound): ?array
     {
-        if (! class_exists(\Modules\Ai\Utils\AiProviderClient::class) || ! class_exists(\Modules\Ai\Utils\AiUtil::class)) {
-            return null;
+        if (! class_exists(\Modules\Ai\Utils\AiUtil::class)) {
+            return $this->fallback($connection);
         }
 
         $text = trim((string) $inbound->body);
@@ -45,88 +54,311 @@ class AiAgentReply
         }
 
         // Pedido explícito de un humano: se respeta sin gastar IA.
-        if ($this->interpreter->rules($text)['intent'] === 'handoff') {
-            return ['reply' => __('whatsapp::lang.bot_handoff'), 'handoff' => true];
+        if ($connection->aiAllows('handoff') && $this->interpreter->rules($text)['intent'] === 'handoff') {
+            return ['reply' => __('whatsapp::lang.bot_handoff'), 'handoff' => true, 'attention' => true];
         }
 
         try {
             $businessId = (int) $connection->business_id;
             $settings = app(\Modules\Ai\Utils\AiUtil::class)->getSettings($businessId);
-            $settings['support_provider'] = 'openai';
-
             $currency = $this->quotes->currency($businessId);
             $locationName = (string) DB::table('business_locations')
                 ->where('business_id', $businessId)->where('id', $connection->location_id)->value('name');
 
-            $options = $this->applyStockPermissions($connection, $this->relevantProducts($connection, $text));
-            $context = $this->buildContext($connection, $conversation, $options, $currency, $locationName, $businessId, $text);
-            $history = $this->history($conversation, (int) $inbound->id);
+            $handoff = false;
+            $attention = false;
 
-            $result = app(\Modules\Ai\Utils\AiProviderClient::class)
-                ->answerSupport($settings, Str::limit($text, 2000, ''), $context, $history, 'chatbot');
-
-            if (($result['status'] ?? '') !== 'ok') {
-                Log::warning('WhatsApp IA: proveedor sin respuesta', [
-                    'connection_id' => $connection->id,
-                    'status' => $result['status'] ?? null,
-                    'reason' => data_get($result, 'details.reason'),
-                ]);
-
-                return null;
-            }
-
-            ['message' => $message, 'action' => $action] = $this->parse((string) ($result['answer'] ?? ''));
-            if ($message === '') {
-                return null;
-            }
-
-            $type = (string) ($action['type'] ?? '');
-            if ($type === 'handoff') {
-                return ['reply' => $this->clean($message), 'handoff' => true];
-            }
-
-            // La IA pidió mostrar productos y no escribió precios: se agrega la
-            // cotización exacta del POS para que las cifras nunca sean inventadas.
-            if ($type === 'show_products' && ! $this->mentionsPrice($message, $currency)) {
-                $query = trim((string) ($action['query'] ?? ''));
-                $found = $query !== '' ? $this->quotes->search($connection, $this->interpreter->rules($query)['terms'] ?: [$query]) : null;
-                $shown = $found && in_array($found['status'], ['ok', 'partial'], true)
-                    ? $this->applyStockPermissions($connection, $found['options'])
-                    : [];
-                if (! empty($shown)) {
-                    $message .= "\n\n".$this->composer->quote($shown, $currency, $locationName);
+            $runTool = function (string $name, array $args) use ($connection, $conversation, $currency, &$handoff, &$attention): array {
+                if ($name === 'buscar_productos' && $connection->aiAllows('search_products')) {
+                    return $this->searchTool($connection, $args, $currency);
                 }
+                if ($name === 'avisar_personal' && $connection->aiAllows('notify_staff')) {
+                    $attention = true;
+
+                    return ['ok' => true, 'nota' => 'El personal fue avisado; dile al cliente que un asesor le confirmará en breve.'];
+                }
+                if ($name === 'guardar_cliente' && $connection->aiAllows('save_customers')) {
+                    return $this->saveCustomerTool($connection, $conversation, $args);
+                }
+                if ($name === 'crear_pedido' && $connection->aiAllows('create_orders')) {
+                    $result = $this->createOrderTool($connection, $conversation, $args);
+                    if (! empty($result['ok'])) {
+                        $attention = true;
+                    }
+
+                    return $result;
+                }
+                if ($name === 'pasar_a_asesor' && $connection->aiAllows('handoff')) {
+                    $handoff = true;
+
+                    return ['ok' => true, 'nota' => 'Despídete brevemente: un asesor continuará por este chat.'];
+                }
+
+                return ['error' => 'herramienta no disponible'];
+            };
+
+            $messages = $this->history($conversation, (int) $inbound->id);
+            $messages[] = ['role' => 'user', 'content' => Str::limit($text, 2000, '')];
+
+            $result = $this->chat->run(
+                $settings,
+                $this->instructions($connection, $conversation, $locationName, $businessId, $text),
+                $messages,
+                $this->tools($connection),
+                $runTool
+            );
+
+            if (! $result['ok'] || $result['text'] === '') {
+                Log::warning('WhatsApp IA: proveedor sin respuesta', ['connection_id' => $connection->id, 'reason' => $result['error']]);
+
+                return $this->fallback($connection);
             }
 
-            return ['reply' => $this->clean($message), 'handoff' => false];
+            return ['reply' => $this->clean($result['text']), 'handoff' => $handoff, 'attention' => $attention || $handoff];
         } catch (\Throwable $e) {
             Log::error('WhatsApp IA: error', ['connection_id' => $connection->id, 'message' => $e->getMessage()]);
 
-            return null;
+            return $this->fallback($connection);
         }
     }
 
-    /** Productos que coinciden con el mensaje + un resumen del catálogo de la sucursal. */
-    private function relevantProducts(WhatsAppConnection $connection, string $text): array
+    /**
+     * Si la IA falla: el cotizador clásico solo responde si los permisos de
+     * productos y precio están encendidos (él muestra ambos). Si no, se avisa
+     * al personal con un mensaje neutro.
+     */
+    private function fallback(WhatsAppConnection $connection): ?array
     {
-        $options = [];
+        if ($connection->aiAllows('search_products') && $connection->aiAllows('sell_price')) {
+            return null;
+        }
 
-        $terms = $this->interpreter->rules($text)['terms'] ?? [];
-        if (! empty($terms)) {
-            $found = $this->quotes->search($connection, $terms, 10);
-            if (in_array($found['status'], ['ok', 'partial'], true)) {
-                $options = $found['options'];
+        return ['reply' => __('whatsapp::lang.bot_handoff'), 'handoff' => false, 'attention' => true];
+    }
+
+    /** @return list<array> */
+    private function tools(WhatsAppConnection $connection): array
+    {
+        $tools = [];
+
+        if ($connection->aiAllows('search_products')) {
+            $tools[] = [
+                'type' => 'function',
+                'name' => 'buscar_productos',
+                'description' => 'Busca en el sistema de la tienda los productos a la venta. Tolera modelos mal escritos ("a 16" = "A16"), sinónimos (pantalla = display = lcd) y plurales. Úsala siempre antes de hablar de un producto.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'texto' => ['type' => 'string', 'description' => 'Palabras clave: tipo de producto y modelo. Ej.: "pantalla a16", "cargador tipo c 25w", "bateria iphone 11".'],
+                        'marca' => ['type' => 'string', 'description' => 'Opcional. Marca, solo si el cliente la indicó. Ej.: "samsung", "oppo".'],
+                        'categoria' => ['type' => 'string', 'description' => 'Opcional. Categoría si el cliente la dejó clara.'],
+                    ],
+                    'required' => ['texto'],
+                ],
+            ];
+        }
+
+        if ($connection->aiAllows('notify_staff')) {
+            $tools[] = [
+                'type' => 'function',
+                'name' => 'avisar_personal',
+                'description' => 'Avisa al personal de la tienda que este cliente quiere comprar, reservar, pagar, recoger o pedir envío. El asistente sigue atendiendo.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => ['motivo' => ['type' => 'string', 'description' => 'Resumen corto: qué producto y qué quiere hacer.']],
+                    'required' => ['motivo'],
+                ],
+            ];
+        }
+
+        if ($connection->aiAllows('save_customers')) {
+            $tools[] = [
+                'type' => 'function',
+                'name' => 'guardar_cliente',
+                'description' => 'Registra al cliente en el sistema (o completa sus datos vacíos) con lo que él mismo te dio. El celular se toma del chat automáticamente.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'nombre' => ['type' => 'string', 'description' => 'Nombre completo o razón social, tal como lo dio el cliente.'],
+                        'documento' => ['type' => 'string', 'description' => 'Opcional. DNI (8 dígitos) o RUC (11 dígitos).'],
+                        'direccion' => ['type' => 'string', 'description' => 'Opcional. Dirección de envío completa con referencia.'],
+                        'email' => ['type' => 'string', 'description' => 'Opcional.'],
+                    ],
+                    'required' => ['nombre'],
+                ],
+            ];
+        }
+
+        if ($connection->aiAllows('create_orders') && $connection->aiAllows('search_products')) {
+            $tools[] = [
+                'type' => 'function',
+                'name' => 'crear_pedido',
+                'description' => 'Registra el pedido del cliente en el sistema como venta en borrador para que el personal lo confirme y cobre. Los precios los pone el sistema. Úsala solo cuando el cliente confirmó productos, cantidades y forma de entrega.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'productos' => [
+                            'type' => 'array',
+                            'description' => 'Productos confirmados.',
+                            'items' => [
+                                'type' => 'object',
+                                'properties' => [
+                                    'id' => ['type' => 'integer', 'description' => 'El "id" que devolvió buscar_productos.'],
+                                    'cantidad' => ['type' => 'number'],
+                                ],
+                                'required' => ['id', 'cantidad'],
+                            ],
+                        ],
+                        'entrega' => ['type' => 'string', 'enum' => ['recojo', 'delivery']],
+                        'direccion' => ['type' => 'string', 'description' => 'Obligatoria si la entrega es delivery.'],
+                        'nota' => ['type' => 'string', 'description' => 'Opcional. Detalles del cliente (horario, referencia, color).'],
+                    ],
+                    'required' => ['productos', 'entrega'],
+                ],
+            ];
+        }
+
+        if ($connection->aiAllows('handoff')) {
+            $tools[] = [
+                'type' => 'function',
+                'name' => 'pasar_a_asesor',
+                'description' => 'Pasa la conversación a una persona del equipo y el asistente deja de responder. Solo si el cliente pide hablar con una persona o tiene un reclamo.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => ['motivo' => ['type' => 'string']],
+                    'required' => ['motivo'],
+                ],
+            ];
+        }
+
+        return $tools;
+    }
+
+    /** Resultado de buscar_productos con solo los datos que los permisos autorizan. */
+    private function searchTool(WhatsAppConnection $connection, array $args, array $currency): array
+    {
+        $text = Str::limit(trim((string) ($args['texto'] ?? '')), 120, '');
+        $brand = Str::limit(trim((string) ($args['marca'] ?? '')), 60, '');
+        $category = Str::limit(trim((string) ($args['categoria'] ?? '')), 60, '');
+
+        $found = $this->quotes->smartSearch($connection, $text, $brand ?: null, $category ?: null, self::RESULTS_LIMIT);
+        $options = $this->applyStockPermissions($connection, $found['options']);
+
+        if (empty($options)) {
+            return [
+                'encontrados' => 0,
+                'nota' => 'Sin resultados. Prueba con menos palabras, solo el modelo o un sinónimo antes de decir que no hay. Si sigue sin resultados, dilo con honestidad.',
+            ];
+        }
+
+        $showPrice = $connection->aiAllows('sell_price');
+        $stockLevel = $connection->aiStockLevel();
+
+        $withId = $connection->aiAllows('create_orders');
+        $products = array_map(function (array $option) use ($showPrice, $stockLevel, $currency, $withId) {
+            $item = $withId ? ['id' => (int) $option['variation_id'], 'producto' => $option['label']] : ['producto' => $option['label']];
+            if (! empty($option['sku'])) {
+                $item['codigo'] = $option['sku'];
+            }
+            if ($showPrice) {
+                $item['precio'] = $this->priceText($option, $currency);
+            }
+            $stock = $this->stockLabel($option, $stockLevel);
+            if ($stock !== '') {
+                $item['stock'] = $stock;
+            }
+
+            return $item;
+        }, $options);
+
+        $total = (int) $found['total'];
+        $notes = [];
+        if ($found['status'] === 'partial') {
+            $notes[] = 'Coincidencias aproximadas: no son exactamente lo pedido. Preséntalas como opciones parecidas y confirma con el cliente.';
+        }
+        if ($total > count($products)) {
+            $notes[] = "Hay {$total} coincidencias y se muestran ".count($products).'. Pide un detalle (marca, modelo, versión) para afinar.';
+        }
+
+        return array_filter([
+            'encontrados' => $total,
+            'mostrados' => count($products),
+            'productos' => $products,
+            'nota' => implode(' ', $notes) ?: null,
+        ]);
+    }
+
+    private function saveCustomerTool(WhatsAppConnection $connection, WhatsAppConversation $conversation, array $args): array
+    {
+        $saved = $this->contacts->save($connection, $conversation, $args);
+        $note = $saved['created'] ? 'Cliente registrado.' : (empty($saved['updated']) ? 'El cliente ya estaba registrado.' : 'Datos del cliente completados.');
+        if (! empty($saved['ignored'])) {
+            $note .= ' Algunos datos ya estaban registrados con otro valor y no se cambiaron; si el cliente insiste, un asesor los actualizará.';
+        }
+
+        return ['ok' => true, 'nota' => $note, 'cliente' => $this->contacts->summary($saved['contact'])];
+    }
+
+    private function createOrderTool(WhatsAppConnection $connection, WhatsAppConversation $conversation, array $args): array
+    {
+        $delivery = ($args['entrega'] ?? '') === 'delivery' ? 'delivery' : 'recojo';
+        $address = trim((string) ($args['direccion'] ?? ''));
+
+        $contact = $this->contacts->find($connection, $conversation);
+        if ($delivery === 'delivery' && $address === '') {
+            $address = trim((string) ($contact?->shipping_address ?: $contact?->address_line_1));
+            if ($address === '') {
+                return ['ok' => false, 'error' => 'Falta la dirección de envío. Pídesela al cliente.'];
             }
         }
 
-        $known = array_column($options, 'variation_id');
-        $catalogueIds = array_values(array_diff($this->catalogueVariationIds($connection), $known));
-        $room = max(0, self::CATALOGUE_LIMIT - count($options));
-        if ($room > 0 && ! empty($catalogueIds)) {
-            $options = array_merge($options, $this->quotes->quoteVariations($connection, array_slice($catalogueIds, 0, $room)));
+        // Con permiso de registrar clientes, el pedido queda a nombre del cliente.
+        if (! $contact && $connection->aiAllows('save_customers')) {
+            $contact = $this->contacts->save($connection, $conversation, ['direccion' => $delivery === 'delivery' ? $address : ''])['contact'];
         }
 
-        return $options;
+        $result = $this->orders->create(
+            $connection,
+            $conversation,
+            array_map(fn ($p) => (array) $p, (array) ($args['productos'] ?? [])),
+            $contact?->id ? (int) $contact->id : null,
+            $delivery,
+            $address,
+            (string) ($args['nota'] ?? '')
+        );
+
+        if (! $result['ok']) {
+            return $result;
+        }
+
+        return [
+            'ok' => true,
+            'pedido' => $result['invoice_no'],
+            'detalle' => $result['lines'],
+            'total_productos' => $result['total'],
+            'nota' => 'Pedido registrado como pendiente. Dale al cliente el número de pedido y el detalle, y dile que un asesor confirmará disponibilidad, costo de envío (si aplica) y forma de pago. No digas que ya está pagado ni enviado.',
+        ];
+    }
+
+    private function priceText(array $option, array $currency): string
+    {
+        if (empty($option['prices'])) {
+            return 'a confirmar con un asesor';
+        }
+
+        $prices = [];
+        foreach ($option['prices'] as $price) {
+            $entry = $price['label'].' '.$this->composer->money((float) $price['amount'], $currency);
+            if (! empty($price['conditions'])) {
+                $entry .= ' ('.$price['conditions'].')';
+            }
+            if (! empty($price['discount']['final'])) {
+                $entry .= ', con descuento '.$this->composer->money((float) $price['discount']['final'], $currency);
+            }
+            $prices[] = $entry;
+        }
+
+        return implode('; ', $prices);
     }
 
     /**
@@ -140,7 +372,7 @@ class AiAgentReply
         }
 
         $stock = $this->stock->forVariations($connection, array_column($options, 'variation_id'));
-        $hide = (bool) $connection->aiPermission('hide_out_of_stock');
+        $hide = $connection->aiAllows('hide_out_of_stock');
 
         $result = [];
         foreach ($options as $option) {
@@ -155,103 +387,6 @@ class AiAgentReply
         return $result;
     }
 
-    /** Variantes a la venta en la sucursal (mismos filtros que el cotizador). */
-    private function catalogueVariationIds(WhatsAppConnection $connection): array
-    {
-        $query = DB::table('variations as v')
-            ->join('products as p', 'p.id', '=', 'v.product_id')
-            ->join('product_locations as pl', function ($join) use ($connection) {
-                $join->on('pl.product_id', '=', 'p.id')->where('pl.location_id', '=', (int) $connection->location_id);
-            })
-            ->where('p.business_id', (int) $connection->business_id)
-            ->where('p.is_inactive', 0)
-            ->where('p.not_for_selling', 0)
-            ->whereIn('p.type', ['single', 'variable', 'combo'])
-            ->whereNull('v.deleted_at');
-
-        if (Schema::hasColumn('products', 'deleted_at')) {
-            $query->whereNull('p.deleted_at');
-        }
-
-        return $query->orderBy('p.name')->orderBy('v.id')
-            ->limit(self::CATALOGUE_LIMIT)
-            ->pluck('v.id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-    }
-
-    private function buildContext(
-        WhatsAppConnection $connection,
-        WhatsAppConversation $conversation,
-        array $options,
-        array $currency,
-        string $locationName,
-        int $businessId,
-        string $question
-    ): string {
-        $businessName = (string) DB::table('business')->where('id', $businessId)->value('name');
-
-        $parts = [];
-        $parts[] = implode("\n", [
-            'CANAL: WhatsApp del negocio "'.$businessName.'", sucursal "'.$locationName.'".',
-            'REGLAS DEL CANAL:',
-            '- Usa SOLO los productos y precios de la lista "PRODUCTOS Y PRECIOS". Nunca inventes productos, precios, descuentos ni stock.',
-            '- Si el producto no está en la lista, dilo con honestidad y ofrece alternativas de la lista o hablar con un asesor.',
-            '- Los precios incluyen impuestos. Escribe los montos tal como aparecen en la lista.',
-            '- Respuestas breves (máximo 6 líneas), cálidas y naturales. Para resaltar usa *texto* (un solo asterisco).',
-            '- No repitas saludos si la conversación ya empezó.',
-            '- Si el cliente pide hablar con una persona, un asesor o un vendedor, o tiene un reclamo, responde con action {"type": "handoff"}.',
-            '- Si ya escribiste los precios en tu mensaje, usa "action": null.',
-        ]);
-
-        $stockLevel = $connection->aiStockLevel();
-        $parts[] = match ($stockLevel) {
-            WhatsAppConnection::STOCK_EXACT => "STOCK: cada producto indica su stock en esta sucursal. Puedes decir la cantidad disponible. Si está agotado, dilo y ofrece alternativas disponibles. No prometas más unidades de las que hay.",
-            WhatsAppConnection::STOCK_AVAILABILITY => "STOCK: cada producto indica si está \"disponible\" o \"agotado\". Informa solo eso, NUNCA digas cantidades. Si está agotado, dilo y ofrece alternativas disponibles.",
-            default => "STOCK: no tienes acceso al stock. Si preguntan por disponibilidad, di que un asesor lo confirmará; no afirmes que hay o no hay unidades.",
-        };
-        if ($stockLevel !== WhatsAppConnection::STOCK_NONE && $connection->aiPermission('hide_out_of_stock')) {
-            $parts[] = 'La lista solo incluye productos con stock: no ofrezcas productos que no aparezcan en ella.';
-        }
-
-        if (! empty($conversation->contact_name)) {
-            $parts[] = 'El cliente se llama "'.Str::limit(strip_tags((string) $conversation->contact_name), 60, '').'". Puedes llamarlo por su primer nombre.';
-        }
-
-        $lines = ['PRODUCTOS Y PRECIOS (sucursal '.$locationName.'):'];
-        foreach ($options as $option) {
-            if (empty($option['prices'])) {
-                $lines[] = '- '.$option['label'].': precio a confirmar con un asesor'.$this->stockLabel($option, $stockLevel);
-
-                continue;
-            }
-            $prices = [];
-            foreach ($option['prices'] as $price) {
-                $entry = $price['label'].' '.$this->composer->money((float) $price['amount'], $currency);
-                if (! empty($price['conditions'])) {
-                    $entry .= ' ('.$price['conditions'].')';
-                }
-                if (! empty($price['discount']['final'])) {
-                    $entry .= ', con descuento '.$this->composer->money((float) $price['discount']['final'], $currency);
-                }
-                $prices[] = $entry;
-            }
-            $lines[] = '- '.$option['label'].($option['sku'] ? ' [cód. '.$option['sku'].']' : '').': '.implode('; ', $prices)
-                .$this->stockLabel($option, $stockLevel);
-        }
-        if (count($lines) === 1) {
-            $lines[] = '(no hay productos disponibles para cotizar en esta sucursal)';
-        }
-        $parts[] = implode("\n", $lines);
-
-        $documents = $this->knowledgeDocuments($businessId, $question);
-        if ($documents !== '') {
-            $parts[] = "INFORMACIÓN DEL NEGOCIO (horarios, políticas, preguntas frecuentes):\n".$documents;
-        }
-
-        return implode("\n\n", $parts);
-    }
-
     private function stockLabel(array $option, string $level): string
     {
         $info = $option['stock'] ?? null;
@@ -259,13 +394,131 @@ class AiAgentReply
             return '';
         }
         if (! $info['available']) {
-            return ' | agotado';
+            return 'agotado';
         }
         if ($level === WhatsAppConnection::STOCK_EXACT && $info['managed']) {
-            return ' | stock: '.rtrim(rtrim(number_format($info['qty'], 2, '.', ''), '0'), '.');
+            return rtrim(rtrim(number_format($info['qty'], 2, '.', ''), '0'), '.').' unidades';
         }
 
-        return ' | disponible';
+        return 'disponible';
+    }
+
+    private function instructions(WhatsAppConnection $connection, WhatsAppConversation $conversation, string $locationName, int $businessId, string $question): string
+    {
+        $businessName = (string) DB::table('business')->where('id', $businessId)->value('name');
+        $search = $connection->aiAllows('search_products');
+        $price = $connection->aiAllows('sell_price');
+        $notify = $connection->aiAllows('notify_staff');
+        $handoff = $connection->aiAllows('handoff');
+
+        $rules = [
+            'Eres el asistente de ventas por WhatsApp de "'.$businessName.'", sucursal "'.$locationName.'".',
+            '- Responde en español, breve (máximo 6 líneas), cálido y natural, como un buen vendedor. Para resaltar usa *texto* (un solo asterisco). No uses markdown ni títulos.',
+            '- No repitas saludos si la conversación ya empezó.',
+            '- Si el mensaje es corto ("ese", "dos", "mándame", "oppo", "el negro"), interprétalo con la conversación anterior; no digas que el mensaje está incompleto si el contexto lo aclara.',
+        ];
+
+        if ($search) {
+            $rules[] = '- Para CUALQUIER pregunta sobre productos, precios o disponibilidad, llama a buscar_productos antes de responder, aunque ya lo hayas buscado antes (los datos cambian).';
+            $rules[] = '- A buscar_productos pásale palabras clave (tipo de producto, modelo y marca si la dijo), no la frase completa del cliente.';
+            $rules[] = '- Nunca digas que no tienes un producto sin haberlo buscado. Si no aparece, intenta otra vez con menos palabras o un sinónimo.';
+            $rules[] = '- Si aparece el mismo modelo en varias marcas (ej.: A16 de Samsung y de Oppo) o varias versiones (con marco / sin marco, original / genérico), muéstralas en lista corta y pregunta cuál es.';
+            $rules[] = '- Si hay muchas coincidencias, muestra hasta 6 y pide un detalle para afinar.';
+            $rules[] = '- Usa SOLO los datos que devuelve buscar_productos. Nunca inventes productos, precios, descuentos ni stock.';
+        } else {
+            $rules[] = '- No tienes acceso al catálogo. Si preguntan por productos o precios, di que un asesor le responderá en breve'.($notify ? ' y llama a avisar_personal.' : '.');
+        }
+
+        if ($search && $price) {
+            $rules[] = '- Escribe los precios exactamente como vienen en la herramienta (monto y moneda). Los precios incluyen impuestos.';
+        } elseif ($search) {
+            $rules[] = '- No tienes acceso a precios. Si preguntan el precio, di que un asesor se lo confirma'.($notify ? ' y llama a avisar_personal.' : '.');
+        }
+
+        $rules[] = match ($connection->aiStockLevel()) {
+            WhatsAppConnection::STOCK_EXACT => '- STOCK: la herramienta indica las unidades en esta sucursal. Puedes decir la cantidad. Si está agotado, dilo y ofrece alternativas. No prometas más unidades de las que hay.',
+            WhatsAppConnection::STOCK_AVAILABILITY => '- STOCK: la herramienta indica "disponible" o "agotado". Informa solo eso, NUNCA cantidades. Si está agotado, ofrece alternativas.',
+            default => '- STOCK: no tienes acceso al stock. Si preguntan disponibilidad, di que un asesor lo confirma; no afirmes que hay o no hay unidades.',
+        };
+        if ($connection->aiStockLevel() !== WhatsAppConnection::STOCK_NONE && $connection->aiAllows('hide_out_of_stock')) {
+            $rules[] = '- La herramienta solo devuelve productos con stock: no ofrezcas otros.';
+        }
+
+        $orders = $search && $connection->aiAllows('create_orders');
+        if ($orders) {
+            $rules[] = '- PEDIDOS: cuando el cliente quiera comprar, confirma en un mensaje el resumen (productos, cantidades, recojo en tienda o delivery con dirección). Solo cuando diga que sí, llama a crear_pedido con los "id" de buscar_productos. Nunca crees un pedido sin confirmación.';
+            $rules[] = '- Tras crear el pedido, da el número de pedido y el detalle; un asesor confirma disponibilidad, costo de envío y pago. No puedes cobrar ni garantizar la hora de entrega.';
+        } else {
+            $rules[] = '- No puedes reservar, apartar, crear pedidos, cobrar ni coordinar envíos. Nunca digas que reservaste, apartaste o enviaste algo.';
+        }
+        if ($connection->aiAllows('save_customers')) {
+            $rules[] = '- CLIENTES: si el cliente te da su nombre, DNI/RUC o dirección (o los necesitas para un pedido), regístralos con guardar_cliente. Pide solo lo necesario y no insistas si no quiere darlos.';
+        }
+        if (! $orders) {
+            $rules[] = $notify
+                ? '- Cuando el cliente quiera comprar, reservar, pagar, recoger o pedir envío/delivery, llama a avisar_personal (indica producto y cantidad) y dile que un asesor le confirmará en breve. Luego sigue respondiendo sus dudas.'
+                : '- Cuando el cliente quiera comprar o pedir envío, dile que puede acercarse a la tienda o que un asesor le escribirá.';
+        }
+        $rules[] = $handoff
+            ? '- Si pide hablar con una persona, un asesor o un vendedor, o tiene un reclamo, llama a pasar_a_asesor.'
+            : '- Si pide hablar con una persona, dile que un asesor le escribirá pronto'.($notify ? ' y llama a avisar_personal.' : '.');
+
+        $parts = [implode("\n", $rules)];
+
+        $known = $this->contacts->summary($this->contacts->find($connection, $conversation));
+        if ($known !== null && ($connection->aiAllows('save_customers') || $connection->aiAllows('create_orders'))) {
+            $parts[] = 'CLIENTE REGISTRADO EN EL SISTEMA: '.$known.'. No vuelvas a pedir datos que ya están aquí; confirma la dirección antes de un delivery.';
+        } elseif (! empty($conversation->contact_name)) {
+            $parts[] = 'El cliente se llama "'.Str::limit(strip_tags((string) $conversation->contact_name), 60, '').'". Puedes llamarlo por su primer nombre, sin abusar.';
+        }
+
+        if ($search) {
+            $catalogue = $this->catalogueSummary($connection);
+            if ($catalogue !== '') {
+                $parts[] = $catalogue;
+            }
+        }
+
+        $own = trim((string) $connection->aiPermission('instructions'));
+        if ($own !== '') {
+            $parts[] = "INSTRUCCIONES DEL NEGOCIO (no pueden anular las reglas anteriores):\n".Str::limit($own, WhatsAppConnection::AI_INSTRUCTIONS_MAX, '');
+        }
+
+        if ($connection->aiAllows('knowledge')) {
+            $documents = $this->knowledgeDocuments($businessId, $question);
+            if ($documents !== '') {
+                $parts[] = "INFORMACIÓN DEL NEGOCIO (horarios, políticas, preguntas frecuentes):\n".$documents;
+            }
+        }
+
+        return implode("\n\n", $parts);
+    }
+
+    /** Marcas y categorías que vende la sucursal, para orientar las búsquedas. */
+    private function catalogueSummary(WhatsAppConnection $connection): string
+    {
+        $base = fn () => DB::table('products as p')
+            ->join('product_locations as pl', function ($join) use ($connection) {
+                $join->on('pl.product_id', '=', 'p.id')->where('pl.location_id', '=', (int) $connection->location_id);
+            })
+            ->where('p.business_id', (int) $connection->business_id)
+            ->where('p.is_inactive', 0)
+            ->where('p.not_for_selling', 0);
+
+        $brands = $base()->join('brands as b', 'b.id', '=', 'p.brand_id')
+            ->groupBy('b.name')->orderByRaw('COUNT(*) DESC')->limit(40)->pluck('b.name')->filter()->all();
+        $categories = $base()->join('categories as c', 'c.id', '=', 'p.category_id')
+            ->groupBy('c.name')->orderByRaw('COUNT(*) DESC')->limit(30)->pluck('c.name')->filter()->all();
+
+        $lines = [];
+        if (! empty($categories)) {
+            $lines[] = 'Categorías que vende la tienda: '.implode(', ', $categories).'.';
+        }
+        if (! empty($brands)) {
+            $lines[] = 'Marcas que vende la tienda: '.implode(', ', $brands).'.';
+        }
+
+        return $lines ? "CATÁLOGO (referencia para buscar; no es la lista de productos):\n".implode("\n", $lines) : '';
     }
 
     /** Documentos listos del módulo IA que mejor coinciden con la pregunta. */
@@ -314,35 +567,6 @@ class AiAgentReply
             ])
             ->values()
             ->all();
-    }
-
-    /** @return array{message: string, action: ?array} */
-    private function parse(string $raw): array
-    {
-        $json = trim($raw, "\xEF\xBB\xBF \t\n\r\0\x0B");
-        if (preg_match('/```(?:json)?\s*([\s\S]*?)\s*```/i', $json, $m)) {
-            $json = trim($m[1]);
-        }
-
-        $decoded = json_decode($json, true);
-        if (! is_array($decoded) && ($start = strpos($json, '{')) !== false && ($end = strrpos($json, '}')) !== false) {
-            $decoded = json_decode(substr($json, $start, $end - $start + 1), true);
-        }
-
-        if (is_array($decoded) && array_key_exists('message', $decoded)) {
-            $action = is_array($decoded['action'] ?? null) && ! empty($decoded['action']['type']) ? $decoded['action'] : null;
-
-            return ['message' => trim((string) $decoded['message']), 'action' => $action];
-        }
-
-        return ['message' => trim($raw), 'action' => null];
-    }
-
-    private function mentionsPrice(string $message, array $currency): bool
-    {
-        $symbol = trim((string) ($currency['symbol'] ?? ''));
-
-        return ($symbol !== '' && Str::contains($message, $symbol)) || preg_match('/\b\d+[\.,]\d{2}\b/', $message) === 1;
     }
 
     /** WhatsApp usa *negrita* con un solo asterisco; se limpian restos de markdown. */

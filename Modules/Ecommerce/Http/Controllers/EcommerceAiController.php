@@ -4,6 +4,7 @@ namespace Modules\Ecommerce\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Modules\Ecommerce\Services\EcommerceAccess;
 use Modules\Ecommerce\Utils\EcommerceUtil;
 
 class EcommerceAiController extends Controller
@@ -17,14 +18,16 @@ class EcommerceAiController extends Controller
 
     public function index()
     {
-        $this->authorizeAccess(['ecommerce.manage_store']);
+        // La IA de la tienda se configura en AI Center, que aplica sus propios permisos.
+        abort_unless(EcommerceAccess::canAccessSettings(auth()->user()), 403, 'Unauthorized action.');
 
         return redirect()->route('ai.index');
     }
 
     public function update(Request $request)
     {
-        $this->authorizeAccess(['ecommerce.manage_store']);
+        // La IA de la tienda se configura en AI Center, que aplica sus propios permisos.
+        abort_unless(EcommerceAccess::canAccessSettings(auth()->user()), 403, 'Unauthorized action.');
 
         return redirect()
             ->route('ai.settings')

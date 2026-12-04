@@ -106,7 +106,7 @@ class SunatController extends Controller
         ];
 
         abort_unless(
-            $user && ($user->can('superadmin') || $user->hasAnyPermission($permissions)),
+            $user && ($user->can('superadmin') || collect($permissions)->contains(fn ($permission) => $user->can($permission))),
             403,
             'No tienes permiso para consultar datos de identificación.'
         );

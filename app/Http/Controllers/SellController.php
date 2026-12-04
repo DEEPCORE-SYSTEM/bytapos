@@ -443,7 +443,7 @@ class SellController extends Controller
                             && $row->status == 'final'
                             && ($hasFiscalIntent || $hasSunatDocument)
                             && in_array((string) ($row->sunat_document_status ?? ''), $retryableSunatStates, true)
-                            && ($this->user->can('superadmin') || $this->user->can('sell.create'))) {
+                            && ($this->user->can('superadmin') || $this->user->can('facturacion.resend'))) {
                             $html .= '<li><hr class="dropdown-divider"></li>';
                             $sunatAction = 'Reintentar comprobante SUNAT';
                             $customerDocumentType = (string) ($row->sunat_customer_document_type

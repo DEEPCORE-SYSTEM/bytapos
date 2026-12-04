@@ -219,11 +219,13 @@
                                     <h3 class="card-title fs-6 fw-semibold mb-0">Comprobante de pago</h3>
                                     <p class="text-body-secondary small mb-0">Enviado {{ optional($order->payment_submitted_at)->format('Y-m-d H:i') }}</p>
                                 </div>
+                                @if ($canViewPaymentProof)
                                 <a href="{{ route('ecommerce.orders.payment-proof', $order) }}" class="btn btn-outline-secondary btn-sm">
                                     <i class="fas fa-download"></i> Descargar comprobante
                                 </a>
+                                @endif
                             </div>
-                            @if ($canUpdateOrders && $order->status === 'payment_review')
+                            @if ($canApprovePayments && $order->status === 'payment_review')
                                 <div class="card-body">
                                     <div class="alert alert-info mb-3">
                                         <strong>Verifica importe, operación y titular antes de aprobar.</strong>

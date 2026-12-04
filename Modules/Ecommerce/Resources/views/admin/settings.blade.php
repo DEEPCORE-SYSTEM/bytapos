@@ -113,6 +113,13 @@
                          TAB 1: GENERAL & SUCURSALES
                     ════════════════════════════════════════════════════ --}}
                     <div class="tab-pane fade show active" id="tab-general" role="tabpanel" aria-labelledby="tab-general-btn">
+                        @php
+                            $tabLocked = empty($settingsAccess[\Modules\Ecommerce\Services\EcommerceAccess::SETTINGS_GENERAL]);
+                        @endphp
+                        <fieldset @disabled($tabLocked)>
+                        @if($tabLocked)
+                            <div class="alert alert-info py-2 small"><i class="fas fa-lock"></i> Pestaña de solo lectura para su rol. Al guardar se conservan sus valores actuales.</div>
+                        @endif
                         <div class="row">
                             <div class="col-lg-7">
                                 {{-- Activation Card --}}
@@ -222,12 +229,20 @@
                                 </div>
                             </div>
                         </div>
+                        </fieldset>
                     </div>
 
                     {{-- ═══════════════════════════════════════════════════
                          TAB 2: TEXTOS & PORTADA
                     ════════════════════════════════════════════════════ --}}
                     <div class="tab-pane fade" id="tab-design" role="tabpanel" aria-labelledby="tab-design-btn">
+                        @php
+                            $tabLocked = empty($settingsAccess[\Modules\Ecommerce\Services\EcommerceAccess::SETTINGS_DESIGN]);
+                        @endphp
+                        <fieldset @disabled($tabLocked)>
+                        @if($tabLocked)
+                            <div class="alert alert-info py-2 small"><i class="fas fa-lock"></i> Pestaña de solo lectura para su rol. Al guardar se conservan sus valores actuales.</div>
+                        @endif
                         <div class="card border-0 shadow-sm mb-3">
                             <div class="card-header bg-white py-3">
                                 <h3 class="card-title fs-6 fw-bold mb-0 text-dark">
@@ -320,9 +335,17 @@
                                 @endfor
                             </div>
                         </div>
+                        </fieldset>
                     </div>
 
                     <div class="tab-pane fade" id="tab-commercial" role="tabpanel" aria-labelledby="tab-commercial-btn">
+                        @php
+                            $tabLocked = empty($settingsAccess[\Modules\Ecommerce\Services\EcommerceAccess::SETTINGS_COMMERCIAL]);
+                        @endphp
+                        <fieldset @disabled($tabLocked)>
+                        @if($tabLocked)
+                            <div class="alert alert-info py-2 small"><i class="fas fa-lock"></i> Pestaña de solo lectura para su rol. Al guardar se conservan sus valores actuales.</div>
+                        @endif
                         <div class="card border-0 shadow-sm mb-3 border-success-subtle">
                             <div class="card-header bg-white py-3 border-bottom border-success-subtle">
                                 <div class="d-flex align-items-center justify-content-between">
@@ -424,12 +447,20 @@
                                 </div>
                             </div>
                         </div>
+                        </fieldset>
                     </div>
 
                     {{-- ═══════════════════════════════════════════════════
                          TAB 4: MEDIOS DE PAGO
                     ════════════════════════════════════════════════════ --}}
                     <div class="tab-pane fade" id="tab-payment" role="tabpanel" aria-labelledby="tab-payment-btn">
+                        @php
+                            $tabLocked = empty($settingsAccess[\Modules\Ecommerce\Services\EcommerceAccess::SETTINGS_PAYMENT]);
+                        @endphp
+                        <fieldset @disabled($tabLocked)>
+                        @if($tabLocked)
+                            <div class="alert alert-info py-2 small"><i class="fas fa-lock"></i> Pestaña de solo lectura para su rol. Al guardar se conservan sus valores actuales.</div>
+                        @endif
                         <div class="card border-0 shadow-sm mb-3">
                             <div class="card-header bg-white py-3">
                                 <h3 class="card-title fs-6 fw-bold mb-0 text-dark">
@@ -499,12 +530,20 @@
                                 </div>
                             </div>
                         </div>
+                        </fieldset>
                     </div>
 
                     {{-- ═══════════════════════════════════════════════════
                          TAB 5: CONTACTO & REDES
                     ════════════════════════════════════════════════════ --}}
                     <div class="tab-pane fade" id="tab-contact" role="tabpanel" aria-labelledby="tab-contact-btn">
+                        @php
+                            $tabLocked = empty($settingsAccess[\Modules\Ecommerce\Services\EcommerceAccess::SETTINGS_CONTACT]);
+                        @endphp
+                        <fieldset @disabled($tabLocked)>
+                        @if($tabLocked)
+                            <div class="alert alert-info py-2 small"><i class="fas fa-lock"></i> Pestaña de solo lectura para su rol. Al guardar se conservan sus valores actuales.</div>
+                        @endif
                         <div class="card border-0 shadow-sm mb-3">
                             <div class="card-header bg-white py-3">
                                 <h3 class="card-title fs-6 fw-bold mb-0 text-dark">
@@ -556,6 +595,7 @@
                                 </div>
                             </div>
                         </div>
+                        </fieldset>
                     </div>
 
                 </div>

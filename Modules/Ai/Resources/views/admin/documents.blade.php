@@ -40,6 +40,10 @@
             @endif
 
             <div class="row">
+                @php
+                    $canManage = \Modules\Ai\Utils\AiAccess::can(auth()->user(), \Modules\Ai\Utils\AiAccess::MANAGE_DOCUMENTS);
+                @endphp
+                @if ($canManage)
                 <div class="col-md-4">
                     <div class="card">
                         <div class="card-header">
@@ -108,8 +112,9 @@
                         </form>
                     </div>
                 </div>
+                @endif
 
-                <div class="col-md-8">
+                <div class="{{ $canManage ? 'col-md-8' : 'col-md-12' }}">
                     <div class="card">
                         <div class="card-header">
                             <div>

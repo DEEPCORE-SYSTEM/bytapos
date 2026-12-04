@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Ecommerce\Entities\EcommerceOrder;
 use Modules\Ecommerce\Services\EcommerceOrderWorkflow;
 use Modules\Ecommerce\Services\EcommerceNotificationService;
+use Modules\Ecommerce\Services\EcommerceAccess;
 use Modules\Ecommerce\Utils\EcommerceUtil;
 
 class EcommerceOrderController extends Controller
@@ -29,7 +30,7 @@ class EcommerceOrderController extends Controller
 
     public function index(Request $request)
     {
-        $this->authorizeAccess(['ecommerce.view_orders', 'ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::VIEW_ORDERS]);
 
         $businessId = (int) session()->get('user.business_id');
         $statusOptions = $this->ecommerceUtil->orderStatusOptions();
@@ -39,7 +40,7 @@ class EcommerceOrderController extends Controller
             ->orderBy('name')
             ->pluck('name', 'id');
 
-        $baseQuery = EcommerceOrder::forBusiness($businessId)
+        $baseQuery = EcommerceAccess::restrictOrdersToLocations(EcommerceOrder::forBusiness($businessId), auth()->user())
             ->with(['location', 'contact', 'transaction'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $search = trim((string) $request->input('q'));
@@ -94,7 +95,15 @@ class EcommerceOrderController extends Controller
             return $this->ecommerceUtil->syncLinkedTransactionState($order);
         });
 
+        $user = auth()->user();
+        $canUpdateStatus = EcommerceAccess::can($user, EcommerceAccess::UPDATE_ORDER_STATUS);
+        $canBatchUpdate = EcommerceAccess::can($user, EcommerceAccess::BATCH_UPDATE_STATUS);
+        $canCancelOrders = EcommerceAccess::can($user, EcommerceAccess::CANCEL_ORDERS);
+
         return view('ecommerce::admin.orders.index', compact(
+            'canUpdateStatus',
+            'canBatchUpdate',
+            'canCancelOrders',
             'orders',
             'statusOptions',
             'paymentStatusOptions',
@@ -105,7 +114,7 @@ class EcommerceOrderController extends Controller
 
     public function kanban(Request $request)
     {
-        $this->authorizeAccess(['ecommerce.view_orders', 'ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::VIEW_ORDERS]);
 
         $businessId = (int) session()->get('user.business_id');
         $statusOptions = $this->ecommerceUtil->orderStatusOptions();
@@ -115,7 +124,7 @@ class EcommerceOrderController extends Controller
             ->orderBy('name')
             ->pluck('name', 'id');
 
-        $query = EcommerceOrder::forBusiness($businessId)
+        $query = EcommerceAccess::restrictOrdersToLocations(EcommerceOrder::forBusiness($businessId), auth()->user())
             ->with(['location', 'contact', 'transaction'])
             ->when($request->filled('q'), function ($q) use ($request) {
                 $search = trim((string) $request->input('q'));
@@ -150,7 +159,15 @@ class EcommerceOrderController extends Controller
             'unlinked_orders' => $orders->whereNull('transaction_id')->count(),
         ];
 
+        $user = auth()->user();
+        $canUpdateStatus = EcommerceAccess::can($user, EcommerceAccess::UPDATE_ORDER_STATUS);
+        $canBatchUpdate = EcommerceAccess::can($user, EcommerceAccess::BATCH_UPDATE_STATUS);
+        $canCancelOrders = EcommerceAccess::can($user, EcommerceAccess::CANCEL_ORDERS);
+
         return view('ecommerce::admin.orders.kanban', compact(
+            'canUpdateStatus',
+            'canBatchUpdate',
+            'canCancelOrders',
             'kanbanColumns',
             'statusOptions',
             'paymentStatusOptions',
@@ -161,12 +178,13 @@ class EcommerceOrderController extends Controller
 
     public function quickUpdateStatus(Request $request, EcommerceOrder $order)
     {
-        $this->authorizeAccess(['ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::UPDATE_ORDER_STATUS]);
         $this->ensureOrderBelongsToCurrentBusiness($order);
 
         $validated = $request->validate([
             'status' => ['required', Rule::in(array_keys($this->ecommerceUtil->orderStatusOptions()))],
         ]);
+        $this->authorizeStatusChange($order->status, $validated['status']);
 
         $order->loadMissing('transaction');
         $newStatus = $validated['status'];
@@ -206,7 +224,7 @@ class EcommerceOrderController extends Controller
 
     public function batchUpdateStatus(Request $request)
     {
-        $this->authorizeAccess(['ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::BATCH_UPDATE_STATUS]);
         $businessId = (int) session()->get('user.business_id');
 
         $validated = $request->validate([
@@ -215,7 +233,9 @@ class EcommerceOrderController extends Controller
             'status' => ['required', Rule::in(array_keys($this->ecommerceUtil->orderStatusOptions()))],
         ]);
 
-        $orders = EcommerceOrder::forBusiness($businessId)
+        $this->authorizeStatusChange(null, $validated['status']);
+
+        $orders = EcommerceAccess::restrictOrdersToLocations(EcommerceOrder::forBusiness($businessId), auth()->user())
             ->whereIn('id', $validated['order_ids'])
             ->get();
 
@@ -249,7 +269,7 @@ class EcommerceOrderController extends Controller
 
     public function show(EcommerceOrder $order)
     {
-        $this->authorizeAccess(['ecommerce.view_orders', 'ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::VIEW_ORDERS]);
         $this->ensureOrderBelongsToCurrentBusiness($order);
 
         $order->load(['location', 'contact', 'statusUpdater', 'transaction', 'sales.location', 'sales.transaction', 'reservations']);
@@ -260,16 +280,27 @@ class EcommerceOrderController extends Controller
 
         $statusOptions = $this->ecommerceUtil->orderStatusOptions();
         $paymentStatusOptions = $this->ecommerceUtil->paymentStatusOptions();
-        $canUpdateOrders = $this->ecommerceUtil->userCanAccess(auth()->user(), ['ecommerce.update_orders']);
+        $user = auth()->user();
+        $canUpdateOrders = EcommerceAccess::can($user, EcommerceAccess::UPDATE_ORDER_STATUS);
+        $canCancelOrders = EcommerceAccess::can($user, EcommerceAccess::CANCEL_ORDERS);
+        $canViewPaymentProof = EcommerceAccess::can($user, EcommerceAccess::VIEW_PAYMENT_PROOF);
+        $canApprovePayments = EcommerceAccess::can($user, EcommerceAccess::APPROVE_PAYMENTS);
+        if (! $canCancelOrders && $order->status !== 'cancelled') {
+            unset($statusOptions['cancelled']);
+        }
 
-        return view('ecommerce::admin.orders.show', compact('order', 'statusOptions', 'paymentStatusOptions', 'canUpdateOrders', 'fulfillmentLocations'));
+        return view('ecommerce::admin.orders.show', compact(
+            'order', 'statusOptions', 'paymentStatusOptions', 'fulfillmentLocations',
+            'canUpdateOrders', 'canCancelOrders', 'canViewPaymentProof', 'canApprovePayments'
+        ));
     }
 
     public function update(Request $request, EcommerceOrder $order)
     {
-        $this->authorizeAccess(['ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::UPDATE_ORDER_STATUS]);
         $this->ensureOrderBelongsToCurrentBusiness($order);
 
+        $this->authorizeStatusChange($order->status, (string) $request->input('status'));
         $validated = $request->validate([
             'status' => ['required', Rule::in(array_keys($this->ecommerceUtil->orderStatusOptions()))],
             'payment_status' => ['required', Rule::in(array_keys($this->ecommerceUtil->paymentStatusOptions()))],
@@ -310,7 +341,7 @@ class EcommerceOrderController extends Controller
 
     public function downloadPaymentProof(EcommerceOrder $order)
     {
-        $this->authorizeAccess(['ecommerce.view_orders', 'ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::VIEW_PAYMENT_PROOF]);
         $this->ensureOrderBelongsToCurrentBusiness($order);
         $disk = ! empty($order->payment_proof_path) && Storage::disk('private')->exists($order->payment_proof_path)
             ? 'private'
@@ -322,7 +353,7 @@ class EcommerceOrderController extends Controller
 
     public function approvePayment(EcommerceOrder $order)
     {
-        $this->authorizeAccess(['ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::APPROVE_PAYMENTS]);
         $this->ensureOrderBelongsToCurrentBusiness($order);
 
         try {
@@ -351,7 +382,7 @@ class EcommerceOrderController extends Controller
 
     public function rejectPayment(Request $request, EcommerceOrder $order)
     {
-        $this->authorizeAccess(['ecommerce.update_orders']);
+        $this->authorizeAccess([EcommerceAccess::APPROVE_PAYMENTS]);
         $this->ensureOrderBelongsToCurrentBusiness($order);
         $validated = $request->validate(['reason' => 'required|string|max:1000']);
 
@@ -412,6 +443,15 @@ class EcommerceOrderController extends Controller
     private function ensureOrderBelongsToCurrentBusiness(EcommerceOrder $order): void
     {
         abort_if((int) $order->business_id !== (int) session()->get('user.business_id'), 404);
+        abort_unless(EcommerceAccess::canSeeOrderLocation(auth()->user(), (int) $order->location_id), 404);
+    }
+
+    /** Cancelar un pedido exige su propio permiso, además del de cambiar estado. */
+    private function authorizeStatusChange(?string $currentStatus, string $newStatus): void
+    {
+        if ($newStatus === 'cancelled' && $currentStatus !== 'cancelled') {
+            $this->authorizeAccess([EcommerceAccess::CANCEL_ORDERS]);
+        }
     }
 
     private function syncLinkedTransactionOrderState(EcommerceOrder $order): void

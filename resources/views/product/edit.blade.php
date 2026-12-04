@@ -58,7 +58,7 @@
               <div class="mb-3">
                 <label for="unit_id" class="form-label">{{ __('product.unit') }}:*</label>
                 <div class="input-group input-group-sm">
-                  <select name="unit_id" id="unit_id" class="form-select form-select-sm select2 w-100" required>
+                  <select name="unit_id" id="unit_id" class="form-select form-select-sm select2" required>
                     <option value="">{{ __('messages.please_select') }}</option>
                     @foreach($units as $key => $value)
                       <option value="{{ $key }}" {{ old('unit_id', $product->unit_id) == $key ? 'selected' : '' }}>
@@ -93,7 +93,7 @@
               <div class="mb-3">
                 <label for="brand_id" class="form-label">{{ __('product.brand') }}:</label>
                 <div class="input-group input-group-sm">
-                  <select name="brand_id" id="brand_id" class="form-select form-select-sm select2 w-100">
+                  <select name="brand_id" id="brand_id" class="form-select form-select-sm select2">
                     <option value="">{{ __('messages.please_select') }}</option>
                     @foreach($brands as $key => $value)
                       <option value="{{ $key }}" {{ old('brand_id', $product->brand_id) == $key ? 'selected' : '' }}>

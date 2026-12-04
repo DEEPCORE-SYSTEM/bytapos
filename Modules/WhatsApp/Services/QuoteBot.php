@@ -75,7 +75,7 @@ class QuoteBot
             $ai = $this->aiAgent->reply($connection, $conversation, $message);
             if ($ai !== null) {
                 $aiContext = ['options' => [], 'misses' => 0];
-                $this->send($connection, $conversation, $message, $ai['reply'], $aiContext, $ai['handoff'], $ai['handoff']);
+                $this->send($connection, $conversation, $message, $ai['reply'], $aiContext, $ai['handoff'], $ai['attention'] ?? $ai['handoff']);
 
                 return;
             }

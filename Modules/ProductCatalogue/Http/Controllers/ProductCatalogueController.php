@@ -154,6 +154,9 @@ class ProductCatalogueController extends Controller
         if (! (auth()->user()->can('superadmin') || $this->moduleUtil->hasThePermissionInSubscription($business_id, 'productcatalogue_module'))) {
             abort(403, 'Unauthorized action.');
         }
+        if (! (auth()->user()->can('superadmin') || auth()->user()->can('productcatalogue.generate_qr'))) {
+            abort(403, 'Unauthorized action.');
+        }
 
         $business_id = request()->session()->get('user.business_id');
         $business_locations = BusinessLocation::forDropdown($business_id);

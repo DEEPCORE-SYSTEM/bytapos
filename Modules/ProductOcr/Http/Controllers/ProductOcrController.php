@@ -15,7 +15,7 @@ class ProductOcrController extends Controller
 {
     public function clean(Request $request, LabelAnalyzer $analyzer)
     {
-        abort_unless($request->user()?->can('product.create'), 403);
+        abort_unless($request->user()?->can('product.create') && ($request->user()->can('superadmin') || $request->user()->can('productocr.use')), 403);
         $validated = $request->validate(['image' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000']]);
         try { return response()->json($analyzer->removeLabel($validated['image'])); }
         catch (RuntimeException $e) { return response()->json(['message' => $e->getMessage()], 422); }
@@ -23,7 +23,7 @@ class ProductOcrController extends Controller
 
     public function analyze(Request $request, LabelAnalyzer $analyzer)
     {
-        abort_unless($request->user()?->can('product.create'), 403);
+        abort_unless($request->user()?->can('product.create') && ($request->user()->can('superadmin') || $request->user()->can('productocr.use')), 403);
         $validated = $request->validate([
             'image' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'],
             'barcode' => ['nullable', 'string', 'max:100'],

@@ -2,5 +2,5 @@
 
 return [
     'name' => 'Ai',
-    'module_version' => '1.0',
+    'module_version' => '1.1',
 ];

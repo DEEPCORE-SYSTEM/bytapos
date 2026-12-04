@@ -1570,9 +1570,11 @@ class ProductController extends Controller
 
                 DB::beginTransaction();
 
-                $products = Product::where('business_id', $business_id)
+                Product::where('business_id', $business_id)
                     ->whereIn('id', $selected_products)
-                    ->update(['is_inactive' => 1]);
+                    ->where('is_inactive', 0)
+                    ->lockForUpdate()
+                    ->eachById(fn (Product $product) => $product->update(['is_inactive' => 1]));
 
                 DB::commit();
             }
@@ -1603,7 +1605,8 @@ class ProductController extends Controller
                 $business_id = request()->session()->get('user.business_id');
                 $product = Product::where('id', $id)
                     ->where('business_id', $business_id)
-                    ->update(['is_inactive' => 0]);
+                    ->first();
+                $product?->update(['is_inactive' => 0]);
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.updated_success'),
