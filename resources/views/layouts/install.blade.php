@@ -7,7 +7,7 @@
             <meta http-equiv="X-UA-Compatible" content="IE=edge">
             <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
             <meta name="csrf-token" content="{{ csrf_token() }}">
-            <title>@yield('title') - {{ config('app.name', 'POS') }}</title>
+            <title>@yield('title') - {{ config('app.name', 'BytaPOS') }}</title>
             @include('layouts.partials.css')
             <!--[if lt IE 9]>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.3/html5shiv.min.js"></script>

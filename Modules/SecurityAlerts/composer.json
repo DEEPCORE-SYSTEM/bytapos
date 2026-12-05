@@ -1,6 +1,22 @@
 {
-    "name": "twf/security-alerts",
+    "name": "bytahex/security-alerts",
     "description": "Alertas privadas de seguridad",
-    "autoload": {"psr-4": {"Modules\\SecurityAlerts\\": ""}},
-    "extra": {"laravel": {"providers": ["Modules\\SecurityAlerts\\Providers\\SecurityAlertsServiceProvider"]}}
+    "authors": [
+        {
+            "name": "Bytahex",
+            "email": "esaugonzalesrimache@gmail.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Modules\\SecurityAlerts\\": ""
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\SecurityAlerts\\Providers\\SecurityAlertsServiceProvider"
+            ]
+        }
+    }
 }

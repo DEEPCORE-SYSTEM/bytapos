@@ -496,7 +496,7 @@ $(document).ready(function () {
     $("#upload_image").fileinput(img_fileinput_setting);
 
     if ($("textarea#product_description").length > 0) {
-        tinymce.init({
+        initRichTextEditor({
             selector: "textarea#product_description",
             height: 250,
         });

@@ -210,4 +210,6 @@ return [
     'new_message_from_superadmin' => 'New message from superadmin',
     'registered_on' => 'Registered on',
     'map_box_access_token' => 'Mapbox access token',
+
+    'delete_business_confirmation' => 'Once deleted, you will not be able to recover this business!',
 ];

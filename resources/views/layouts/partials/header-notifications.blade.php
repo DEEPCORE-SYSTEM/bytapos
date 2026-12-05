@@ -1,7 +1,10 @@
 @php
-    $all_notifications = auth()->user()->notifications;
-    $unread_notifications = $all_notifications->where('read_at', null);
-    $total_unread = count($unread_notifications);
+    $notification_counts = auth()->user()->notifications()
+        ->reorder()
+        ->selectRaw('COUNT(*) AS total, COUNT(CASE WHEN read_at IS NULL THEN 1 END) AS unread')
+        ->toBase()
+        ->first();
+    $total_unread = (int) $notification_counts->unread;
 @endphp
 
 <style>
@@ -54,7 +57,7 @@
                 <i class="fas fa-spinner fa-spin text-primary me-2"></i> Cargando notificaciones...
             </li>
         </ul>
-        @if (count($all_notifications) > 10)
+        @if ($notification_counts->total > 10)
             <li class="footer load_more_li p-2 border-top bg-light text-center" style="list-style: none;">
                 <a href="#" class="btn btn-sm btn-link text-primary fw-semibold text-decoration-none load_more_notifications">
                     @lang('lang_v1.load_more') <i class="fas fa-chevron-down ms-1"></i>

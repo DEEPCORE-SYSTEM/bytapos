@@ -5,6 +5,8 @@ $hide_tax = 'd-none';
 }
 $currency_precision = config('constants.currency_precision', 2);
 $quantity_precision = config('constants.quantity_precision', 2);
+$p_cur = ! empty($currency_details->purchase_in_diff_currency) ? ' (' . $currency_details->code . ')' : '';
+$b_cur = ! empty($currency_details->purchase_in_diff_currency) ? ' (' . session('currency')['code'] . ')' : '';
 @endphp
 <div class="table-responsive">
 <table class="table align-middle table-sm table-th-green text-center table-striped"
@@ -14,18 +16,18 @@ id="purchase_entry_table">
 <th>#</th>
 <th>@lang( 'product.product_name' )</th>
 <th>@if(empty($is_purchase_order)) @lang( 'purchase.purchase_quantity' ) @else @lang( 'lang_v1.order_quantity' ) @endif</th>
-<th>@lang( 'lang_v1.unit_cost_before_discount' )</th>
+<th>@lang( 'lang_v1.unit_cost_before_discount' ){{ $p_cur }}</th>
 <th>@lang( 'lang_v1.discount_percent' )</th>
-<th>@lang( 'purchase.unit_cost_before_tax' )</th>
-<th class="{{$hide_tax}}">@lang( 'purchase.subtotal_before_tax' )</th>
-<th class="{{$hide_tax}}">@lang( 'purchase.product_tax' )</th>
-<th class="{{$hide_tax}}">@lang( 'purchase.net_cost' )</th>
-<th>@lang( 'purchase.line_total' )</th>
+<th>@lang( 'purchase.unit_cost_before_tax' ){{ $p_cur }}</th>
+<th class="{{$hide_tax}}">@lang( 'purchase.subtotal_before_tax' ){{ $p_cur }}</th>
+<th class="{{$hide_tax}}">@lang( 'purchase.product_tax' ){{ $p_cur }}</th>
+<th class="{{$hide_tax}}">@lang( 'purchase.net_cost' ){{ $p_cur }}</th>
+<th>@lang( 'purchase.line_total' ){{ $p_cur }}</th>
 <th class="@if(!session('business.enable_editing_product_from_purchase') || !empty($is_purchase_order)) d-none @endif">
 @lang( 'lang_v1.profit_margin' )
 </th>
 @if(empty($is_purchase_order))
-<th>@lang( 'purchase.unit_selling_price') <small>(@lang('product.inc_of_tax'))</small></th>
+<th>@lang( 'purchase.unit_selling_price'){{ $b_cur }} <small>(@lang('product.inc_of_tax'))</small></th>
 @if(session('business.enable_lot_number'))
 <th>
 @lang('lang_v1.lot_number')

@@ -10,11 +10,11 @@
             <div class="card-header">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <span>
-                        OAuth Clients
+                        {{ $t('oauth_clients') }}
                     </span>
 
                     <a class="action-link" tabindex="-1" @click="showCreateClientForm">
-                        Create New Client
+                        {{ $t('create_new_client') }}
                     </a>
                 </div>
             </div>
@@ -22,15 +22,15 @@
             <div class="card-body">
                 <!-- Current Clients -->
                 <p class="mb-0" v-if="clients.length === 0">
-                    You have not created any OAuth clients.
+                    {{ $t('no_oauth_clients') }}
                 </p>
 
                 <table class="table table-borderless mb-0" v-if="clients.length > 0">
                     <thead>
                         <tr>
-                            <th>Client ID</th>
-                            <th>Name</th>
-                            <th>Secret</th>
+                            <th>{{ $t('client_id') }}</th>
+                            <th>{{ $t('name') }}</th>
+                            <th>{{ $t('client_secret') }}</th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -56,14 +56,14 @@
                             <!-- Edit Button -->
                             <td style="vertical-align: middle;">
                                 <a class="action-link" tabindex="-1" @click="edit(client)">
-                                    Edit
+                                    {{ $t('edit') }}
                                 </a>
                             </td>
 
                             <!-- Delete Button -->
                             <td style="vertical-align: middle;">
                                 <a class="action-link text-danger" @click="destroy(client)">
-                                    Delete
+                                    {{ $t('delete') }}
                                 </a>
                             </td>
                         </tr>
@@ -78,7 +78,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h4 class="modal-title">
-                            Create Client
+                            {{ $t('create_client') }}
                         </h4>
 
                         <button type="button" class="close" data-bs-dismiss="modal" aria-hidden="true">&times;</button>
@@ -87,7 +87,7 @@
                     <div class="modal-body">
                         <!-- Form Errors -->
                         <div class="alert alert-danger" v-if="createForm.errors.length > 0">
-                            <p class="mb-0"><strong>Whoops!</strong> Something went wrong!</p>
+                            <p class="mb-0"><strong>{{ $t('whoops') }}</strong> {{ $t('something_went_wrong') }}</p>
                             <br>
                             <ul>
                                 <li v-for="error in createForm.errors">
@@ -100,28 +100,28 @@
                         <form role="form">
                             <!-- Name -->
                             <div class="form-group row">
-                                <label class="col-md-3 col-form-label">Name</label>
+                                <label class="col-md-3 col-form-label">{{ $t('name') }}</label>
 
                                 <div class="col-md-9">
                                     <input id="create-client-name" type="text" class="form-control"
                                                                 @keyup.enter="store" v-model="createForm.name">
 
                                     <span class="form-text text-muted">
-                                        Something your users will recognize and trust.
+                                        {{ $t('oauth_name_help') }}
                                     </span>
                                 </div>
                             </div>
 
                             <!-- Redirect URL -->
                             <div class="form-group row">
-                                <label class="col-md-3 col-form-label">Redirect URL</label>
+                                <label class="col-md-3 col-form-label">{{ $t('redirect_url') }}</label>
 
                                 <div class="col-md-9">
                                     <input type="text" class="form-control" name="redirect"
                                                     @keyup.enter="store" v-model="createForm.redirect">
 
                                     <span class="form-text text-muted">
-                                        Your application's authorization callback URL.
+                                        {{ $t('oauth_redirect_help') }}
                                     </span>
                                 </div>
                             </div>
@@ -130,10 +130,10 @@
 
                     <!-- Modal Actions -->
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ $t('close') }}</button>
 
                         <button type="button" class="btn btn-primary" @click="store">
-                            Create
+                            {{ $t('create') }}
                         </button>
                     </div>
                 </div>
@@ -146,7 +146,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h4 class="modal-title">
-                            Edit Client
+                            {{ $t('edit_client') }}
                         </h4>
 
                         <button type="button" class="close" data-bs-dismiss="modal" aria-hidden="true">&times;</button>
@@ -155,7 +155,7 @@
                     <div class="modal-body">
                         <!-- Form Errors -->
                         <div class="alert alert-danger" v-if="editForm.errors.length > 0">
-                            <p class="mb-0"><strong>Whoops!</strong> Something went wrong!</p>
+                            <p class="mb-0"><strong>{{ $t('whoops') }}</strong> {{ $t('something_went_wrong') }}</p>
                             <br>
                             <ul>
                                 <li v-for="error in editForm.errors">
@@ -168,28 +168,28 @@
                         <form role="form">
                             <!-- Name -->
                             <div class="form-group row">
-                                <label class="col-md-3 col-form-label">Name</label>
+                                <label class="col-md-3 col-form-label">{{ $t('name') }}</label>
 
                                 <div class="col-md-9">
                                     <input id="edit-client-name" type="text" class="form-control"
                                                                 @keyup.enter="update" v-model="editForm.name">
 
                                     <span class="form-text text-muted">
-                                        Something your users will recognize and trust.
+                                        {{ $t('oauth_name_help') }}
                                     </span>
                                 </div>
                             </div>
 
                             <!-- Redirect URL -->
                             <div class="form-group row">
-                                <label class="col-md-3 col-form-label">Redirect URL</label>
+                                <label class="col-md-3 col-form-label">{{ $t('redirect_url') }}</label>
 
                                 <div class="col-md-9">
                                     <input type="text" class="form-control" name="redirect"
                                                     @keyup.enter="update" v-model="editForm.redirect">
 
                                     <span class="form-text text-muted">
-                                        Your application's authorization callback URL.
+                                        {{ $t('oauth_redirect_help') }}
                                     </span>
                                 </div>
                             </div>
@@ -198,10 +198,10 @@
 
                     <!-- Modal Actions -->
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ $t('close') }}</button>
 
                         <button type="button" class="btn btn-primary" @click="update">
-                            Save Changes
+                            {{ $t('save_changes') }}
                         </button>
                     </div>
                 </div>

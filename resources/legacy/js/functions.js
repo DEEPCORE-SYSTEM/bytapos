@@ -309,7 +309,7 @@ function __select2(selector) {
 }
 
 function update_font_size() {
-    var font_size = window.SystemConsent?.getPreference("upos_font_size");
+    var font_size = window.SystemConsent?.getPreference("bytapos_font_size");
     var font_size_array = [];
     font_size_array["s"] = " - 3px";
     font_size_array["m"] = "";
@@ -615,7 +615,7 @@ function __clear_page_leave_confirmation(form) {
 
 //initialize tinyMCE editor for invoice template
 function init_tinymce(editor_id) {
-    tinymce.init({
+    initRichTextEditor({
         selector: "textarea#" + editor_id,
         plugins: [
             "advlist",
@@ -644,7 +644,7 @@ function init_tinymce(editor_id) {
             " bullist numlist outdent indent | link image | preview fullpage | " +
             "forecolor backcolor",
         menu: {
-            favs: { title: "My Favorites", items: "code | searchreplace" },
+            favs: { title: LANG.my_favorites, items: "code | searchreplace" },
         },
         menubar: "favs file edit view insert format tools table help",
     });

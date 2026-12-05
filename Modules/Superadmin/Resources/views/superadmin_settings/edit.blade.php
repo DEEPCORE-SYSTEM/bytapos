@@ -62,13 +62,13 @@
     <script type="text/javascript">
         $(document).ready(function() {
             if ($('#welcome_email_body').length) {
-                tinymce.init({
+                initRichTextEditor({
                     selector: 'textarea#welcome_email_body',
                 });
             }
 
             if ($('#superadmin_register_tc').length) {
-                tinymce.init({
+                initRichTextEditor({
                     selector: 'textarea#superadmin_register_tc'
                 });
             }

@@ -155,7 +155,7 @@
         e.preventDefault();
         swal({
             title: LANG.sure,
-            text: "Once deleted, you will not be able to recover this business!",
+            text: @json(__('superadmin::lang.delete_business_confirmation')),
             icon: "warning",
             buttons: true,
             dangerMode: true,

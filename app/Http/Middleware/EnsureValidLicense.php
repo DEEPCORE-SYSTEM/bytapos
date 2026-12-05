@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Aplica la licencia Bytahex. Es middleware GLOBAL: cubre todas las rutas
  * (web, api, Connector y módulos), no solo las de un grupo.
  *
- *  - sin licencia válida: solo instalación, autenticación y gestión de licencia;
+ *  - sin licencia válida: solo autenticación y gestión de licencia;
  *  - modo restringido: se permiten consultas e impresión (GET/HEAD sin efectos),
  *    se bloquean escrituras nuevas; nunca se borran ni alteran datos;
  *  - SaaS (licencia firmada con plan "saas"): no interviene.
@@ -21,7 +21,6 @@ class EnsureValidLicense
 {
     /** Rutas siempre disponibles. */
     private const EXEMPT = [
-        'install', 'install/*', 'install-start',
         'login', 'logout', 'password/*', 'email/*',
         'bytahex/license', 'bytahex/license/*',
         'up',
@@ -32,8 +31,6 @@ class EnsureValidLicense
         'security-alerts/webhook',
     ];
 
-    private const INSTALL = ['install', 'install/*', 'install-start'];
-
     /** Registro de la primera empresa (solo mientras no exista ninguna). */
     private const FIRST_BUSINESS = ['business/register', 'business/register/*'];
 
@@ -41,9 +38,11 @@ class EnsureValidLicense
 
     public function handle(Request $request, Closure $next): Response
     {
-        // Sin .env la aplicación no está instalada: solo el instalador.
+        // Sin .env la aplicación no está configurada. No hay instalador web:
+        // BytaPOS se instala desde la terminal (php artisan migrate --seed).
         if (! file_exists(base_path('.env'))) {
-            return $request->is(...self::INSTALL) ? $next($request) : redirect('/install-start');
+            return response('BytaPOS no está configurado en este servidor.', 503)
+                ->header('Content-Type', 'text/plain; charset=UTF-8');
         }
 
         if ($request->is(...self::EXEMPT)) {

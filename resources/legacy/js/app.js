@@ -2865,14 +2865,14 @@ function getTotalUnreadNotifications() {
 
 $(document).on("shown.bs.modal", ".view_modal", function (e) {
     if ($(this).find("#email_body").length) {
-        tinymce.init({
+        initRichTextEditor({
             selector: "textarea#email_body",
         });
     }
 });
 $(document).on("hidden.bs.modal", ".view_modal", function (e) {
     if ($(this).find("#email_body").length) {
-        tinymce.remove("textarea#email_body");
+        removeRichTextEditor("textarea#email_body");
     }
 
     //check if modal opened then make it scrollable
@@ -2881,12 +2881,12 @@ $(document).on("hidden.bs.modal", ".view_modal", function (e) {
     }
 });
 $(document).on("shown.bs.modal", ".quick_add_product_modal", function (e) {
-    tinymce.init({
+    initRichTextEditor({
         selector: "textarea#product_description",
     });
 });
 $(document).on("hidden.bs.modal", ".quick_add_product_modal", function (e) {
-    tinymce.remove("textarea#product_description");
+    removeRichTextEditor("textarea#product_description");
 });
 
 $(window).scroll(function () {

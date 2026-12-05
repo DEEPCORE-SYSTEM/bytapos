@@ -68,4 +68,10 @@ return [
     'attach_document' => 'Attach Document',
     'download_document' => 'Download Document',
     'max_file_size' => 'Max File size: :sizeMB',
+    'equivalent_in_base' => 'Equivalent in :currency',
+    'payment_in_purchase_currency_help' => 'Enter the payment amount in <strong>:purchase</strong>, like the total. On save it is recorded converted to <strong>:base</strong> using the exchange rate.',
+    'base_paid' => 'paid',
+    'base_due' => 'due',
+    'exchange_rate_used' => 'Exchange rate used',
+    'original_purchase_total' => 'Original total (:currency)',
 ];

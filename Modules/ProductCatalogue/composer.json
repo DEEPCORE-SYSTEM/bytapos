@@ -1,10 +1,10 @@
 {
-    "name": "nwidart/productcatalogue",
+    "name": "bytahex/product-catalogue",
     "description": "",
     "authors": [
         {
-            "name": "Nicolas Widart",
-            "email": "n.widart@gmail.com"
+            "name": "Bytahex",
+            "email": "esaugonzalesrimache@gmail.com"
         }
     ],
     "extra": {
@@ -12,9 +12,7 @@
             "providers": [
                 "Modules\\ProductCatalogue\\Providers\\ProductCatalogueServiceProvider"
             ],
-            "aliases": {
-                
-            }
+            "aliases": {}
         }
     },
     "autoload": {

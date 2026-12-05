@@ -42,7 +42,7 @@
 <script type="text/javascript">
 $('textarea.ckeditor').each( function(){
 var editor_id = $(this).attr('id');
-tinymce.init({
+initRichTextEditor({
 selector: 'textarea#'+editor_id,
 });
 });

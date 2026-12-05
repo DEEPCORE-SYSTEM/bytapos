@@ -3,7 +3,18 @@
     const key = 'system_cookie_consent';
     const version = 1;
     const lifetime = 180 * 24 * 60 * 60 * 1000;
-    const preferenceKeys = ['upos_font_size', 'upos_sidebar_collapse', 'upos_app_tour_shown'];
+    const preferenceKeys = ['bytapos_font_size', 'bytapos_sidebar_collapse', 'bytapos_app_tour_shown'];
+    // Migración única: pasa las preferencias guardadas con el prefijo antiguo "upos_" al nuevo.
+    preferenceKeys.forEach(function (name) {
+        const legacy = 'upos_' + name.slice('bytapos_'.length);
+        try {
+            const value = localStorage.getItem(legacy);
+            if (value !== null) {
+                if (localStorage.getItem(name) === null) localStorage.setItem(name, value);
+                localStorage.removeItem(legacy);
+            }
+        } catch (_) {}
+    });
     let choice = null;
     try {
         const saved = JSON.parse(localStorage.getItem(key));

@@ -58,7 +58,7 @@ $(document).ready(function() {
         var data = e.params.data;
         $('#pay_term_number').val(data.pay_term_number);
         $('#pay_term_type').val(data.pay_term_type);
-        $('#advance_balance_text').text(__currency_trans_from_en(data.balance), true);
+        $('#advance_balance_text').text(__currency_trans_from_en(data.balance, true));
         $('#advance_balance').val(data.balance);
         set_supplier_address(data);
     });
@@ -1061,6 +1061,8 @@ function update_grand_total() {
 
     $('#payment_due').text(__currency_trans_from_en(due, true, true));
 
+    update_purchase_base_currency_equivalents();
+
     //__currency_convert_recursively($(document));
 }
 $(document).on('change', 'input.payment-amount', function() {
@@ -1068,6 +1070,38 @@ $(document).on('change', 'input.payment-amount', function() {
     var grand_total = __read_number($('input#grand_total_hidden'), true);
     var bal = grand_total - payment;
     $('#payment_due').text(__currency_trans_from_en(bal, true, true));
+    update_purchase_base_currency_equivalents();
+});
+
+function get_purchase_exchange_rate() {
+    var rate = parseFloat($('input#exchange_rate').val());
+    return isNaN(rate) || rate <= 0 ? 1 : rate;
+}
+
+//Muestra en moneda base (la de la empresa) el total y el saldo que se escriben en moneda de compra.
+function update_purchase_base_currency_equivalents() {
+    if ($('.purchase_base_equivalent').length == 0) {
+        return;
+    }
+    var rate = get_purchase_exchange_rate();
+    var grand_total = __read_number($('input#grand_total_hidden'), true);
+    var payment = $('input.payment-amount').length ? __read_number($('input.payment-amount'), true) : 0;
+
+    $('#grand_total_base').text(__currency_trans_from_en(grand_total * rate, true));
+    $('#payment_amount_base').text(__currency_trans_from_en(payment * rate, true));
+    $('#payment_due_base').text(__currency_trans_from_en((grand_total - payment) * rate, true));
+    $('.purchase_base_equivalent').toggleClass('d-none', rate == 1);
+}
+
+//Al cambiar la tasa: los costos siguen en moneda de compra y el precio de venta en moneda base,
+//así que solo cambian el margen y los equivalentes.
+$(document).on('change', 'input#exchange_rate', function() {
+    $('#purchase_entry_table tbody tr').each(function() {
+        if ($(this).find('input.default_sell_price').length) {
+            update_inline_profit_percentage($(this));
+        }
+    });
+    update_purchase_base_currency_equivalents();
 });
 
 function update_table_sr_number() {
@@ -1123,7 +1157,8 @@ $(document).on('click', 'button#submit_purchase_form', function(e) {
     amount_element = payment_row.find('.payment-amount');
     account_dropdown = payment_row.find('.account-dropdown');
     if (payment_type == 'advance') {
-        max_value = $('#advance_balance').val();
+        //El saldo a favor está en moneda base; el pago se escribe en moneda de compra.
+        max_value = parseFloat($('#advance_balance').val() || 0) / get_purchase_exchange_rate();
         msg = $('#advance_balance').data('error-msg');
         amount_element.rules('add', {
             'max-value': max_value,

@@ -5,7 +5,7 @@
 <html lang="{{ $locale }}">
 
     <head>
-    <script src="{{ asset('js/cookie-consent.js') }}?v=1"></script>
+    <script src="{{ asset('js/cookie-consent.js') }}?v=2"></script>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">

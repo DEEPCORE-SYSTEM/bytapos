@@ -194,4 +194,13 @@ return [
     'offline_payment_details_tooltip' => 'Instrucciones de pago sin conexión, como detalles de la cuenta bancaria',
     'allow_registration' => 'Permitir registro',
     'flutterwave_help_text' => 'Haga clic en este enlace para comprobar las monedas admitidas para flutterwave',
+
+    'last_transaction_date' => 'Fecha de la última transacción',
+    'no_transaction_since' => 'Sin transacciones desde',
+    'registered_on' => 'Registrado el',
+    'owner_number' => 'Número del propietario',
+    'business_contact_number' => 'Números de contacto del negocio',
+    'current_subscription' => 'Suscripción actual',
+
+    'delete_business_confirmation' => 'Una vez eliminado, no podrá recuperar este negocio.',
 ];

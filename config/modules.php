@@ -83,10 +83,10 @@ return [
     ],
 
     'composer' => [
-        'vendor' => 'nwidart',
+        'vendor' => 'bytahex',
         'author' => [
-            'name' => 'Nicolas Widart',
-            'email' => 'n.widart@gmail.com',
+            'name' => 'Bytahex',
+            'email' => 'esaugonzalesrimache@gmail.com',
         ],
     ],
     'cache' => [
@@ -99,15 +99,6 @@ return [
         'files' => 'register',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Module availability
-    |--------------------------------------------------------------------------
-    |
-    | A module is available whenever its directory and module.json exist.
-    | Whether it is installed is tracked separately in the system table.
-    |
-    */
     'activators' => [
         'always' => [
             'class' => AlwaysAvailableActivator::class,

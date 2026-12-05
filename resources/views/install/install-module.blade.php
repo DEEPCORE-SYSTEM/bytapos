@@ -1,5 +1,5 @@
 @extends('layouts.install')
-@section('title', 'Installation')
+@section('title', 'Instalación de módulo')
 @section('content')
 <div class="container">
 <div class="row">
@@ -29,7 +29,7 @@ El módulo se habilita según la <strong>licencia Bytahex</strong> de esta insta
 Si no está incluido en su plan, contacte a Bytahex. Puede revisar su licencia en <a href="{{ route('license.show') }}">Licencia</a>.
 </div>
 <div class="col-md-12">
-<button type="submit" id="install_button" class="btn btn-primary float-end">I Agree, Install</button>
+<button type="submit" id="install_button" class="btn btn-primary float-end">Acepto, instalar</button>
 </div>
 </form>
 </div>
@@ -42,7 +42,7 @@ Si no está incluido en su plan, contacte a Bytahex. Puede revisar su licencia e
 <script type="text/javascript">
 $(document).ready(function(){
 $('form#details_form').submit(function(){
-$('button#install_button').attr('disabled', true).text('Installing...');
+$('button#install_button').attr('disabled', true).text('Instalando...');
 $('div.install_msg').removeClass('d-none');
 $('.back_button').hide();
 });

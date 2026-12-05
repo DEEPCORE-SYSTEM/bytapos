@@ -8,15 +8,15 @@
     <div>
         <div v-if="tokens.length > 0">
             <div class="card card-default">
-                <div class="card-header">Authorized Applications</div>
+                <div class="card-header">{{ $t('authorized_applications') }}</div>
 
                 <div class="card-body">
                     <!-- Authorized Tokens -->
                     <table class="table table-borderless mb-0">
                         <thead>
                             <tr>
-                                <th>Name</th>
-                                <th>Scopes</th>
+                                <th>{{ $t('name') }}</th>
+                                <th>{{ $t('scopes') }}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -38,7 +38,7 @@
                                 <!-- Revoke Button -->
                                 <td style="vertical-align: middle;">
                                     <a class="action-link text-danger" @click="revoke(token)">
-                                        Revoke
+                                        {{ $t('revoke') }}
                                     </a>
                                 </td>
                             </tr>

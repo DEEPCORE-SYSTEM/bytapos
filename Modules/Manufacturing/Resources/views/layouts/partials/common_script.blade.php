@@ -34,7 +34,7 @@
 	    });
 
 	    if ($('textarea#instructions').length > 0) {
-            tinymce.init({
+            initRichTextEditor({
                 selector: 'textarea#instructions',
             });
 	    }

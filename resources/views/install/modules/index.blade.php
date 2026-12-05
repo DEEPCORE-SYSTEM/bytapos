@@ -4,7 +4,7 @@
     <section class="app-content-header">
         <h1 class="mb-0 fs-3">
             @lang('lang_v1.manage_modules')
-            <small class="d-block fs-6 fw-normal text-body-secondary">Only superadmin can access manage modules</small>
+            <small class="d-block fs-6 fw-normal text-body-secondary">Solo el superadministrador puede gestionar los módulos</small>
         </h1>
         <button type="button" class="btn btn-sm btn-primary upload_module_btn mt-1">
             <i class="fas fa-upload"></i>
@@ -82,7 +82,7 @@ href="{{ $module['install_link'] }}" @endif>
                                     @else
                                         @if($module['uninstall_link'] !== '#')
                                             <form action="{{ $module['uninstall_link'] }}" method="post" style="display: inline;"
-                                                onsubmit="return confirm('Do you really want to uninstall the module? Module will be uninstall but the data will not be deleted')">
+                                                onsubmit="return confirm('¿Desea desinstalar el módulo? Se desinstalará, pero sus datos no se borrarán.')">
                                                 @csrf
                                                 <button type="submit" class="btn btn-warning btn-sm" @if($is_demo) disabled title="@lang('lang_v1.disabled_in_demo')" @endif>
                                                     @lang('lang_v1.uninstall')
@@ -98,7 +98,7 @@ href="{{ $module['install_link'] }}" @endif>
                                     <form
                                         action="{{ action('Install\ModulesController@destroy', ['manage_module' => $module['name']]) }}"
                                         style="display: inline;" method="post"
-                                        onsubmit="return confirm('Do you really want to delete the module? Module code will be deleted but the data will not be deleted')">
+                                        onsubmit="return confirm('¿Desea eliminar el módulo? Se borrará su código, pero sus datos no se borrarán.')">
                                         @method('DELETE')
                                         @csrf
                                         <button type="submit" class="btn btn-danger btn-sm"

@@ -59,8 +59,8 @@ class ProductController extends Controller
             abort(403, 'Unauthorized action.');
         }
         $business_id = request()->session()->get('user.business_id');
-        $selling_price_group_count = SellingPriceGroup::countSellingPriceGroups($business_id);
         if (request()->ajax()) {
+            $has_selling_price_groups = SellingPriceGroup::where('business_id', $business_id)->active()->exists();
             $query = Product::with(['media'])
                 ->leftJoin('brands', 'products.brand_id', '=', 'brands.id')
                 ->join('units', 'products.unit_id', '=', 'units.id')
@@ -171,7 +171,7 @@ class ProductController extends Controller
                 ->editColumn('category', '{{$category}} @if(!empty($sub_category))<br/> -- {{$sub_category}}@endif')
                 ->addColumn(
                     'action',
-                    function ($row) use ($selling_price_group_count) {
+                    function ($row) use ($has_selling_price_groups) {
                         $html =
                         '<div class="btn-group"><button type="button" class="btn btn-outline-info dropdown-toggle btn-sm" data-bs-toggle="dropdown" aria-expanded="false">'.__('messages.actions').'<span class="caret"></span><span class="visually-hidden">Toggle Dropdown</span></button><ul class="dropdown-menu dropdown-menu-start" role="menu"><li><a class="dropdown-item" href="'.action('LabelsController@show').'?product_id='.$row->id.'" data-bs-toggle="tooltip" title="'.__('lang_v1.label_help').'"><i class="fa fa-barcode"></i> '.__('barcode.labels').'</a></li>';
 
@@ -209,7 +209,7 @@ class ProductController extends Controller
 
                         if ($this->user->can('product.create')) {
 
-                            if ($selling_price_group_count > 0) {
+                            if ($has_selling_price_groups) {
                                 $html .=
                                 '<li><a class="dropdown-item" href="'.action('ProductController@addSellingPrices', [$row->id]).'"><i class="fas fa-money-bill-alt"></i> '.__('lang_v1.add_selling_price_group_prices').'</a></li>';
                             }

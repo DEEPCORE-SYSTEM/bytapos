@@ -138,11 +138,9 @@ class="mb-3 @if($notification_template['template_for'] == 'send_ledger') d-none 
 </div>
 </div>
 <script type="text/javascript">
-if (_.isNull(tinyMCE.activeEditor)) {
-tinymce.init({
+initRichTextEditor({
 selector: 'textarea#email_body',
 });
-}
 $(document).on('change', '.notification_type', function() {
 var notification_type = $(this).val();
 if (notification_type == 'email') {
@@ -167,7 +165,7 @@ $('div#whatsapp_div').addClass('d-none');
 });
 $('#send_notification_form').submit(function(e) {
 e.preventDefault();
-tinyMCE.triggerSave();
+window.tinymce?.triggerSave();
 var data = $(this).serialize();
 var btn = $('#send_notification_btn');
 btn.text("@lang('lang_v1.sending')...");

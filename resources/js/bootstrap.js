@@ -260,54 +260,6 @@ if (document.readyState === 'loading') {
     setupCsrfToken();
 }
 
-async function loadTinymceFallback() {
-    if (typeof window.tinymce !== "undefined") {
-        if (!window.tinymce.baseURL) {
-            window.tinymce.baseURL = "https://cdn.jsdelivr.net/npm/tinymce@8.10.1";
-        }
-
-        return window.tinymce;
-    }
-
-    const [{ default: tinymce }] = await Promise.all([
-        import("tinymce/tinymce"),
-        import("tinymce/themes/silver"),
-        import("tinymce/plugins/advlist"),
-        import("tinymce/plugins/autolink"),
-        import("tinymce/plugins/lists"),
-        import("tinymce/plugins/link"),
-        import("tinymce/plugins/image"),
-        import("tinymce/plugins/charmap"),
-        import("tinymce/plugins/preview"),
-        import("tinymce/plugins/anchor"),
-        import("tinymce/plugins/searchreplace"),
-        import("tinymce/plugins/visualblocks"),
-        import("tinymce/plugins/code"),
-        import("tinymce/plugins/fullscreen"),
-        import("tinymce/plugins/insertdatetime"),
-        import("tinymce/plugins/media"),
-        import("tinymce/plugins/table"),
-        import("tinymce/plugins/help"),
-        import("tinymce/plugins/wordcount"),
-    ]);
-
-    tinymce.baseURL = "https://cdn.jsdelivr.net/npm/tinymce@8.10.1";
-    window.tinymce = tinymce;
-
-    return tinymce;
-}
-
-window.loadTinymce = loadTinymceFallback;
-
-if (
-    typeof window.tinymce === "undefined" &&
-    document.querySelector(
-        "textarea.tinymce, textarea#product_description, textarea#description, textarea#email_body, textarea#content, textarea#message, textarea#docs_note_description, textarea#edit_description_of_task"
-    )
-) {
-    void loadTinymceFallback();
-}
-
 /**
  * Echo exposes an expressive API for subscribing to channels and listening
  * for events that are broadcast by Laravel. Echo and event broadcasting

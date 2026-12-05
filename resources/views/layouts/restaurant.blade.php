@@ -19,7 +19,7 @@ $pos_layout = true;
 <body class="compact-mode hold-transition lockscreen bg-body-tertiary">
     <div class="wrapper pos-wrapper">
         <script type="text/javascript">
-            if (localStorage.getItem("upos_sidebar_collapse") == 'true') {
+            if (localStorage.getItem("bytapos_sidebar_collapse") == 'true') {
                 var body = document.getElementsByTagName("body")[0];
                 body.className += " sidebar-collapse";
             }

@@ -11,11 +11,11 @@
                 <div class="card-header">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span>
-                            Personal Access Tokens
+                            {{ $t('personal_access_tokens') }}
                         </span>
 
                         <a class="action-link" tabindex="-1" @click="showCreateTokenForm">
-                            Create New Token
+                            {{ $t('create_new_token') }}
                         </a>
                     </div>
                 </div>
@@ -23,14 +23,14 @@
                 <div class="card-body">
                     <!-- No Tokens Notice -->
                     <p class="mb-0" v-if="tokens.length === 0">
-                        You have not created any personal access tokens.
+                        {{ $t('no_personal_access_tokens') }}
                     </p>
 
                     <!-- Personal Access Tokens -->
                     <table class="table table-borderless mb-0" v-if="tokens.length > 0">
                         <thead>
                             <tr>
-                                <th>Name</th>
+                                <th>{{ $t('name') }}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -45,7 +45,7 @@
                                 <!-- Delete Button -->
                                 <td style="vertical-align: middle;">
                                     <a class="action-link text-danger" @click="revoke(token)">
-                                        Delete
+                                        {{ $t('delete') }}
                                     </a>
                                 </td>
                             </tr>
@@ -61,7 +61,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h4 class="modal-title">
-                            Create Token
+                            {{ $t('create_token') }}
                         </h4>
 
                         <button type="button" class="close" data-bs-dismiss="modal" aria-hidden="true">&times;</button>
@@ -70,7 +70,7 @@
                     <div class="modal-body">
                         <!-- Form Errors -->
                         <div class="alert alert-danger" v-if="form.errors.length > 0">
-                            <p class="mb-0"><strong>Whoops!</strong> Something went wrong!</p>
+                            <p class="mb-0"><strong>{{ $t('whoops') }}</strong> {{ $t('something_went_wrong') }}</p>
                             <br>
                             <ul>
                                 <li v-for="error in form.errors">
@@ -83,7 +83,7 @@
                         <form role="form" @submit.prevent="store">
                             <!-- Name -->
                             <div class="form-group row">
-                                <label class="col-md-4 col-form-label">Name</label>
+                                <label class="col-md-4 col-form-label">{{ $t('name') }}</label>
 
                                 <div class="col-md-6">
                                     <input id="create-token-name" type="text" class="form-control" name="name" v-model="form.name">
@@ -92,7 +92,7 @@
 
                             <!-- Scopes -->
                             <div class="form-group row" v-if="scopes.length > 0">
-                                <label class="col-md-4 col-form-label">Scopes</label>
+                                <label class="col-md-4 col-form-label">{{ $t('scopes') }}</label>
 
                                 <div class="col-md-6">
                                     <div v-for="scope in scopes">
@@ -113,10 +113,10 @@
 
                     <!-- Modal Actions -->
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ $t('close') }}</button>
 
                         <button type="button" class="btn btn-primary" @click="store">
-                            Create
+                            {{ $t('create') }}
                         </button>
                     </div>
                 </div>
@@ -129,7 +129,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h4 class="modal-title">
-                            Personal Access Token
+                            {{ $t('personal_access_token') }}
                         </h4>
 
                         <button type="button" class="close" data-bs-dismiss="modal" aria-hidden="true">&times;</button>
@@ -137,8 +137,7 @@
 
                     <div class="modal-body">
                         <p>
-                            Here is your new personal access token. This is the only time it will be shown so don't lose it!
-                            You may now use this token to make API requests.
+                            {{ $t('personal_access_token_help') }}
                         </p>
 
                         <textarea class="form-control" rows="10">{{ accessToken }}</textarea>
@@ -146,7 +145,7 @@
 
                     <!-- Modal Actions -->
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ $t('close') }}</button>
                     </div>
                 </div>
             </div>

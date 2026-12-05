@@ -55,4 +55,10 @@
 "attach_document" => "Documento adjunto",
 "download_document" => "Descargar documento",
 "max_file_size" => "Tamaño máximo de archivo: :sizeMB",
+"equivalent_in_base" => "Equivale en :currency",
+"payment_in_purchase_currency_help" => "Escribe el monto del pago en <strong>:purchase</strong>, igual que el total. Al guardar se registra convertido a <strong>:base</strong> con el tipo de cambio.",
+"base_paid" => "pagado",
+"base_due" => "saldo",
+"exchange_rate_used" => "Tipo de cambio usado",
+"original_purchase_total" => "Total original (:currency)",
 ];

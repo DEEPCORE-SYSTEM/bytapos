@@ -5,23 +5,11 @@ return [
     'langs' => [
         'en' => ['full_name' => 'English', 'short_name' => 'English'],
         'es' => ['full_name' => 'Spanish - Español', 'short_name' => 'Spanish'],
-        'sq' => ['full_name' => 'Albanian - Shqip', 'short_name' => 'Albanian'],
-        'hi' => ['full_name' => 'Hindi - हिंदी', 'short_name' => 'Hindi'],
-        'nl' => ['full_name' => 'Dutch', 'short_name' => 'Dutch'],
         'fr' => ['full_name' => 'French - Français', 'short_name' => 'French'],
-        'de' => ['full_name' => 'German - Deutsch', 'short_name' => 'German'],
-        'ar' => ['full_name' => 'Arabic - العَرَبِيَّة', 'short_name' => 'Arabic'],
-        'tr' => ['full_name' => 'Turkish - Türkçe', 'short_name' => 'Turkish'],
-        'id' => ['full_name' => 'Indonesian', 'short_name' => 'Indonesian'],
-        'ps' => ['full_name' => 'Pashto', 'short_name' => 'Pashto'],
-        'pt' => ['full_name' => 'Portuguese', 'short_name' => 'Portuguese'],
-        'vi' => ['full_name' => 'Vietnamese', 'short_name' => 'Vietnamese'],
-        'ce' => ['full_name' => 'Chinese', 'short_name' => ''],
-        'ro' => ['full_name' => 'Romanian', 'short_name' => ''],
-        'lo' => ['full_name' => 'Lao', 'short_name' => ''],
+        'pt' => ['full_name' => 'Portuguese - Português', 'short_name' => 'Portuguese'],
     ],
-    'langs_rtl' => ['ar'],
-    'non_utf8_languages' => ['ar', 'hi', 'ps'],
+    'langs_rtl' => [],
+    'non_utf8_languages' => [],
 
     'document_size_limit' => '5000000', // in Bytes,
     'image_size_limit' => '5000000', // in Bytes
@@ -31,7 +19,7 @@ return [
 
     'asset_version' => 49,
 
-    'disable_purchase_in_other_currency' => true,
+    'disable_purchase_in_other_currency' => false,
 
     'iraqi_selling_price_adjustment' => false,
 
@@ -66,9 +54,9 @@ return [
     'show_report_606' => false,
     'show_report_607' => false,
     'whatsapp_base_url' => 'https://wa.me',
-    'enable_crm_call_log' => false,
-    'enable_product_bulk_edit' => false,  // Will be depreciated in future
-    'enable_convert_draft_to_invoice' => false, // Experimental beta feature.
-    'enable_download_pdf' => false,         // Experimental feature
+    'enable_crm_call_log' => true,
+    'enable_product_bulk_edit' => true,  // Will be depreciated in future
+    'enable_convert_draft_to_invoice' => true, // Experimental beta feature.
+    'enable_download_pdf' => true,         // Experimental feature
     'invoice_scheme_separator' => '-',
 ];

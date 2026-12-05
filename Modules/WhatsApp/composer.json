@@ -1,6 +1,12 @@
 {
     "name": "bytahex/whatsapp",
     "description": "Atención y cotización de precios por WhatsApp Cloud API",
+    "authors": [
+        {
+            "name": "Bytahex",
+            "email": "esaugonzalesrimache@gmail.com"
+        }
+    ],
     "autoload": {
         "psr-4": {
             "Modules\\WhatsApp\\": ""

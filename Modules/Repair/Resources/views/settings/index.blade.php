@@ -170,7 +170,7 @@
                 @endif
 
                 if ($('#repair_tc_condition').length) {
-                    tinymce.init({
+                    initRichTextEditor({
                         selector: 'textarea#repair_tc_condition',
                     });
                 }

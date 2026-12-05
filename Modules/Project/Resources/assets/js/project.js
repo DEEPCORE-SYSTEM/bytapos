@@ -40,14 +40,7 @@ $("#project_model").on("shown.bs.modal", function (e) {
         selector: "textarea#description",
         license_key: "gpl",
     };
-    // Usar baseURL global si está configurado (CDN o local)
-    if (typeof tinymce !== "undefined" && tinymce.baseURL) {
-        tinymceConfig.base_url = tinymce.baseURL;
-    } else {
-        // Fallback a CDN si no está configurado
-        tinymceConfig.base_url = "https://cdn.jsdelivr.net/npm/tinymce@8.10.1";
-    }
-    tinymce.init(tinymceConfig);
+    initRichTextEditor(tinymceConfig);
 
     $(".select2").select2();
     //form validation
@@ -55,7 +48,7 @@ $("#project_model").on("shown.bs.modal", function (e) {
 });
 
 $("#project_model").on("hidden.bs.modal", function () {
-    tinymce.remove("textarea#description");
+    removeRichTextEditor("textarea#description");
 });
 
 //project form submit
@@ -187,14 +180,7 @@ $(".project_task_model").on("shown.bs.modal", function (e) {
         selector: "textarea#description",
         license_key: "gpl",
     };
-    // Usar baseURL global si está configurado (CDN o local)
-    if (typeof tinymce !== "undefined" && tinymce.baseURL) {
-        tinymceConfig.base_url = tinymce.baseURL;
-    } else {
-        // Fallback a CDN si no está configurado
-        tinymceConfig.base_url = "https://cdn.jsdelivr.net/npm/tinymce@8.10.1";
-    }
-    tinymce.init(tinymceConfig);
+    initRichTextEditor(tinymceConfig);
 
     $("form#project_task_form .datepicker").datepicker({
         autoclose: true,
@@ -212,7 +198,7 @@ $(".project_task_model").on("shown.bs.modal", function (e) {
 });
 
 $(".project_task_model").on("hidden.bs.modal", function () {
-    tinymce.remove("textarea#description");
+    removeRichTextEditor("textarea#description");
 });
 
 //project task form submit
@@ -396,21 +382,14 @@ $(document).on("click", ".edit_task_description", function () {
         selector: "textarea#edit_description_of_task",
         license_key: "gpl",
     };
-    // Usar baseURL global si está configurado (CDN o local)
-    if (typeof tinymce !== "undefined" && tinymce.baseURL) {
-        tinymceConfig.base_url = tinymce.baseURL;
-    } else {
-        // Fallback a CDN si no está configurado
-        tinymceConfig.base_url = "https://cdn.jsdelivr.net/npm/tinymce@8.10.1";
-    }
-    tinymce.init(tinymceConfig);
+    initRichTextEditor(tinymceConfig);
     $(".toggle_description_fields").hide();
     $("form#update_task_description").show();
 });
 
 $(document).on("click", ".close_update_task_description_form", function () {
     toggleTaskForm();
-    tinymce.remove("textarea#edit_description_of_task");
+    removeRichTextEditor("textarea#edit_description_of_task");
 });
 
 //project task description form submit
@@ -447,7 +426,7 @@ $(document).on("submit", "form#update_task_description", function (e) {
 
 //toggling task description form
 function toggleTaskForm() {
-    tinymce.remove("textarea#edit_description_of_task");
+    removeRichTextEditor("textarea#edit_description_of_task");
     $(".toggle_description_fields").show();
     $("form#update_task_description").hide();
 }

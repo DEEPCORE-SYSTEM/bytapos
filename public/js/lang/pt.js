@@ -110,5 +110,7 @@ LANG = {
     "this_year": "Este ano", 
     "last_year": "Ano passado", 
     "last_financial_year": "Último exercício financeiro", 
-    "this_month_last_year": "Este mês no ano passado", 			   
+    "this_month_last_year": "Este mês no ano passado",
+"print_short": "Imprimir",
+"col_vis_short": "Colunas",
 };

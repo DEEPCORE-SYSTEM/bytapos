@@ -7,4 +7,6 @@ return [
     'client_secret' => 'Cliente secreto',
     'clients' => 'Clientes',
     'documentation' => 'Documentación',
+
+    'regenerate_doc' => 'Regenerar',
 ];

@@ -54,7 +54,7 @@
 @section('javascript')
 <script type="text/javascript">
     $(document).ready( function () {
-        tinymce.init({
+        initRichTextEditor({
             selector: 'textarea#leave_instructions',
         });
 

@@ -62,4 +62,6 @@ return [
     'continue' => 'Seguir',
     'copy_from_recipe' => 'Copiar desde otra ficha de fabricación',
     'price_updated_live' => 'El costo se actualiza según los materiales y componentes seleccionados',
+
+    'per_unit' => 'Por unidad',
 ];

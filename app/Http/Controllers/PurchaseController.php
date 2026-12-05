@@ -375,7 +375,18 @@ class PurchaseController extends Controller
 
             $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
 
-            $this->transactionUtil->createOrUpdatePaymentLines($transaction, $request->input('payment'));
+            // El pago se escribe en la moneda de compra, igual que el total:
+            // se convierte a la moneda base con la misma tasa antes de guardarlo.
+            $payments = [];
+            foreach ((array) $request->input('payment', []) as $key => $payment) {
+                $payment['amount'] = $this->productUtil->num_uf($payment['amount'] ?? 0, $currency_details) * $exchange_rate;
+                if (! empty($payment['paid_on'])) {
+                    $payment['paid_on'] = $this->productUtil->uf_date($payment['paid_on'], true);
+                }
+                $payments[$key] = $payment;
+            }
+
+            $this->transactionUtil->createOrUpdatePaymentLines($transaction, $payments, null, null, false);
 
             $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
 

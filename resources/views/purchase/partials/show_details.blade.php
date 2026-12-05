@@ -371,6 +371,26 @@
             <td></td>
             <td><span class="display_currency float-end" data-currency_symbol="true" >{{ $purchase->final_total }}</span></td>
           </tr>
+          @php
+            // Compra registrada en otra moneda: se muestra la tasa y el total como en la factura del proveedor.
+            $purchase_rate = (float) ($purchase->exchange_rate ?? 1);
+            $purchase_currency = null;
+            if ($purchase_rate > 0 && abs($purchase_rate - 1) > 0.0000001 && ! empty($purchase->business->purchase_currency_id)) {
+                $purchase_currency = \App\Models\Currency::find($purchase->business->purchase_currency_id);
+            }
+          @endphp
+          @if (! empty($purchase_currency))
+            <tr>
+              <th>@lang('purchase.exchange_rate_used'):</th>
+              <td></td>
+              <td class="text-end">1 {{ $purchase_currency->code }} = {{ rtrim(rtrim(number_format($purchase_rate, 4, '.', ''), '0'), '.') }} {{ session('currency')['code'] ?? '' }}</td>
+            </tr>
+            <tr>
+              <th>@lang('purchase.original_purchase_total', ['currency' => $purchase_currency->code]):</th>
+              <td></td>
+              <td class="text-end"><b>{{ $purchase_currency->symbol }} {{ number_format($purchase->final_total / $purchase_rate, config('constants.currency_precision', 2), $purchase_currency->decimal_separator, $purchase_currency->thousand_separator) }}</b></td>
+            </tr>
+          @endif
         </table>
       </div>
     </div>

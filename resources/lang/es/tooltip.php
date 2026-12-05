@@ -51,4 +51,7 @@
 "accounting_method" => "Método de contabilidad",
 "transaction_edit_days" => "Número de días desde la Fecha de transacción hasta la cual se puede editar una transacción",
 "stock_expiry_alert" => "Lista de existencias con vencimiento en :days días <br> <small class ='text-muted'> Puede establecer el número de días en Configuración empresarial </small>",
+
+    'shipping' => 'Configure los detalles y cargos de envío. Haga clic en el icono de edición inferior para agregarlos o actualizarlos.',
+    'sub_sku' => 'El SKU es opcional. <br><br><small>Déjelo vacío para generarlo automáticamente.</small>',
 ];

@@ -31,10 +31,10 @@ style="width: 100%;">
 </td>
 <td>
 <select name="products[{{ $product->id }}][tax]" class="form-select form-select-sm select2 w-100 row_tax"
-style="width: 100%;" {{ $tax_attributes ?? '' }}>
+style="width: 100%;">
 <option value="">{{ __('messages.please_select') }}</option>
 @foreach($taxes as $key => $value)
-<option value="{{ $key }}" {{ $product->tax == $key ? 'selected' : '' }}>{{ $value }}</option>
+<option value="{{ $key }}" data-rate="{{ $tax_attributes[$key]['data-rate'] ?? 0 }}" {{ $product->tax == $key ? 'selected' : '' }}>{{ $value }}</option>
 @endforeach
 </select>
 </td>

@@ -1,10 +1,10 @@
 {
-    "name": "twf/connector",
+    "name": "bytahex/connector",
     "description": "",
     "authors": [
         {
-            "name": "The Web Labs",
-            "email": "thewebfosters@gmail.com"
+            "name": "Bytahex",
+            "email": "esaugonzalesrimache@gmail.com"
         }
     ],
     "extra": {

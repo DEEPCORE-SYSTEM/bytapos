@@ -1,7 +1,7 @@
 <h2>Cookies necesarias</h2>
 <p>El sistema utiliza una cookie de sesión para mantener la autenticación y el contexto de navegación, y puede emitir XSRF-TOKEN para proteger solicitudes frente a falsificaciones. Su duración depende de la configuración de la instalación; la sesión está configurada actualmente para {{ config('session.lifetime') }} minutos de inactividad. Si se utiliza la opción de recordar el acceso, pueden existir cookies persistentes de autenticación.</p>
 <h2>Preferencias en el navegador</h2>
-<p>El almacenamiento local puede conservar el tamaño de letra (upos_font_size), el estado del menú lateral (upos_sidebar_collapse) y si se mostró el recorrido de ayuda (upos_app_tour_shown). Estas preferencias permanecen hasta que se borren o se modifiquen desde la aplicación o el navegador.</p>
+<p>El almacenamiento local puede conservar el tamaño de letra (bytapos_font_size), el estado del menú lateral (bytapos_sidebar_collapse) y si se mostró el recorrido de ayuda (bytapos_app_tour_shown). Estas preferencias permanecen hasta que se borren o se modifiquen desde la aplicación o el navegador.</p>
 <h2>Control del almacenamiento</h2>
 <p>Puedes eliminar cookies y almacenamiento local desde la configuración del navegador. Eliminar o bloquear las cookies necesarias puede cerrar tu sesión e impedir funciones del sistema. Esta página informa sobre el almacenamiento; visitarla no constituye consentimiento para publicidad o seguimiento.</p>
 <h2>Integraciones opcionales</h2>

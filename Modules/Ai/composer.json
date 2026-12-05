@@ -1,12 +1,12 @@
 {
-    "name": "nwidart/ai",
+    "name": "bytahex/ai",
     "description": "AI module for the application",
     "type": "library",
     "require": {},
     "authors": [
         {
-            "name": "Nicolas Widart",
-            "email": "n.widart@gmail.com"
+            "name": "Bytahex",
+            "email": "esaugonzalesrimache@gmail.com"
         }
     ],
     "extra": {

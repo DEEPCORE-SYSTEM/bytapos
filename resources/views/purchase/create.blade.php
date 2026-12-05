@@ -78,7 +78,8 @@
                             $search_disable = false;
                         @endphp
                     @else
-                        @php$default_location = null;
+                        @php
+                            $default_location = null;
                             $search_disable = true;
                         @endphp
                     @endif
@@ -288,6 +289,9 @@
                     if (session()->get('business.enable_inline_tax') == 0) {
                         $hide_tax = 'd-none';
                     }
+                    // Con compra en otra moneda se indica en qué moneda va cada columna.
+                    $p_cur = $currency_details->purchase_in_diff_currency ? ' (' . $currency_details->code . ')' : '';
+                    $b_cur = $currency_details->purchase_in_diff_currency ? ' (' . session('currency')['code'] . ')' : '';
                 @endphp
                 <div class="row">
                     <div class="col-sm-12">
@@ -299,18 +303,18 @@
                                         <th>#</th>
                                         <th>@lang('product.product_name')</th>
                                         <th>@lang('purchase.purchase_quantity')</th>
-                                        <th>@lang('lang_v1.unit_cost_before_discount')</th>
+                                        <th>@lang('lang_v1.unit_cost_before_discount'){{ $p_cur }}</th>
                                         <th>@lang('lang_v1.discount_percent')</th>
-                                        <th>@lang('purchase.unit_cost_before_tax')</th>
-                                        <th class="{{ $hide_tax }}">@lang('purchase.subtotal_before_tax')</th>
-                                        <th class="{{ $hide_tax }}">@lang('purchase.product_tax')</th>
-                                        <th class="{{ $hide_tax }}">@lang('purchase.net_cost')</th>
-                                        <th>@lang('purchase.line_total')</th>
+                                        <th>@lang('purchase.unit_cost_before_tax'){{ $p_cur }}</th>
+                                        <th class="{{ $hide_tax }}">@lang('purchase.subtotal_before_tax'){{ $p_cur }}</th>
+                                        <th class="{{ $hide_tax }}">@lang('purchase.product_tax'){{ $p_cur }}</th>
+                                        <th class="{{ $hide_tax }}">@lang('purchase.net_cost'){{ $p_cur }}</th>
+                                        <th>@lang('purchase.line_total'){{ $p_cur }}</th>
                                         <th class="@if (!session('business.enable_editing_product_from_purchase')) d-none @endif">
                                             @lang('lang_v1.profit_margin')
                                         </th>
                                         <th>
-                                            @lang('purchase.unit_selling_price')
+                                            @lang('purchase.unit_selling_price'){{ $b_cur }}
                                             <small class="d-block fs-6 fw-normal text-body-secondary">(@lang('product.inc_of_tax'))</small>
                                         </th>
                                         @if (session('business.enable_lot_number'))
@@ -609,6 +613,12 @@
                             value="{{ old('final_total', 0) }}">
                         <b>@lang('purchase.purchase_total'): </b><span id="grand_total" class="display_currency"
                             data-currency_symbol='true'>0</span>
+                        @if ($currency_details->purchase_in_diff_currency)
+                            <div class="purchase_base_equivalent d-none text-body-secondary">
+                                @lang('purchase.equivalent_in_base', ['currency' => session('currency')['code']]):
+                                <b id="grand_total_base">0</b>
+                            </div>
+                        @endif
                     </div>
                 </div>
             @endcomponent
@@ -622,6 +632,11 @@
                                 data-error-msg="{{ __('lang_v1.required_advance_balance_not_available') }}">
                         </div>
                     </div>
+                    @if ($currency_details->purchase_in_diff_currency)
+                        <div class="alert alert-info py-2 mb-2">
+                            {!! __('purchase.payment_in_purchase_currency_help', ['purchase' => e($currency_details->code), 'base' => e(session('currency')['code'])]) !!}
+                        </div>
+                    @endif
                     @include('sale_pos.partials.payment_row_form', ['row_index' => 0, 'show_date' => true])
                     <hr>
                     <div class="row">
@@ -629,6 +644,13 @@
                             <div class="float-end"><strong>@lang('purchase.payment_due'):</strong> <span id="payment_due">0.00</span>
                             </div>
                         </div>
+                        @if ($currency_details->purchase_in_diff_currency)
+                            <div class="col-sm-12 purchase_base_equivalent d-none text-end text-body-secondary">
+                                @lang('purchase.equivalent_in_base', ['currency' => session('currency')['code']]):
+                                @lang('purchase.base_paid') <b id="payment_amount_base">0</b> ·
+                                @lang('purchase.base_due') <b id="payment_due_base">0</b>
+                            </div>
+                        @endif
                     </div>
                     <br>
                     <div class="row">

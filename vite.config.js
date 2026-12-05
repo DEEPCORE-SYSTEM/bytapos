@@ -171,11 +171,37 @@ async function collectDirectoryAssets({ originalPrefix, sourceDir, extensions })
         }));
 }
 
+async function emitTinyMceAssets(emitFile) {
+    const sourceDir = resolve(rootDir, "node_modules/tinymce");
+    const directories = ["icons", "models", "plugins", "skins", "themes"];
+    const entries = await Promise.all(
+        directories.map(async (directory) => {
+            const files = await fs.readdir(resolve(sourceDir, directory), {
+                recursive: true,
+                withFileTypes: true,
+            });
+            return files.filter((file) => file.isFile()).map((file) =>
+                path.relative(sourceDir, path.join(file.parentPath, file.name))
+            );
+        })
+    );
+    const files = ["tinymce.min.js", "license.md", "notices.txt", ...entries.flat()];
+
+    await Promise.all(files.map(async (file) => {
+        emitFile({
+            type: "asset",
+            fileName: `tinymce/${file.split(path.sep).join("/")}`,
+            source: await fs.readFile(resolve(sourceDir, file)),
+        });
+    }));
+}
+
 function emitLegacyAssets() {
     return {
         name: "emit-legacy-assets",
         apply: "build",
         async generateBundle() {
+            await emitTinyMceAssets((file) => this.emitFile(file));
             const directoryAssets = await Promise.all(
                 rawPluginAssetDirectories.map((assetDirectory) =>
                     collectDirectoryAssets(assetDirectory)

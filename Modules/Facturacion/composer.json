@@ -1,7 +1,12 @@
 {
-    "name": "twf/facturacion",
+    "name": "bytahex/facturacion",
     "description": "Modulo de Facturacion Electronica SUNAT",
-    "authors": [],
+    "authors": [
+        {
+            "name": "Bytahex",
+            "email": "esaugonzalesrimache@gmail.com"
+        }
+    ],
     "extra": {
         "laravel": {
             "providers": [

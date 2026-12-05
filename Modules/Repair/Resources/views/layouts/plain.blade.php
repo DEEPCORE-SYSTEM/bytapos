@@ -24,7 +24,7 @@
     <body class="hold-transition">
         <div class="wrapper">
             <script type="text/javascript">
-                if(localStorage.getItem("upos_sidebar_collapse") == 'true'){
+                if(localStorage.getItem("bytapos_sidebar_collapse") == 'true'){
                     var body = document.getElementsByTagName("body")[0];
                     body.className += " sidebar-collapse";
                 }

@@ -8,21 +8,9 @@
             dropdownParent: $(this)
         });
 
-        // Inicializar TinyMCE solo si está disponible
-        if (typeof tinymce !== 'undefined') {
-            var tinymceConfig = {
-                selector: 'textarea#to_do_description',
-                license_key: 'gpl',
-            };
-            // Usar baseURL global si está configurado (CDN o local)
-            if (tinymce.baseURL) {
-                tinymceConfig.base_url = tinymce.baseURL;
-            } else {
-                // Fallback a CDN si no está configurado
-                tinymceConfig.base_url = 'https://cdn.jsdelivr.net/npm/tinymce@8.10.1';
-            }
-            tinymce.init(tinymceConfig);
-        }
+        initRichTextEditor({
+            selector: 'textarea#to_do_description',
+        });
 
         if ($('#media_upload').length) {
             window.ensureDropzoneAssets().then(function() {
@@ -58,7 +46,7 @@
     });
 
     $('#task_modal').on('hide.bs.modal', function() {
-        tinymce.remove("textarea#to_do_description");
+        removeRichTextEditor("textarea#to_do_description");
     });
 
     //form submit

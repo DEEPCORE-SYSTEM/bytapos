@@ -61,7 +61,8 @@
                             $search_disable = false;
                         @endphp
                     @else
-                        @php$default_location = null;
+                        @php
+                            $default_location = null;
                             $search_disable = true;
                         @endphp
                     @endif

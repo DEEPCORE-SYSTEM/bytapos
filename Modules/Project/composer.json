@@ -1,10 +1,10 @@
 {
-    "name": "twf/project",
+    "name": "bytahex/project",
     "description": "",
     "authors": [
         {
-            "name": "The Web Labs",
-            "email": "thewebLabs@gmail.com"
+            "name": "Bytahex",
+            "email": "esaugonzalesrimache@gmail.com"
         }
     ],
     "extra": {

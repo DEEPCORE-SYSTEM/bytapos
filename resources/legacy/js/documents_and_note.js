@@ -15,7 +15,7 @@ $(document).ready(function () {
     // initialize ck editor & dropzone on docs & notes model open
     var dropzoneForDocsAndNotes = {};
     $(document).on("shown.bs.modal", ".docus_note_modal", function (e) {
-        tinymce.init({
+        initRichTextEditor({
             selector: "textarea#docs_note_description",
         });
         $("form#docus_notes_form").validate();
@@ -86,7 +86,7 @@ $(document).ready(function () {
 
     // on close of docs & notes form destroy dropzone
     $(document).on("hide.bs.modal", ".docus_note_modal", function (e) {
-        tinymce.remove("textarea#docs_note_description");
+        removeRichTextEditor("textarea#docs_note_description");
         if (typeof Dropzone !== "undefined" && dropzoneForDocsAndNotes.length > 0) {
             try {
                 Dropzone.forElement("div#docusUpload").destroy();

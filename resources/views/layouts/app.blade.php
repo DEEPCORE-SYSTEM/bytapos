@@ -16,7 +16,7 @@
     dir="{{ in_array(session()->get('user.language', config('app.locale')), config('constants.langs_rtl')) ? 'rtl' : 'ltr' }}">
 
     <head>
-    <script src="{{ asset('js/cookie-consent.js') }}?v=1"></script>
+    <script src="{{ asset('js/cookie-consent.js') }}?v=2"></script>
         <meta charset="utf-8">
         <meta http-equiv="X-UA-Compatible" content="IE=edge">
         <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
@@ -31,29 +31,13 @@
             </script>
         @endif
         @include('layouts.partials.css')
-        @if (request()->routeIs('product.*') || request()->routeIs('products.*'))
-            <x-head.tinymce-config />
-        @elseif (request()->routeIs('project.*') ||
-                request()->routeIs('*project*') ||
-                request()->routeIs('essentials.*') ||
-                request()->routeIs('*essentials*') ||
-                Module::has('Essentials'))
-            {{-- Usar CDN de jsDelivr para TinyMCE --}}
-            <script src="https://cdn.jsdelivr.net/npm/tinymce@8.10.1/tinymce.min.js" referrerpolicy="origin" crossorigin="anonymous">
-            </script>
-            <script>
-                if (typeof tinymce !== 'undefined') {
-                    tinymce.baseURL = 'https://cdn.jsdelivr.net/npm/tinymce@8.10.1';
-                }
-            </script>
-        @endif
         @yield('css')
     </head>
 
     <body class="@if ($pos_layout) hold-transition lockscreen @else layout-fixed sidebar-expand-lg bg-body-tertiary compact-mode @endif">
         <div class="@if ($pos_layout) wrapper pos-wrapper thetop @else app-wrapper @endif">
             <script type="text/javascript">
-                if (localStorage.getItem("upos_sidebar_collapse") == 'true') {
+                if (localStorage.getItem("bytapos_sidebar_collapse") == 'true') {
                     var body = document.getElementsByTagName("body")[0];
                     body.className += " sidebar-collapse";
                 }

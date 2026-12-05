@@ -143,7 +143,7 @@
         	};
 
        	//initialize editor
-        tinymce.init({
+        initRichTextEditor({
             selector: 'textarea#email_body',
         });
 
@@ -167,7 +167,8 @@
             ;
             $("#sms_body").val($("#status_id_modal :selected").data('sms_template'));
             $("#email_subject").val($("#status_id_modal :selected").data('email_subject'));
-            tinymce.activeEditor.setContent($("#status_id_modal :selected").data('email_body'));  
+            $("#email_body").val($("#status_id_modal :selected").data('email_body'));
+            window.tinymce?.get("email_body")?.setContent($("#email_body").val() || "");
         }
 
         $('#status_id_modal').on('change', function() {
@@ -177,7 +178,8 @@
 
             $("#sms_body").val(sms_template);
             $("#email_subject").val(email_subject);
-            tinymce.activeEditor.setContent(email_body);
+            $("#email_body").val(email_body);
+            window.tinymce?.get("email_body")?.setContent($("#email_body").val() || "");
 
             if ($('#status_modal .mark-as-complete-btn').length) {
                 if ($(this).find(':selected').data('is_completed_status') == 1) 

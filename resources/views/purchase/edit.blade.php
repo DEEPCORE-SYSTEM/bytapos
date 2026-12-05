@@ -659,6 +659,12 @@
                                         value="{{ $purchase->final_total }}">
                                     <b>@lang('purchase.purchase_total'): </b><span id="grand_total" class="display_currency"
                                         data-currency_symbol='true'>{{ $purchase->final_total }}</span>
+                                    @if ($currency_details->purchase_in_diff_currency)
+                                        <div class="purchase_base_equivalent d-none text-body-secondary">
+                                            @lang('purchase.equivalent_in_base', ['currency' => session('currency')['code']]):
+                                            <b id="grand_total_base">0</b>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         @endcomponent

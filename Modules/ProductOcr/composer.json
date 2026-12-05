@@ -1,1 +1,1 @@
-{"name":"nwidart/product-ocr","type":"library","autoload":{"psr-4":{"Modules\\ProductOcr\\":""}},"extra":{"laravel":{"providers":["Modules\\ProductOcr\\Providers\\ProductOcrServiceProvider"]}}}
+{"name":"bytahex/product-ocr","type":"library","authors":[{"name":"Bytahex","email":"esaugonzalesrimache@gmail.com"}],"autoload":{"psr-4":{"Modules\\ProductOcr\\":""}},"extra":{"laravel":{"providers":["Modules\\ProductOcr\\Providers\\ProductOcrServiceProvider"]}}}

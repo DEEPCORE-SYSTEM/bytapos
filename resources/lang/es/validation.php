@@ -159,4 +159,9 @@ return [
         'message'               => 'mensaje',
     ],
 
+
+    'custom-messages' => [
+        'quantity_not_available' => 'Solo hay :qty :unit disponibles',
+        'this_field_is_required' => 'Este campo es obligatorio',
+    ],
 ];

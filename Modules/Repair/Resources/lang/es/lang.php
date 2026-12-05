@@ -182,4 +182,7 @@ return [
     'upload_job_sheet_docs' => 'Upload worksheet documents',
     'upload_docs' => 'Upload documents',
     'document' => 'Document',
+
+    'use_for_repair_help_text' => 'Si se marca, la marca aparecerá en el desplegable del <code>módulo de reparaciones</code>.',
+    'save_and_upload_docs' => 'Guardar y subir documentos',
 ];

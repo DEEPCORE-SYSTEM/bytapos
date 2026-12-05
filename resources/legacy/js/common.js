@@ -486,6 +486,19 @@ $(document).ready(function () {
 
     __currency_convert_recursively($(document), $("input#p_symbol").length);
 
+    // Botones de exportación: ícono + texto corto (solo ícono en celular).
+    // El texto completo queda en title y aria-label.
+    function dt_button_text(icon, label) {
+        return '<i class="fa ' + icon + '" aria-hidden="true"></i>' +
+            '<span class="d-none d-md-inline ms-1">' + label + '</span>';
+    }
+    // Buttons 1.4.x no admite "attr": se usa titleAttr y se agrega aria-label al crear el botón.
+    function dt_button_init(full_label) {
+        return function (dt, node) {
+            $(node).attr("aria-label", full_label);
+        };
+    }
+
     var buttons = [
         // {
         //     extend: 'copy',
@@ -498,9 +511,9 @@ $(document).ready(function () {
         // },
         {
             extend: "csv",
-            text:
-                '<i class="fa fa-file-csv" aria-hidden="true"></i> ' +
-                LANG.export_to_csv,
+            text: dt_button_text("fa-file-csv", "CSV"),
+            titleAttr: LANG.export_to_csv,
+            init: dt_button_init(LANG.export_to_csv),
             className: "btn btn-sm btn-outline-secondary",
             exportOptions: {
                 columns: ":visible",
@@ -509,9 +522,9 @@ $(document).ready(function () {
         },
         {
             extend: "excel",
-            text:
-                '<i class="fa fa-file-excel" aria-hidden="true"></i> ' +
-                LANG.export_to_excel,
+            text: dt_button_text("fa-file-excel", "Excel"),
+            titleAttr: LANG.export_to_excel,
+            init: dt_button_init(LANG.export_to_excel),
             className: "btn btn-sm btn-outline-secondary",
             exportOptions: {
                 columns: ":visible",
@@ -520,8 +533,9 @@ $(document).ready(function () {
         },
         {
             extend: "print",
-            text:
-                '<i class="fa fa-print" aria-hidden="true"></i> ' + LANG.print,
+            text: dt_button_text("fa-print", LANG.print_short || LANG.print),
+            titleAttr: LANG.print,
+            init: dt_button_init(LANG.print),
             className: "btn btn-sm btn-outline-secondary",
             exportOptions: {
                 columns: ":visible",
@@ -546,18 +560,18 @@ $(document).ready(function () {
         },
         {
             extend: "colvis",
-            text:
-                '<i class="fa fa-columns" aria-hidden="true"></i> ' +
-                LANG.col_vis,
+            text: dt_button_text("fa-columns", LANG.col_vis_short || LANG.col_vis),
+            titleAttr: LANG.col_vis,
+            init: dt_button_init(LANG.col_vis),
             className: "btn btn-sm btn-outline-secondary",
         },
     ];
 
     var pdf_btn = {
         extend: "pdf",
-        text:
-            '<i class="fa fa-file-pdf" aria-hidden="true"></i> ' +
-            LANG.export_to_pdf,
+        text: dt_button_text("fa-file-pdf", "PDF"),
+        titleAttr: LANG.export_to_pdf,
+        init: dt_button_init(LANG.export_to_pdf),
         className: "btn btn-sm btn-outline-secondary",
         exportOptions: {
             columns: ":visible",
@@ -725,20 +739,20 @@ $(document).on("click", "input", function (event) {
 });
 
 $(document).on("click", ".toggle-font-size", function (event) {
-    window.SystemConsent?.setPreference("upos_font_size", $(this).data("size"));
+    window.SystemConsent?.setPreference("bytapos_font_size", $(this).data("size"));
     update_font_size();
 });
 $(document).on("click", ".sidebar-toggle, [data-lte-toggle='sidebar']", function () {
     setTimeout(function () {
         var isCollapsed = $("body").hasClass("sidebar-collapse");
-        window.SystemConsent?.setPreference("upos_sidebar_collapse", isCollapsed ? "true" : "false");
+        window.SystemConsent?.setPreference("bytapos_sidebar_collapse", isCollapsed ? "true" : "false");
     }, 50);
 });
 $(document).on("collapsed.lte.push-menu", function () {
-    window.SystemConsent?.setPreference("upos_sidebar_collapse", "true");
+    window.SystemConsent?.setPreference("bytapos_sidebar_collapse", "true");
 });
 $(document).on("opened.lte.push-menu", function () {
-    window.SystemConsent?.setPreference("upos_sidebar_collapse", "false");
+    window.SystemConsent?.setPreference("bytapos_sidebar_collapse", "false");
 });
 
 //Ask for confirmation for links
@@ -935,44 +949,12 @@ $(document).on("shown.bs.modal", ".contains_select2", function () {
         });
 });
 
-//common configuration : tinyMCE editor - Solo plugins disponibles
-// Verificar que TinyMCE esté disponible antes de configurarlo
-if (
-    typeof tinymce !== "undefined" &&
-    typeof tinymce.overrideDefaults === "function"
-) {
-    // Configurar baseURL desde CDN si no está configurado
-    if (!tinymce.baseURL) {
-        // Detectar si se está usando CDN desde el script tag
-        var scripts = document.getElementsByTagName("script");
-        for (var i = 0; i < scripts.length; i++) {
-            var src = scripts[i].src;
-            if (src && src.indexOf("tinymce") !== -1) {
-                if (src.indexOf("cdn.jsdelivr.net") !== -1) {
-                    // Extraer la URL base del CDN
-                    tinymce.baseURL = src.substring(0, src.lastIndexOf("/"));
-                } else if (
-                    src.indexOf("jsdelivr") !== -1 ||
-                    src.indexOf("cdnjs") !== -1
-                ) {
-                    tinymce.baseURL = src.substring(0, src.lastIndexOf("/"));
-                } else {
-                    // Fallback a local o base_path
-                    tinymce.baseURL =
-                        typeof base_path !== "undefined"
-                            ? base_path + "/js/tinymce"
-                            : "/js/tinymce";
-                }
-                break;
-            }
-        }
-        // Si aún no está configurado, usar CDN por defecto
-        if (!tinymce.baseURL) {
-            tinymce.baseURL = "https://cdn.jsdelivr.net/npm/tinymce@8.10.1";
-        }
-    }
+const tinymceScriptUrl = document.currentScript?.dataset.tinymceSrc;
+let tinymceLoading;
+const pendingEditors = new WeakMap();
 
-    tinymce.overrideDefaults({
+function configureTinymce(editorManager) {
+    editorManager.overrideDefaults({
         license_key: "gpl",
         height: 300,
         theme: "silver",
@@ -1007,14 +989,63 @@ if (
             " bullist numlist outdent indent | link image | preview media fullpage | " +
             "forecolor backcolor | emoticons",
         menu: {
-            favs: { title: "My Favorites", items: "code | searchreplace" },
+            favs: { title: LANG.my_favorites, items: "code | searchreplace" },
         },
         menubar: "favs file edit view insert format tools table help",
         // Configuración para evitar errores
         external_plugins: {},
         promotion: false,
         branding: false,
+        setup(editor) {
+            editor.on("change", () => editor.save());
+        },
     });
+    return editorManager;
+}
+
+function loadTinymce() {
+    if (!tinymceLoading) {
+        tinymceLoading = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = tinymceScriptUrl;
+            script.onload = () => resolve(window.tinymce);
+            script.onerror = () => {
+                script.remove();
+                reject(new Error("Could not load TinyMCE"));
+            };
+            document.head.append(script);
+        }).then(configureTinymce).catch((error) => {
+            tinymceLoading = undefined;
+            throw error;
+        });
+    }
+
+    return tinymceLoading;
+}
+
+function initRichTextEditor({ selector, ...options }) {
+    for (const target of document.querySelectorAll(selector)) {
+        if (pendingEditors.has(target) || window.tinymce?.get(target.id)) {
+            continue;
+        }
+
+        const request = {};
+        pendingEditors.set(target, request);
+        loadTinymce().then((editorManager) => {
+            if (target.isConnected && pendingEditors.get(target) === request) {
+                return editorManager.init({ ...options, target });
+            }
+        }).catch(console.error).finally(() => {
+            if (pendingEditors.get(target) === request) {
+                pendingEditors.delete(target);
+            }
+        });
+    }
+}
+
+function removeRichTextEditor(selector) {
+    document.querySelectorAll(selector).forEach((target) => pendingEditors.delete(target));
+    window.tinymce?.remove(selector);
 }
 
 // Prevent Bootstrap dialog from blocking focusin

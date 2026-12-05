@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <script src="{{ asset('js/cookie-consent.js') }}?v=1"></script>
+    <script src="{{ asset('js/cookie-consent.js') }}?v=2"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} — {{ config('app.name') }}</title>

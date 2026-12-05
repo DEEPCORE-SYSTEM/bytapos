@@ -15,7 +15,6 @@ foreach ([
     Route::view('/'.$uri, 'legal.document', compact('document', 'title'))->name('legal.'.$document);
 }
 
-require __DIR__.'/install_r.php';
 require __DIR__.'/license.php';
 
 Route::middleware(['setData'])->group(function () {

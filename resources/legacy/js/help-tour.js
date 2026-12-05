@@ -48,38 +48,38 @@
     function setTourShown() {
         try {
             if (window.sessionStorage) {
-                window.sessionStorage.setItem("upos_app_tour_shown", "true");
+                window.sessionStorage.setItem("bytapos_app_tour_shown", "true");
             }
         } catch (_) {}
 
         try {
-            window.SystemConsent?.setPreference("upos_app_tour_shown", "true");
+            window.SystemConsent?.setPreference("bytapos_app_tour_shown", "true");
         } catch (error) {
             console.warn("Unable to persist help tour state", error);
         }
 
         try {
             if (window.localStorage) {
-                window.localStorage.setItem("upos_app_tour_shown", "true");
+                window.localStorage.setItem("bytapos_app_tour_shown", "true");
             }
         } catch (_) {}
     }
 
     function wasTourShown() {
         try {
-            if (window.sessionStorage && window.sessionStorage.getItem("upos_app_tour_shown") === "true") {
+            if (window.sessionStorage && window.sessionStorage.getItem("bytapos_app_tour_shown") === "true") {
                 return true;
             }
         } catch (_) {}
 
         try {
-            if (window.SystemConsent?.getPreference("upos_app_tour_shown") === "true") {
+            if (window.SystemConsent?.getPreference("bytapos_app_tour_shown") === "true") {
                 return true;
             }
         } catch (_) {}
 
         try {
-            if (window.localStorage && window.localStorage.getItem("upos_app_tour_shown") === "true") {
+            if (window.localStorage && window.localStorage.getItem("bytapos_app_tour_shown") === "true") {
                 return true;
             }
         } catch (_) {}
@@ -262,7 +262,7 @@
     window.addEventListener("system:cookie-consent", function (event) {
         if (event.detail && event.detail.preferences && wasTourShown()) {
             try {
-                window.SystemConsent?.setPreference("upos_app_tour_shown", "true");
+                window.SystemConsent?.setPreference("bytapos_app_tour_shown", "true");
             } catch (_) {}
         }
     });

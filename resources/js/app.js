@@ -20,6 +20,7 @@ function mountVueApp() {
     }
 
     const app = createApp({});
+    app.config.globalProperties.$t = (key) => window.LANG?.[key] ?? window.LANG_FALLBACK?.[key] ?? key;
 
     app.component("example", Example);
     app.component("passport-clients", PassportClients);

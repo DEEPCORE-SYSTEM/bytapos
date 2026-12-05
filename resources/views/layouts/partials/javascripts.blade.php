@@ -17,7 +17,8 @@
     
     // Assets
     $langPath = 'js/lang/' . $locale . '.js';
-    $langUrl = frontend_asset(frontend_asset_exists($langPath) ? $langPath : 'js/lang/en.js');
+    $langPath = frontend_asset_exists($langPath) ? $langPath : 'js/lang/en.js';
+    $langUrl = frontend_asset($langPath);
     $assetVersion = $asset_v ?? time();
     $requiresFullcalendar = request()->routeIs('calendar', 'bookings.*') || request()->is('essentials/reminder*');
 @endphp
@@ -160,6 +161,10 @@
     Cargamos primero las librerías para que 'moment' y 'jquery' existan.
 --}}
 <script src="{{ frontend_asset('js/vendor.js') }}"></script>
+@if (! in_array($langPath, ['js/lang/en.js', 'js/lang/es.js'], true))
+    <script src="{{ frontend_asset('js/lang/en.js') . '?v=' . $assetVersion }}"></script>
+    <script>window.LANG_FALLBACK = window.LANG;</script>
+@endif
 <script src="{{ $langUrl . '?v=' . $assetVersion }}"></script>
 @if ($requiresFullcalendar)
     <script src="{{ frontend_asset('plugins/fullcalendar/fullcalendar.min.js') }}"></script>
@@ -260,7 +265,10 @@
 </script>
 
 <script src="{{ frontend_asset('js/inline-forms.js') }}"></script>
-<script src="{{ frontend_asset('js/common.js') }}"></script>
+<script src="{{ frontend_asset('js/common.js') }}"
+        data-tinymce-src="{{ app(\Illuminate\Foundation\Vite::class)->isRunningHot()
+            ? app(\Illuminate\Foundation\Vite::class)->asset('node_modules/tinymce/tinymce.min.js')
+            : asset('build/tinymce/tinymce.min.js') }}"></script>
 <script src="{{ frontend_asset('js/app.js') }}"></script>
 <script src="{{ frontend_asset('js/help-tour.js') }}"></script>
 <script src="{{ frontend_asset('js/documents_and_note.js') }}"></script>
