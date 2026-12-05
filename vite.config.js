@@ -80,7 +80,7 @@ const generatedScriptAssets = [
             "resources/plugins/mousetrap/mousetrap.min.js",
             "resources/plugins/sweetalert/sweetalert.min.js",
             "resources/plugins/printThis.js",
-            "node_modules/admin-lte/dist/js/adminlte.min.js",
+            "resources/plugins/admin-lte/dist/js/adminlte.min.js",
             "resources/plugins/jquery.steps/jquery.steps.min.js",
             "resources/plugins/decimal.min.js",
             "resources/plugins/jKanban/jKanbanBoard.js",

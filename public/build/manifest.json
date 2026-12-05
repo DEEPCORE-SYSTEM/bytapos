@@ -157,7 +157,7 @@
     ]
   },
   "resources/js/init.js": {
-    "file": "assets/init-DekLfqUq.js",
+    "file": "assets/init-_PRLQVEs.js",
     "name": "init",
     "src": "resources/js/init.js",
     "isEntry": true,
@@ -223,7 +223,7 @@
     "src": "resources/legacy/js/camera-scanner.js"
   },
   "resources/legacy/js/common.js": {
-    "file": "assets/common-B_SY1GJM.js",
+    "file": "assets/common-CAtcLiPE.js",
     "src": "resources/legacy/js/common.js"
   },
   "resources/legacy/js/documents_and_note.js": {
@@ -315,7 +315,7 @@
     "src": "resources/legacy/js/sunat-integration.js"
   },
   "resources/legacy/js/vendor.js": {
-    "file": "assets/vendor-CDAZSth8.js",
+    "file": "assets/vendor-C0x7f_aO.js",
     "src": "resources/legacy/js/vendor.js"
   },
   "resources/plugins/calculator/calculator.css": {
@@ -1087,7 +1087,7 @@
     "src": "resources/plugins/select2/lang/zh-TW.js"
   },
   "resources/sass/entries/rtl.scss": {
-    "file": "assets/rtl-B6-l2LH5.css",
+    "file": "assets/rtl-CX_HIADU.css",
     "src": "resources/sass/entries/rtl.scss",
     "isEntry": true,
     "name": "rtl",
@@ -1096,7 +1096,7 @@
     ]
   },
   "resources/sass/entries/vendor.scss": {
-    "file": "assets/vendor-CjV4glau.css",
+    "file": "assets/vendor-D3r7rcfh.css",
     "src": "resources/sass/entries/vendor.scss",
     "isEntry": true,
     "name": "vendor",

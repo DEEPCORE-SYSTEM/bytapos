@@ -13,7 +13,7 @@
                     <div class="col-md-3">
                         <div class="mb-3">
                             <label for="product_list_filter_type" class="form-label">{{ __('product.product_type') }}:</label>
-                            <select name="type" id="product_list_filter_type" class="form-select form-select-sm select2 w-100" style="width:100%">
+                            <select name="type" id="product_list_filter_type" class="form-select form-select-sm border-0 shadow-sm rounded-2" data-native-select>
                                 <option value="">{{ __('lang_v1.all') }}</option>
                                 <option value="single">{{ __('lang_v1.single') }}</option>
                                 <option value="variable">{{ __('lang_v1.variable') }}</option>
@@ -24,8 +24,7 @@
                     <div class="col-md-3">
                         <div class="mb-3">
                             <label for="product_list_filter_category_id" class="form-label">{{ __('product.category') }}:</label>
-                            <select name="category_id" id="product_list_filter_category_id" class="form-select form-select-sm select2 w-100"
-                                style="width:100%">
+                            <select name="category_id" id="product_list_filter_category_id" class="form-select form-select-sm border-0 shadow-sm rounded-2" data-native-select data-product-search-select>
                                 <option value="">{{ __('lang_v1.all') }}</option>
                                 @foreach ($categories ?? [] as $key => $category)
                                     <option value="{{ $key }}">{{ $category }}</option>
@@ -36,8 +35,7 @@
                     <div class="col-md-3">
                         <div class="mb-3">
                             <label for="product_list_filter_unit_id" class="form-label">{{ __('product.unit') }}:</label>
-                            <select name="unit_id" id="product_list_filter_unit_id" class="form-select form-select-sm select2 w-100"
-                                style="width:100%">
+                            <select name="unit_id" id="product_list_filter_unit_id" class="form-select form-select-sm border-0 shadow-sm rounded-2" data-native-select>
                                 <option value="">{{ __('lang_v1.all') }}</option>
                                 @foreach ($units as $key => $unit)
                                     <option value="{{ $key }}">{{ $unit }}</option>
@@ -48,8 +46,7 @@
                     <div class="col-md-3">
                         <div class="mb-3">
                             <label for="product_list_filter_tax_id" class="form-label">{{ __('product.tax') }}:</label>
-                            <select name="tax_id" id="product_list_filter_tax_id" class="form-select form-select-sm select2 w-100"
-                                style="width:100%">
+                            <select name="tax_id" id="product_list_filter_tax_id" class="form-select form-select-sm border-0 shadow-sm rounded-2" data-native-select>
                                 <option value="">{{ __('lang_v1.all') }}</option>
                                 @foreach ($taxes as $key => $tax)
                                     <option value="{{ $key }}">{{ $tax }}</option>
@@ -60,8 +57,7 @@
                     <div class="col-md-3">
                         <div class="mb-3">
                             <label for="product_list_filter_brand_id" class="form-label">{{ __('product.brand') }}:</label>
-                            <select name="brand_id" id="product_list_filter_brand_id" class="form-select form-select-sm select2 w-100"
-                                style="width:100%">
+                            <select name="brand_id" id="product_list_filter_brand_id" class="form-select form-select-sm border-0 shadow-sm rounded-2" data-native-select data-product-search-select>
                                 <option value="">{{ __('lang_v1.all') }}</option>
                                 @foreach ($brands as $key => $brand)
                                     <option value="{{ $key }}">{{ $brand }}</option>
@@ -72,7 +68,7 @@
                     <div class="col-md-3" id="location_filter">
                         <div class="mb-3">
                             <label for="location_id" class="form-label">{{ __('purchase.business_location') }}:</label>
-                            <select name="location_id" id="location_id" class="form-select form-select-sm select2 w-100" style="width:100%">
+                            <select name="location_id" id="location_id" class="form-select form-select-sm border-0 shadow-sm rounded-2" data-native-select data-product-search-select>
                                 <option value="">{{ __('lang_v1.all') }}</option>
                                 @foreach ($business_locations as $key => $location)
                                     <option value="{{ $key }}">{{ $location }}</option>
@@ -83,7 +79,7 @@
                     <div class="col-md-3">
                         <div class="mb-3">
                             <label for="active_state" class="form-label">@lang('sale.status'):</label>
-                            <select name="active_state" id="active_state" class="form-select form-select-sm select2 w-100" style="width:100%">
+                            <select name="active_state" id="active_state" class="form-select form-select-sm border-0 shadow-sm rounded-2" data-native-select>
                                 <option value="">{{ __('lang_v1.all') }}</option>
                                 <option value="active">{{ __('business.is_active') }}</option>
                                 <option value="inactive">{{ __('lang_v1.inactive') }}</option>
@@ -159,6 +155,24 @@
     <script src="{{ frontend_asset('js/opening_stock.js') }}"></script>
     <script type="text/javascript">
         $(document).ready(function() {
+            $(document).on('pointerdown keydown', 'select[data-product-search-select]', function(event) {
+                if (event.type === 'pointerdown' && event.button !== 0) {
+                    return;
+                }
+                if (event.type === 'keydown' && !['Enter', ' ', 'ArrowDown'].includes(event.key)) {
+                    return;
+                }
+                if (typeof $.fn.select2 !== 'function') {
+                    return;
+                }
+
+                event.preventDefault();
+                const filter = $(this);
+                this.style.width = '100%';
+                this.removeAttribute('data-product-search-select');
+                __select2(filter).select2('open');
+            });
+
             product_table = $('#product_table').DataTable({
                 processing: true,
                 serverSide: true,

@@ -1,91 +1,25 @@
 // Utilidades de UI usando librerías reales
 window.UIUtils = {
-    hasChoicesCandidate: function () {
-        return Array.from(document.querySelectorAll("select")).some(function (
-            select
-        ) {
-            return (
-                !select.hasAttribute("data-choices-initialized") &&
-                !select.hasAttribute("data-dynamic-options") &&
-                !select.classList.contains("select2") &&
-                !select.hasAttribute("data-select2-id") &&
-                !select.classList.contains("select2-hidden-accessible") &&
-                !select.closest("[data-skip-choices]") &&
-                !select.closest(".modal") &&
-                !select.closest(".dataTables_wrapper")
-            );
-        });
-    },
+    initChoices: async function () {
+        const selects = [...document.querySelectorAll(
+            'select[multiple]:not([data-native-select], [data-dynamic-options], .select2, ' +
+            '[data-select2-id], .select2-hidden-accessible, [data-choices-initialized])'
+        )].filter(select => !select.closest('[data-skip-choices], .modal, .dataTables_wrapper'));
 
-    // Inicializar checkboxes y radio buttons estilizados usando Choices.js
-    initCheckboxes: async function () {
-        if (
-            typeof Choices === "undefined" &&
-            this.hasChoicesCandidate() &&
-            typeof window.loadUiLibrary === "function"
-        ) {
-            await window.loadUiLibrary("choices");
+        if (!selects.length) {
+            return;
         }
 
-        if (typeof Choices !== "undefined") {
-            // Inicializar Choices.js solo para select elements específicos
-            document.querySelectorAll("select").forEach(function (select) {
-                // Excluir elementos que ya tienen Select2 o que podrían necesitarlo
-                if (
-                    !select.hasAttribute("data-choices-initialized") &&
-                    !select.hasAttribute("data-dynamic-options") &&
-                    !select.classList.contains("select2") &&
-                    !select.hasAttribute("data-select2-id") &&
-                    !select.classList.contains("select2-hidden-accessible") &&
-                    !select.hasAttribute("data-select2-id") &&
-                    !select.closest("[data-skip-choices]") &&
-                    !select.closest(".modal") && // Excluir elementos en modales
-                    !select.closest(".dataTables_wrapper") // Excluir elementos en DataTables
-                ) {
-                    new Choices(select, {
-                        searchEnabled: false,
-                        itemSelectText: "",
-                        classNames: {
-                            containerOuter: "choices",
-                            containerInner: "choices__inner",
-                            input: "choices__input",
-                            inputCloned: "choices__input--cloned",
-                            list: "choices__list",
-                            listItems: "choices__list--multiple",
-                            listSingle: "choices__list--single",
-                            listDropdown: "choices__list--dropdown",
-                            item: "choices__item",
-                            itemSelectable: "choices__item--selectable",
-                            itemDisabled: "choices__item--disabled",
-                            itemChoice: "choices__item--choice",
-                            placeholder: "choices__placeholder",
-                            group: "choices__group",
-                            groupHeading: "choices__heading",
-                            button: "choices__button",
-                            activeState: "is-active",
-                            focusState: "is-focused",
-                            openState: "is-open",
-                            disabledState: "is-disabled",
-                            highlightedState: "is-highlighted",
-                            selectedState: "is-selected",
-                            flippedState: "is-flipped",
-                            loadingState: "is-loading",
-                            noResults: "has-no-results",
-                            noChoices: "has-no-choices",
-                        },
-                    });
-                    select.setAttribute("data-choices-initialized", "true");
-                }
-            });
+        if (typeof Choices === "undefined") {
+            await window.loadUiLibrary?.("choices");
+        }
+        if (typeof Choices === "undefined") {
+            return;
         }
 
-        // Fallback para checkboxes y radio buttons usando CSS puro
-        if (typeof $ !== "undefined") {
-            $('input[type="checkbox"], input[type="radio"]').each(function () {
-                if (!$(this).hasClass("form-check-input")) {
-                    $(this).addClass("form-check-input");
-                }
-            });
+        for (const select of selects) {
+            new Choices(select, { searchEnabled: false, itemSelectText: "" });
+            select.setAttribute("data-choices-initialized", "true");
         }
     },
 
@@ -209,7 +143,7 @@ window.UIUtils = {
     init: async function () {
         // Esperar a que Select2 se inicialice primero
         setTimeout(() => {
-            void this.initCheckboxes();
+            void this.initChoices();
         }, 500);
         this.initLaddaButtons();
         this.initKanban();
