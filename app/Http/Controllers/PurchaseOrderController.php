@@ -725,8 +725,6 @@ class PurchaseOrderController extends Controller
             'mode' => 'utf-8',
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
-            'autoVietnamese' => true,
-            'autoArabic' => true,
             'margin_top' => 8,
             'margin_bottom' => 8,
             'format' => 'A4',

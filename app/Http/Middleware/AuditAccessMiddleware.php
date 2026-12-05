@@ -15,6 +15,11 @@ class AuditAccessMiddleware
 
     public function handle(Request $request, Closure $next)
     {
+        // El monitoreo consulta cada minuto: no se audita para no llenar la base de datos.
+        if ($request->is('api/monitor/*')) {
+            return $next($request);
+        }
+
         $startTime = microtime(true);
         
         $requestData = $this->captureRequestData($request);

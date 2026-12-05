@@ -1748,6 +1748,9 @@ class ProductController extends Controller
 
     public function bulkEdit(Request $request)
     {
+        // Edición masiva desactivada hasta replanificarla (ver config/constants.php).
+        abort_unless(config('constants.enable_product_bulk_edit'), 404);
+
         if (! $this->user->can('product.update')) {
             abort(403, 'Unauthorized action.');
         }
@@ -1800,6 +1803,9 @@ class ProductController extends Controller
 
     public function bulkUpdate(Request $request)
     {
+        // Edición masiva desactivada hasta replanificarla (ver config/constants.php).
+        abort_unless(config('constants.enable_product_bulk_edit'), 404);
+
         if (! $this->user->can('product.update')) {
             abort(403, 'Unauthorized action.');
         }
@@ -1867,6 +1873,9 @@ class ProductController extends Controller
 
     public function getProductToEdit($product_id)
     {
+        // Edición masiva desactivada hasta replanificarla (ver config/constants.php).
+        abort_unless(config('constants.enable_product_bulk_edit'), 404);
+
         if (! $this->user->can('product.update')) {
             abort(403, 'Unauthorized action.');
         }

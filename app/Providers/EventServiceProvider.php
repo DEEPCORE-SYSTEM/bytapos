@@ -25,5 +25,10 @@ class EventServiceProvider extends ServiceProvider
     {
         parent::boot();
 
+        // Monitoreo: inicio, fin y fallos de cada tarea del cron.
+        $tasks = \App\Services\Monitoring\ScheduledTaskMonitor::class;
+        Event::listen(\Illuminate\Console\Events\ScheduledTaskStarting::class, [$tasks, 'starting']);
+        Event::listen(\Illuminate\Console\Events\ScheduledTaskFinished::class, [$tasks, 'finished']);
+        Event::listen(\Illuminate\Console\Events\ScheduledTaskFailed::class, [$tasks, 'failed']);
     }
 }

@@ -7,6 +7,8 @@ use Illuminate\Foundation\Http\Kernel as HttpKernel;
 class Kernel extends HttpKernel
 {
     protected $middleware = [
+        // Primero: mide la duración completa de cada petición (monitoreo).
+        \App\Http\Middleware\RecordRequestMetrics::class,
         \App\Http\Middleware\CheckForMaintenanceMode::class,
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
@@ -66,6 +68,7 @@ class Kernel extends HttpKernel
         'superadmin' => \App\Http\Middleware\Superadmin::class,
         'CheckUserLogin' => \App\Http\Middleware\CheckUserLogin::class,
         'license.module' => \App\Http\Middleware\EnsureLicensedModule::class,
+        'monitor.token' => \App\Http\Middleware\MonitorTokenMiddleware::class,
     ];
 
     protected $middlewarePriority = [

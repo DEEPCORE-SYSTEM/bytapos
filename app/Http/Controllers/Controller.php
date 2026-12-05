@@ -69,8 +69,6 @@ class Controller extends BaseController
             'mode' => 'utf-8',
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
-            'autoVietnamese' => true,
-            'autoArabic' => true,
             'useSubstitutions' => true,
         ]);
     }

@@ -55,8 +55,12 @@ return [
     'show_report_607' => false,
     'whatsapp_base_url' => 'https://wa.me',
     'enable_crm_call_log' => true,
-    'enable_product_bulk_edit' => true,  // Will be depreciated in future
-    'enable_convert_draft_to_invoice' => true, // Experimental beta feature.
+    // Desactivado: la edición masiva no valida datos, puede dejar productos sin local y no registra historial.
+    // Pendiente: replanificar antes de reactivar.
+    'enable_product_bulk_edit' => false,
+    // Desactivado: el atajo "Convertir a factura" no emite a SUNAT, no elige serie ni registra pago.
+    // Pendiente: reemplazarlo por abrir la edición del borrador (flujo completo).
+    'enable_convert_draft_to_invoice' => false,
     'enable_download_pdf' => true,         // Experimental feature
     'invoice_scheme_separator' => '-',
 ];

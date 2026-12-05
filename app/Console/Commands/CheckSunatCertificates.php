@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Business;
+use App\Services\Monitoring\SunatCertificateInspector;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class CheckSunatCertificates extends Command
 {
@@ -13,44 +12,28 @@ class CheckSunatCertificates extends Command
 
     protected $description = 'Verifica vigencia y disponibilidad de certificados digitales SUNAT';
 
-    public function handle(): int
+    public function handle(SunatCertificateInspector $inspector): int
     {
         $warningDays = max(1, (int) $this->option('days'));
         $problems = 0;
 
-        Business::query()
-            ->whereNotNull('facturacion_settings')
-            ->select(['id', 'name', 'facturacion_settings'])
-            ->chunkById(100, function ($businesses) use ($warningDays, &$problems): void {
-                foreach ($businesses as $business) {
-                    $settings = json_decode((string) $business->facturacion_settings, true) ?: [];
-                    $path = trim((string) ($settings['certificate_disk_path'] ?? ''));
-                    if ($path === '') {
-                        continue;
-                    }
+        foreach ($inspector->inspectAll() as $certificate) {
+            if (! $certificate['available']) {
+                $problems++;
+                Log::critical('Certificado SUNAT no disponible.', ['business_id' => $certificate['business_id']]);
 
-                    if (($settings['certificate_disk'] ?? 'facturacion') !== 'facturacion'
-                        || ! Storage::disk('facturacion')->exists($path)) {
-                        $problems++;
-                        Log::critical('Certificado SUNAT no disponible.', ['business_id' => $business->id]);
+                continue;
+            }
 
-                        continue;
-                    }
-
-                    $metadata = @openssl_x509_parse(Storage::disk('facturacion')->get($path));
-                    $validTo = (int) ($metadata['validTo_time_t'] ?? 0);
-                    $remainingDays = $validTo > 0 ? (int) floor(($validTo - time()) / 86400) : -1;
-
-                    if ($remainingDays <= $warningDays) {
-                        $problems++;
-                        Log::warning('Certificado SUNAT próximo a vencer o vencido.', [
-                            'business_id' => $business->id,
-                            'valid_to' => $validTo > 0 ? date(DATE_ATOM, $validTo) : null,
-                            'remaining_days' => $remainingDays,
-                        ]);
-                    }
-                }
-            });
+            if ($certificate['remaining_days'] <= $warningDays) {
+                $problems++;
+                Log::warning('Certificado SUNAT próximo a vencer o vencido.', [
+                    'business_id' => $certificate['business_id'],
+                    'valid_to' => $certificate['valid_to'],
+                    'remaining_days' => $certificate['remaining_days'],
+                ]);
+            }
+        }
 
         $this->info("Verificación terminada. Alertas: {$problems}");
 

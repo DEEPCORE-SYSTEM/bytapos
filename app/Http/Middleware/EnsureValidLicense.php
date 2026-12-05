@@ -29,6 +29,8 @@ class EnsureValidLicense
         // Excepción explícita a la política de escritura: recibe alertas de
         // seguridad firmadas (HMAC) y debe funcionar aun sin licencia.
         'security-alerts/webhook',
+        // Monitoreo externo (token propio): debe poder avisar justo cuando la licencia falla.
+        'api/monitor/*',
     ];
 
     /** Registro de la primera empresa (solo mientras no exista ninguna). */

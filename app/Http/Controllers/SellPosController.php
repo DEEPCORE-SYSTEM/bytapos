@@ -2371,6 +2371,10 @@ class SellPosController extends Controller
 
     public function convertToInvoice($id)
     {
+        if (! config('constants.enable_convert_draft_to_invoice')) {
+            abort(404);
+        }
+
         if (! $this->user->can('sell.create') && ! $this->user->can('direct_sell.access')) {
             abort(403, 'Unauthorized action.');
         }
@@ -2580,8 +2584,6 @@ class SellPosController extends Controller
             'mode' => 'utf-8',
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
-            'autoVietnamese' => true,
-            'autoArabic' => true,
             'margin_top' => 8,
             'margin_bottom' => 8,
             'format' => 'A4',
@@ -2602,6 +2604,7 @@ class SellPosController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
+        $this->authorizeQuotationPdf((int) $business_id, (int) $id);
         $sub_status = ! empty(request()->input('sub_status')) ? request()->input('sub_status') : '';
         $receipt_contents = $this->transactionUtil->getPdfContentsForGivenTransaction($business_id, $id);
         $receipt_details = $receipt_contents['receipt_details'];
@@ -2615,8 +2618,6 @@ class SellPosController extends Controller
             'mode' => 'utf-8',
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
-            'autoVietnamese' => true,
-            'autoArabic' => true,
             'margin_top' => 8,
             'margin_bottom' => 8,
             'format' => 'A4',
@@ -2630,9 +2631,30 @@ class SellPosController extends Controller
         $mpdf->Output($pdf_name.'-'.$receipt_details->invoice_no.'.pdf', 'I');
     }
 
+    /**
+     * Mismo criterio que el listado de borradores/cotizaciones: ver todos, o solo los propios.
+     * Una venta final exige el permiso de imprimir factura.
+     */
+    private function authorizeQuotationPdf(int $business_id, int $id): void
+    {
+        $transaction = Transaction::where('business_id', $business_id)->findOrFail($id);
+
+        if ($transaction->status !== 'draft') {
+            abort_unless($this->user->can('print_invoice'), 403, 'Unauthorized action.');
+
+            return;
+        }
+
+        $prefix = $transaction->sub_status === 'quotation' ? 'quotation' : 'draft';
+        $can_view = $this->user->can($prefix.'.view_all')
+            || ($this->user->can($prefix.'.view_own') && (int) $transaction->created_by === (int) $this->user->id);
+
+        abort_unless($can_view, 403, 'Unauthorized action.');
+    }
+
     public function downloadPackingListPdf($id)
     {
-        if (! (config('constants.enable_download_pdf'))) {
+        if (! (config('constants.enable_download_pdf') && $this->user->can('print_invoice'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -2650,8 +2672,6 @@ class SellPosController extends Controller
             'mode' => 'utf-8',
             'autoScriptToLang' => true,
             'autoLangToFont' => true,
-            'autoVietnamese' => true,
-            'autoArabic' => true,
             'margin_top' => 8,
             'margin_bottom' => 8,
             'format' => 'A4',

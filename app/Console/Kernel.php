@@ -12,6 +12,11 @@ class Kernel extends ConsoleKernel
 
     protected function schedule(Schedule $schedule)
     {
+        // Latido para el monitoreo: si deja de actualizarse, el cron del servidor no corre.
+        $schedule->call(fn () => app(\App\Services\Monitoring\ScheduledTaskMonitor::class)->heartbeat())
+            ->everyMinute()
+            ->name(\App\Services\Monitoring\ScheduledTaskMonitor::HEARTBEAT_TASK);
+
         $schedule->command('license:refresh')->dailyAt('04:15')->withoutOverlapping();
         $schedule->command('ecommerce:release-expired-reservations')->everyFifteenMinutes()->withoutOverlapping();
         $schedule->command('facturacion:check-certificates --days=30')->dailyAt('08:00')->withoutOverlapping();

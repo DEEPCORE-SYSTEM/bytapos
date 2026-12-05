@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\MonitorController;
 use App\Http\Controllers\Api\SunatController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -58,4 +59,10 @@ Route::middleware(['auth:api', 'subscription.active', 'throttle:30,1'])->prefix(
     Route::post('/ruc', [SunatController::class, 'consultarRuc'])->name('sunat.ruc');
     Route::post('/dni', [SunatController::class, 'consultarDni'])->name('sunat.dni');
     Route::get('/status', [SunatController::class, 'status'])->name('sunat.status');
+});
+
+// Monitoreo externo: token propio (MONITOR_TOKEN), no usa usuarios. Sin token = 404.
+Route::middleware(['monitor.token'])->prefix('monitor')->group(function () {
+    Route::get('/ping', [MonitorController::class, 'ping'])->name('monitor.ping');
+    Route::get('/status', [MonitorController::class, 'status'])->name('monitor.status');
 });
