@@ -186,7 +186,7 @@
     ]
   },
   "resources/legacy/css/app.css": {
-    "file": "assets/app-Dhl9O63k.css",
+    "file": "assets/app-DPm7m1k4.css",
     "src": "resources/legacy/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -1087,7 +1087,7 @@
     "src": "resources/plugins/select2/lang/zh-TW.js"
   },
   "resources/sass/entries/rtl.scss": {
-    "file": "assets/rtl-CX_HIADU.css",
+    "file": "assets/rtl-D9KNU3XK.css",
     "src": "resources/sass/entries/rtl.scss",
     "isEntry": true,
     "name": "rtl",
@@ -1096,7 +1096,7 @@
     ]
   },
   "resources/sass/entries/vendor.scss": {
-    "file": "assets/vendor-D3r7rcfh.css",
+    "file": "assets/vendor-BKTeMRhx.css",
     "src": "resources/sass/entries/vendor.scss",
     "isEntry": true,
     "name": "vendor",

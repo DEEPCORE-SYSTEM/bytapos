@@ -710,13 +710,18 @@ progress {
 }
 
 .img-thumbnail {
-  padding: 0.25rem;
-  background-color: var(--bs-body-bg);
-  border: var(--bs-border-width) solid var(--bs-border-color);
-  border-radius: var(--bs-border-radius);
   box-shadow: var(--bs-box-shadow-sm);
   max-width: 100%;
-  height: auto;
+  position: relative;
+  width: 70px;
+  height: 70px;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 2px;
+  transition: border .2s ease-in-out;
+  padding: 4px;
+  margin: 3px;
+  text-align: center;
 }
 
 .figure {
@@ -6918,12 +6923,14 @@ textarea.form-control-lg {
 }
 
 .icon-link {
-  display: inline-flex;
   gap: 0.375rem;
   align-items: center;
   text-decoration-color: rgba(var(--bs-link-color-rgb), var(--bs-link-opacity, 0.5));
   text-underline-offset: 0.25em;
   backface-visibility: hidden;
+  text-align: center;
+  display: block;
+  margin-bottom: 18px;
 }
 .icon-link > .bi {
   flex-shrink: 0;
@@ -8882,7 +8889,7 @@ textarea.form-control-lg {
 
 .bg-info {
   --bs-bg-opacity: 1;
-  background-color: rgba(var(--bs-info-rgb), var(--bs-bg-opacity)) !important;
+  background-color: #00c0ef !important;
 }
 
 .bg-warning {
@@ -14160,11 +14167,10 @@ body:not(.app-loaded) .app-footer {
 }
 .navbar-nav > .user-menu > .dropdown-menu > li.user-header > img {
   z-index: 5;
-  width: 90px;
-  height: 90px;
-  border: 3px solid;
-  border-color: transparent;
-  border-color: var(--bs-border-color-translucent);
+  border: none;
+  height: auto;
+  width: 100%;
+  max-height: 120px;
 }
 .navbar-nav > .user-menu > .dropdown-menu > li.user-header > p {
   z-index: 5;
@@ -14528,7 +14534,7 @@ html.maximized-card {
   overflow: hidden;
 }
 
-.card-header::after,
+.card-header:not(.d-flex)::after,
 .card-body::after,
 .card-footer::after {
   display: block;
@@ -14547,9 +14553,12 @@ html.maximized-card {
 .collapsed-card .card-header {
   border-bottom: 0;
 }
-.card-header > .card-tools {
+.card-header:not(.d-flex) > .card-tools {
   float: left;
   margin-left: -0.5rem;
+}
+.card-header.d-flex > .card-tools {
+  margin-inline-start: auto;
 }
 .card-header > .card-tools .input-group,
 .card-header > .card-tools .nav,
