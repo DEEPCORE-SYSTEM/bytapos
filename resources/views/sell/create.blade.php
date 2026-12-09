@@ -65,7 +65,7 @@
             @endif
             <div class="row">
                 <div class="col-md-12 col-sm-12">
-                    @component('components.widget', ['class' => ''])
+                    @component('components.widget', ['body_class' => 'row gx-3 mx-0 align-items-start'])
                         <input type="hidden" name="location_id" id="location_id" value="{{ $default_location->id ?? '' }}"
                             data-receipt_printer_type="{{ $default_location->receipt_printer_type ?? 'browser' }}"
                             data-default_payment_accounts="{{ $default_location->default_payment_accounts ?? '' }}">
@@ -131,7 +131,7 @@
                                 aria-labelledby="gridSystemModalLabel"></div>
                         @endif
                         @if (in_array('subscription', $enabled_modules))
-                            <div class="col-md-4 float-end col-sm-6">
+                            <div class="col-md-4 col-sm-6 ms-auto">
                                 <div class="form-check">
                                     <input type="checkbox" name="is_recurring" id="is_recurring"
                                         class="form-check-input input-icheck" value="1">
@@ -405,7 +405,7 @@
                             </span>
                         @endif
                     @endcomponent
-                    @component('components.widget', ['class' => ''])
+                    @component('components.widget', ['body_class' => 'row gx-3 mx-0 align-items-start'])
                         <div class="col-sm-10 offset-sm-1">
                             <div class="mb-3">
                                 <div class="input-group input-group-sm">
@@ -426,7 +426,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row col-sm-12 pos_product_div" style="min-height: 0">
+                        <div class="col-12 pos_product_div" style="min-height: 0">
                             <input type="hidden" name="sell_price_tax" id="sell_price_tax"
                                 value="{{ $business_details->sell_price_tax }}">
                             <input type="hidden" id="product_row_count" value="0">
@@ -493,7 +493,7 @@
                             </div>
                         </div>
                     @endcomponent
-                    @component('components.widget', ['class' => ''])
+                    @component('components.widget', ['body_class' => 'row gx-3 mx-0 align-items-start'])
                         <div class="col-md-4 @if ($sale_type == 'sales_order') d-none @endif">
                             <div class="mb-3">
                                 <label for="discount_type" class="form-label">{{ __('sales.discount_type') }}:*</label>
@@ -612,7 +612,7 @@
                         </div>
                         <input type="hidden" name="is_direct_sale" value="1">
                     @endcomponent
-                    @component('components.widget', ['class' => ''])
+                    @component('components.widget', ['body_class' => 'row gx-3 mx-0 align-items-start'])
                         <div class="col-md-4">
                             <div class="mb-3">
                                 <label for="shipping_details" class="form-label">{{ __('sale.shipping_details') }}</label>
@@ -813,7 +813,7 @@
                 </div>
             </div>
             @if (!empty($common_settings['is_enabled_export']) && $sale_type != 'sales_order')
-                @component('components.widget', ['class' => '', 'title' => __('lang_v1.export')])
+                @component('components.widget', ['title' => __('lang_v1.export'), 'body_class' => 'row gx-3 mx-0 align-items-start'])
                     <div class="col-md-12 mb-3">
                         <div class="form-check">
                             <input type="checkbox" name="is_export" class="form-check-input" id="is_export"

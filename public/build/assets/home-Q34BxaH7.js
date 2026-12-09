@@ -144,7 +144,8 @@ $(document).ready(function () {
     var home_dt_dom = '<"d-none"B>t<"d-flex flex-wrap align-items-center justify-content-between px-2 py-2 mt-1 border-top"<"small text-muted"i><"pt-1"p>>';
 
     //atock alert datatables
-    var stock_alert_table = $("#stock_alert_table").DataTable({
+    init_when_visible("#stock_alert_table", function () {
+    $("#stock_alert_table").DataTable({
         processing: true,
         serverSide: true,
         ordering: false,
@@ -159,10 +160,10 @@ $(document).ready(function () {
             __currency_convert_recursively($("#stock_alert_table"));
         },
     });
+    });
     //payment dues datatables
-    var purchase_payment_dues_table = $(
-        "#purchase_payment_dues_table"
-    ).DataTable({
+    init_when_visible("#purchase_payment_dues_table", function () {
+    $("#purchase_payment_dues_table").DataTable({
         processing: true,
         serverSide: true,
         ordering: false,
@@ -177,9 +178,11 @@ $(document).ready(function () {
             __currency_convert_recursively($("#purchase_payment_dues_table"));
         },
     });
+    });
 
     //Sales dues datatables
-    var sales_payment_dues_table = $("#sales_payment_dues_table").DataTable({
+    init_when_visible("#sales_payment_dues_table", function () {
+    $("#sales_payment_dues_table").DataTable({
         processing: true,
         serverSide: true,
         ordering: false,
@@ -194,8 +197,10 @@ $(document).ready(function () {
             __currency_convert_recursively($("#sales_payment_dues_table"));
         },
     });
+    });
 
     //Stock expiry report table
+    init_when_visible("#stock_expiry_alert_table", function () {
     stock_expiry_alert_table = $("#stock_expiry_alert_table").DataTable({
         processing: true,
         serverSide: true,
@@ -222,6 +227,7 @@ $(document).ready(function () {
             __show_date_diff_for_human($("#stock_expiry_alert_table"));
             __currency_convert_recursively($("#stock_expiry_alert_table"));
         },
+    });
     });
 
     if ($("#quotation_table").length) {
@@ -269,6 +275,9 @@ function update_statistics(start, end) {
     $(".invoice_due").html(loader);
     $(".total_expense").html(loader);
 
+    $("#customersMetric").html(loader);
+    $("#productsMetric").html(loader);
+
     // También actualizar las métricas de analytics (growth, margin, customers, products)
     if ($("#growthMetric").length) {
         $("#growthMetric").html(loader);
@@ -302,8 +311,42 @@ function update_statistics(start, end) {
             $(".total_expense").html(
                 __currency_trans_from_en(data.total_expense, true)
             );
+
+            // Clientes activos y productos vendidos llegan en esta misma respuesta.
+            if (typeof window.updateAnalyticsMetrics === "function") {
+                window.updateAnalyticsMetrics(data);
+            }
+        },
+        error: function () {
+            updateAnalyticsMetricsDefault();
         },
     });
+}
+
+// Inicializa una tabla recién cuando se acerca a la pantalla: el inicio ya no pide
+// todas las tablas al abrir (cada una es una petición al servidor).
+function init_when_visible(selector, init) {
+    var element = document.querySelector(selector);
+    if (!element) {
+        return;
+    }
+    if (!("IntersectionObserver" in window)) {
+        init();
+        return;
+    }
+    var observer = new IntersectionObserver(
+        function (entries) {
+            var visible = entries.some(function (entry) {
+                return entry.isIntersecting;
+            });
+            if (visible) {
+                observer.disconnect();
+                init();
+            }
+        },
+        { rootMargin: "200px" }
+    );
+    observer.observe(element);
 }
 
 // Función para usar valores por defecto cuando fallan las APIs

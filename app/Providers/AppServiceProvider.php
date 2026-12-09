@@ -205,6 +205,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function register()
     {
+        // Telescope: solo en desarrollo local (se instala con composer --dev).
+        if ($this->app->environment('local') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
+            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
+        }
     }
 
     protected function registerCommands() {}

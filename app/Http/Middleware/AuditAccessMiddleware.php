@@ -13,27 +13,49 @@ class AuditAccessMiddleware
 {
     public const BUSINESS_LOG = 'business_request';
 
+    /** Solo se auditan las acciones que modifican datos (crear, editar, borrar, login). */
+    private const AUDITED_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
+    private const ATTRIBUTE = '_audit_access';
+
     public function handle(Request $request, Closure $next)
     {
-        // El monitoreo consulta cada minuto: no se audita para no llenar la base de datos.
-        if ($request->is('api/monitor/*')) {
+        // Las consultas (GET/HEAD/OPTIONS, incluidas las AJAX de tablas) no se auditan:
+        // eran el 98 % de activity_log, ningún reporte las usaba y costaban 30-100 ms
+        // por petición. El monitoreo tampoco se audita.
+        if (! in_array($request->method(), self::AUDITED_METHODS, true) || $request->is('api/monitor/*')) {
             return $next($request);
         }
 
-        $startTime = microtime(true);
-        
-        $requestData = $this->captureRequestData($request);
-        
-        $response = $next($request);
-        
-        $responseData = $this->captureResponseData($response);
-        
-        $executionTime = microtime(true) - $startTime;
-        
-        $this->logActivity($requestData, $responseData, $executionTime);
-        $this->logBusinessRequest($request, $response->getStatusCode());
-        
-        return $response;
+        // Se captura antes de ejecutar (en un logout el usuario deja de existir después).
+        $request->attributes->set(self::ATTRIBUTE, [
+            'request' => $this->captureRequestData($request),
+            'started_at' => microtime(true),
+        ]);
+
+        return $next($request);
+    }
+
+    /**
+     * Se escribe después de enviar la respuesta: el usuario no espera la inserción.
+     */
+    public function terminate(Request $request, $response): void
+    {
+        $audit = $request->attributes->get(self::ATTRIBUTE);
+        if (! is_array($audit)) {
+            return;
+        }
+
+        try {
+            $this->logActivity(
+                $audit['request'],
+                $this->captureResponseData($response),
+                microtime(true) - $audit['started_at']
+            );
+            $this->logBusinessRequest($request, $response->getStatusCode());
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     private function logBusinessRequest(Request $request, int $status): void

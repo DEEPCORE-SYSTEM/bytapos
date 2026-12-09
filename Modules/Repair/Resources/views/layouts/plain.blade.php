@@ -18,7 +18,6 @@
 
         @include('layouts.partials.css')
 
-        @yield('css')
     </head>
 
     <body class="hold-transition">

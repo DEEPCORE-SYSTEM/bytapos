@@ -31,7 +31,6 @@
             </script>
         @endif
         @include('layouts.partials.css')
-        @yield('css')
     </head>
 
     <body class="@if ($pos_layout) hold-transition lockscreen @else layout-fixed sidebar-expand-lg bg-body-tertiary compact-mode @endif">

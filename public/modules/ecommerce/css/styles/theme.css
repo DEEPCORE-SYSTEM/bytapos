@@ -22,13 +22,13 @@ html {
     --bg-surface: #ffffff;
     --bg-card:    #ffffff;
 
-    --gold-300: #f59e0b;
-    --gold-400: #d97706;
-    --gold-500: #2563eb; /* Azul primario del dashboard */
-    --gold-600: #1d4ed8;
+    --gold-300: #06b6d4;
+    --gold-400: #0284c7;
+    --gold-500: #0284c7; /* PowerTech Emerald Green */
+    --gold-600: #0369a1;
 
-    --sky-400:  #0284c7;
-    --sky-500:  #0369a1;
+    --sky-400:  #f97316; /* PowerTech Retail Orange */
+    --sky-500:  #e05300;
 
     --text-primary:   #0f172a; /* Slate 900 */
     --text-secondary: #475569; /* Slate 600 */
@@ -176,9 +176,9 @@ input::placeholder, textarea::placeholder { color: var(--text-disabled); }
 
 html, body { overflow-x: hidden; max-width: 100%; }
 
-.store-main { padding-top: 72px; }
+.store-main { padding-top: 0; }
 @media (max-width: 767px) {
-    .store-main { padding-top: 60px; padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom)); }
+    .store-main { padding-top: 0; padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom)); }
     input, select, textarea { font-size: 16px !important; }
 }
 

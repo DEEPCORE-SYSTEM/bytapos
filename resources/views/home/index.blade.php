@@ -889,9 +889,8 @@
                             }
                         });
                 }
-                loadDashboardMetrics();
+                // Clientes activos y productos vendidos llegan con /home/get-totals (home.js).
             });
-            let metricsRequestController = null;
             function setMetricValue(elementId, value) {
                 const element =
                     document.getElementById(elementId);
@@ -932,176 +931,6 @@
                         null
                 };
             }
-            function applyEmbeddedMetricFallback() {
-                const customersSource =
-                    document.querySelector(
-                        '[data-customers]'
-                    );
-                const productsSource =
-                    document.querySelector(
-                        '[data-products]'
-                    );
-                if (customersSource) {
-                    setMetricValue(
-                        'customersMetric',
-                        customersSource.getAttribute(
-                            'data-customers'
-                        )
-                    );
-                }
-                if (productsSource) {
-                    setMetricValue(
-                        'productsMetric',
-                        productsSource.getAttribute(
-                            'data-products'
-                        )
-                    );
-                }
-                if (
-                    !customersSource &&
-                    document.getElementById(
-                        'customersMetric'
-                    )
-                ) {
-                    setMetricValue(
-                        'customersMetric',
-                        0
-                    );
-                }
-                if (
-                    !productsSource &&
-                    document.getElementById(
-                        'productsMetric'
-                    )
-                ) {
-                    setMetricValue(
-                        'productsMetric',
-                        0
-                    );
-                }
-            }
-            async function loadDashboardMetrics(filters = {}) {
-                const customersElement =
-                    document.getElementById(
-                        'customersMetric'
-                    );
-                const productsElement =
-                    document.getElementById(
-                        'productsMetric'
-                    );
-                if (
-                    !customersElement &&
-                    !productsElement
-                ) {
-                    return;
-                }
-                if (metricsRequestController) {
-                    metricsRequestController.abort();
-                }
-                metricsRequestController =
-                    new AbortController();
-                const params =
-                    new URLSearchParams();
-                if (filters.startDate) {
-                    params.set(
-                        'start_date',
-                        filters.startDate
-                    );
-                }
-                if (filters.endDate) {
-                    params.set(
-                        'end_date',
-                        filters.endDate
-                    );
-                }
-                const location =
-                    document.getElementById(
-                        'dashboard_location'
-                    );
-                if (
-                    location &&
-                    location.value
-                ) {
-                    params.set(
-                        'location_id',
-                        location.value
-                    );
-                }
-                const queryString =
-                    params.toString();
-                const url =
-                    '/home/load-dashboard-data' +
-                    (
-                        queryString
-                            ? '?' + queryString
-                            : ''
-                    );
-                try {
-                    const response =
-                        await fetch(
-                            url,
-                            {
-                                method: 'GET',
-                                headers: {
-                                    'Accept':
-                                        'application/json',
-                                    'X-Requested-With':
-                                        'XMLHttpRequest'
-                                },
-                                credentials:
-                                    'same-origin',
-                                signal:
-                                    metricsRequestController.signal
-                            }
-                        );
-                    if (!response.ok) {
-                        throw new Error(
-                            'HTTP ' +
-                            response.status
-                        );
-                    }
-                    const payload =
-                        await response.json();
-                    const metrics =
-                        normalizeMetricsResponse(
-                            payload
-                        );
-                    if (
-                        metrics.customers !== null
-                    ) {
-                        setMetricValue(
-                            'customersMetric',
-                            metrics.customers
-                        );
-                    }
-                    if (
-                        metrics.products !== null
-                    ) {
-                        setMetricValue(
-                            'productsMetric',
-                            metrics.products
-                        );
-                    }
-                    if (
-                        metrics.customers === null ||
-                        metrics.products === null
-                    ) {
-                        applyEmbeddedMetricFallback();
-                    }
-                } catch (error) {
-                    if (
-                        error.name ===
-                        'AbortError'
-                    ) {
-                        return;
-                    }
-                    console.warn(
-                        'No se pudieron cargar las métricas del dashboard:',
-                        error
-                    );
-                    applyEmbeddedMetricFallback();
-                }
-            }
             window.updateAnalyticsMetrics =
                 function(data) {
                     const metrics =
@@ -1131,47 +960,7 @@
                         data
                     );
                 };
-            window.loadAdditionalData =
-                function() {
-                    return loadDashboardMetrics();
-                };
-            $(document)
-                .off(
-                    'apply.daterangepicker.dashboardMetrics',
-                    '#dashboard_date_filter'
-                )
-                .on(
-                    'apply.daterangepicker.dashboardMetrics',
-                    '#dashboard_date_filter',
-                    function(ev, picker) {
-                        loadDashboardMetrics({
-                            startDate:
-                                picker
-                                    .startDate
-                                    .format(
-                                        'YYYY-MM-DD'
-                                    ),
-                            endDate:
-                                picker
-                                    .endDate
-                                    .format(
-                                        'YYYY-MM-DD'
-                                    )
-                        });
-                    }
-                );
-            $(document)
-                .off(
-                    'change.dashboardMetrics',
-                    '#dashboard_location'
-                )
-                .on(
-                    'change.dashboardMetrics',
-                    '#dashboard_location',
-                    function() {
-                        loadDashboardMetrics();
-                    }
-                );
+            // El cambio de fecha o local ya actualiza estas métricas con /home/get-totals (home.js).
         })(jQuery);
     </script>
 @endsection

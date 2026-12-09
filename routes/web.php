@@ -38,8 +38,8 @@ Route::middleware(['setData'])->group(function () {
     Route::post('/business/register', 'BusinessController@postRegister')
         ->middleware('throttle:5,1')
         ->name('business.postRegister');
-    Route::post('/business/register/check-username', 'BusinessController@postCheckUsername')->middleware('throttle:10,1')->name('business.postCheckUsername');
-    Route::post('/business/register/check-email', 'BusinessController@postCheckEmail')->middleware('throttle:10,1')->name('business.postCheckEmail');
+    Route::post('/business/register/check-username', 'BusinessController@postCheckUsername')->middleware('throttle:60,1,register-check-username:')->name('business.postCheckUsername');
+    Route::post('/business/register/check-email', 'BusinessController@postCheckEmail')->middleware('throttle:50,1,register-check-email:')->name('business.postCheckEmail');
 
     Route::get('/invoice/{token}', 'SellPosController@showInvoice')
         ->where('token', '[A-Za-z0-9]{64}')
@@ -61,7 +61,6 @@ Route::middleware(['setData'])->group(function () {
 
 Route::middleware(['setData', 'auth', 'SetSessionData', 'subscription.active', 'language', 'timezone', 'AdminSidebarMenu', 'CheckUserLogin'])->group(function () {
     Route::get('/home', 'HomeController@index')->name('home');
-    Route::get('/home/load-dashboard-data', 'HomeController@loadDashboardData');
     Route::get('/home/get-totals', 'HomeController@getTotals');
     Route::get('/home/product-stock-alert', 'HomeController@getProductStockAlert');
     Route::get('/home/purchase-payment-dues', 'HomeController@getPurchasePaymentDues');

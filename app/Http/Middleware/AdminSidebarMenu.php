@@ -9,6 +9,7 @@ use App\Utils\ModuleUtil;
 use Closure;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\View;
 use Spatie\Menu\Laravel\Link;
@@ -16,6 +17,11 @@ use Spatie\Menu\Laravel\Menu;
 
 class AdminSidebarMenu
 {
+    /** Subir este número invalida todos los menús guardados (p. ej. al cambiar su estructura). */
+    private const CACHE_VERSION = 1;
+
+    private const CACHE_MINUTES = 10;
+
     private $menu;
 
     private $context;
@@ -27,25 +33,99 @@ class AdminSidebarMenu
         }
 
         try {
-            App::setLocale($this->resolveLocale($request));
+            $locale = $this->resolveLocale($request);
+            App::setLocale($locale);
 
+            $this->context = $this->getMenuContext();
+
+            View::share('admin_sidebar_menu_html', $this->cachedMenuHtml($request, $locale));
+        } catch (\Exception $e) {
+            Log::error('Error creating menu: '.$e->getMessage());
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * El menú se arma igual mientras no cambie nada de lo que lo define, así que se
+     * guarda en caché (armarlo cuesta ~150 ms: cientos de permisos y 13 módulos).
+     *
+     * La clave incluye todo lo que el menú consulta: usuario, empresa, idioma,
+     * roles y permisos, datos de la empresa en sesión, módulos instalados, licencia
+     * y dominio (los enlaces son absolutos). Si algo cambia, cambia la clave y se
+     * arma de nuevo. La vigencia acota lo que no está en la clave (p. ej. la
+     * suscripción del módulo Superadmin). La opción activa la marca el navegador
+     * (layouts/partials/javascripts.blade.php), por eso el HTML no depende de la URL.
+     */
+    private function cachedMenuHtml($request, string $locale): string
+    {
+        $build = function (): string {
             $this->menu = Menu::new()
                 ->addClass('nav sidebar-menu flex-column')
                 ->setAttribute('data-lte-toggle', 'treeview')
                 ->setAttribute('data-accordion', 'false')
                 ->setAttribute('role', 'menu');
 
-            $this->context = $this->getMenuContext();
-
             $this->buildMenu();
 
-            $menuHtml = $this->renderMenu();
-            View::share('admin_sidebar_menu_html', $menuHtml);
-        } catch (\Exception $e) {
-            Log::error('Error creating menu: '.$e->getMessage());
+            return $this->renderMenu();
+        };
+
+        try {
+            $key = $this->menuCacheKey($request, $locale);
+        } catch (\Throwable $e) {
+            return $build();
         }
 
-        return $next($request);
+        try {
+            $cached = Cache::get($key);
+            if (is_string($cached) && $cached !== '') {
+                return $cached;
+            }
+        } catch (\Throwable $e) {
+            return $build();
+        }
+
+        $html = $build();
+
+        try {
+            Cache::put($key, $html, now()->addMinutes(self::CACHE_MINUTES));
+        } catch (\Throwable $e) {
+            // Sin caché el menú sigue funcionando; solo se arma en cada petición.
+        }
+
+        return $html;
+    }
+
+    private function menuCacheKey($request, string $locale): string
+    {
+        /** @var User $user */
+        $user = $this->context['user'];
+        $licenseModules = [];
+        try {
+            $license = app(\App\Services\Licensing\LicenseManager::class)->status();
+            $licenseModules = [$license->state, $license->payload()?->modules];
+        } catch (\Throwable $e) {
+            $licenseModules = ['unknown'];
+        }
+
+        $business = session('business');
+
+        $fingerprint = [
+            'v' => self::CACHE_VERSION,
+            'user' => $user->id,
+            'business' => session('user.business_id'),
+            'locale' => $locale,
+            'host' => $request->getSchemeAndHttpHost(),
+            'roles' => $user->getRoleNames()->sort()->values()->all(),
+            'permissions' => $user->getAllPermissions()->pluck('name')->sort()->values()->all(),
+            // La empresa en sesión es un modelo: se usan sus columnas (ajustes, módulos activos, etc.).
+            'business_session' => $business instanceof \Illuminate\Database\Eloquent\Model ? $business->getAttributes() : $business,
+            'modules' => $this->context['menu_contributors']->map(fn ($c) => $c->adminMenuModule())->all(),
+            'license' => $licenseModules,
+        ];
+
+        return 'admin_sidebar_menu:'.$user->id.':'.md5(serialize($fingerprint));
     }
 
     private function resolveLocale($request)
@@ -466,63 +546,63 @@ class AdminSidebarMenu
         $subMenu = AdminLTEPresenter::submenu();
 
         if ($user->can('profit_loss_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@getProfitLoss'), '<i class="fa fas fa-file-invoice-dollar"></i> <span>'.__('report.profit_loss').'</span>')->addClass(request()->segment(2) == 'profit-loss' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getProfitLoss'), '<i class="fa fas fa-file-invoice-dollar"></i> <span>'.__('report.profit_loss').'</span>'));
         }
         if (config('constants.show_report_606') == true) {
-            $subMenu->add(Link::to(action('ReportController@purchaseReport'), '<i class="fa fas fa-arrow-circle-down"></i> <span>Report 606 ('.__('lang_v1.purchase').')</span>')->addClass(request()->segment(2) == 'purchase-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@purchaseReport'), '<i class="fa fas fa-arrow-circle-down"></i> <span>Report 606 ('.__('lang_v1.purchase').')</span>'));
         }
         if (config('constants.show_report_607') == true) {
-            $subMenu->add(Link::to(action('ReportController@saleReport'), '<i class="fa fas fa-arrow-circle-up"></i> <span>Report 607 ('.__('business.sale').')</span>')->addClass(request()->segment(2) == 'sale-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@saleReport'), '<i class="fa fas fa-arrow-circle-up"></i> <span>Report 607 ('.__('business.sale').')</span>'));
         }
         if ((in_array('purchases', $enabled_modules) || in_array('add_sale', $enabled_modules) || in_array('pos_sale', $enabled_modules)) && $user->can('purchase_n_sell_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@getPurchaseSell'), '<i class="fa fas fa-exchange-alt"></i> <span>'.__('report.purchase_sell_report').'</span>')->addClass(request()->segment(2) == 'purchase-sell' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getPurchaseSell'), '<i class="fa fas fa-exchange-alt"></i> <span>'.__('report.purchase_sell_report').'</span>'));
         }
         if ($user->can('tax_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@getTaxReport'), '<i class="fa fas fa-percent"></i> <span>'.__('report.tax_report').'</span>')->addClass(request()->segment(2) == 'tax-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getTaxReport'), '<i class="fa fas fa-percent"></i> <span>'.__('report.tax_report').'</span>'));
         }
         if ($user->can('contacts_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@getCustomerSuppliers'), '<i class="fa fas fa-address-book"></i> <span>'.__('report.contacts').'</span>')->addClass(request()->segment(2) == 'customer-supplier' ? 'active' : ''));
-            $subMenu->add(Link::to(action('ReportController@getCustomerGroup'), '<i class="fa fas fa-users"></i> <span>'.__('lang_v1.customer_groups_report').'</span>')->addClass(request()->segment(2) == 'customer-group' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getCustomerSuppliers'), '<i class="fa fas fa-address-book"></i> <span>'.__('report.contacts').'</span>'));
+            $subMenu->add(Link::to(action('ReportController@getCustomerGroup'), '<i class="fa fas fa-users"></i> <span>'.__('lang_v1.customer_groups_report').'</span>'));
         }
         if ($user->can('stock_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@getStockReport'), '<i class="fa fas fa-hourglass-half"></i> <span>'.__('report.stock_report').'</span>')->addClass(request()->segment(2) == 'stock-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getStockReport'), '<i class="fa fas fa-hourglass-half"></i> <span>'.__('report.stock_report').'</span>'));
             if (session('business.enable_product_expiry') == 1) {
-                $subMenu->add(Link::to(action('ReportController@getStockExpiryReport'), '<i class="fa fas fa-calendar-times"></i> <span>'.__('report.stock_expiry_report').'</span>')->addClass(request()->segment(2) == 'stock-expiry' ? 'active' : ''));
+                $subMenu->add(Link::to(action('ReportController@getStockExpiryReport'), '<i class="fa fas fa-calendar-times"></i> <span>'.__('report.stock_expiry_report').'</span>'));
             }
             if (session('business.enable_lot_number') == 1) {
-                $subMenu->add(Link::to(action('ReportController@getLotReport'), '<i class="fa fas fa-hourglass-half"></i> <span>'.__('lang_v1.lot_report').'</span>')->addClass(request()->segment(2) == 'lot-report' ? 'active' : ''));
+                $subMenu->add(Link::to(action('ReportController@getLotReport'), '<i class="fa fas fa-hourglass-half"></i> <span>'.__('lang_v1.lot_report').'</span>'));
             }
             if (in_array('stock_adjustment', $enabled_modules)) {
-                $subMenu->add(Link::to(action('ReportController@getStockAdjustmentReport'), '<i class="fa fas fa-sliders-h"></i> <span>'.__('report.stock_adjustment_report').'</span>')->addClass(request()->segment(2) == 'stock-adjustment-report' ? 'active' : ''));
+                $subMenu->add(Link::to(action('ReportController@getStockAdjustmentReport'), '<i class="fa fas fa-sliders-h"></i> <span>'.__('report.stock_adjustment_report').'</span>'));
             }
         }
         if ($user->can('trending_product_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@getTrendingProducts'), '<i class="fa fas fa-chart-line"></i> <span>'.__('report.trending_products').'</span>')->addClass(request()->segment(2) == 'trending-products' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getTrendingProducts'), '<i class="fa fas fa-chart-line"></i> <span>'.__('report.trending_products').'</span>'));
         }
         if ($user->can('purchase_n_sell_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@itemsReport'), '<i class="fa fas fa-tasks"></i> <span>'.__('lang_v1.items_report').'</span>')->addClass(request()->segment(2) == 'items-report' ? 'active' : ''));
-            $subMenu->add(Link::to(action('ReportController@getproductPurchaseReport'), '<i class="fa fas fa-arrow-circle-down"></i> <span>'.__('lang_v1.product_purchase_report').'</span>')->addClass(request()->segment(2) == 'product-purchase-report' ? 'active' : ''));
-            $subMenu->add(Link::to(action('ReportController@getproductSellReport'), '<i class="fa fas fa-arrow-circle-up"></i> <span>'.__('lang_v1.product_sell_report').'</span>')->addClass(request()->segment(2) == 'product-sell-report' ? 'active' : ''));
-            $subMenu->add(Link::to(action('ReportController@purchasePaymentReport'), '<i class="fa fas fa-search-dollar"></i> <span>'.__('lang_v1.purchase_payment_report').'</span>')->addClass(request()->segment(2) == 'purchase-payment-report' ? 'active' : ''));
-            $subMenu->add(Link::to(action('ReportController@sellPaymentReport'), '<i class="fa fas fa-search-dollar"></i> <span>'.__('lang_v1.sell_payment_report').'</span>')->addClass(request()->segment(2) == 'sell-payment-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@itemsReport'), '<i class="fa fas fa-tasks"></i> <span>'.__('lang_v1.items_report').'</span>'));
+            $subMenu->add(Link::to(action('ReportController@getproductPurchaseReport'), '<i class="fa fas fa-arrow-circle-down"></i> <span>'.__('lang_v1.product_purchase_report').'</span>'));
+            $subMenu->add(Link::to(action('ReportController@getproductSellReport'), '<i class="fa fas fa-arrow-circle-up"></i> <span>'.__('lang_v1.product_sell_report').'</span>'));
+            $subMenu->add(Link::to(action('ReportController@purchasePaymentReport'), '<i class="fa fas fa-search-dollar"></i> <span>'.__('lang_v1.purchase_payment_report').'</span>'));
+            $subMenu->add(Link::to(action('ReportController@sellPaymentReport'), '<i class="fa fas fa-search-dollar"></i> <span>'.__('lang_v1.sell_payment_report').'</span>'));
         }
         if (in_array('expenses', $enabled_modules) && $user->can('expense_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@getExpenseReport'), '<i class="fa fas fa-search-minus"></i> <span>'.__('report.expense_report').'</span>')->addClass(request()->segment(2) == 'expense-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getExpenseReport'), '<i class="fa fas fa-search-minus"></i> <span>'.__('report.expense_report').'</span>'));
         }
         if ($user->can('register_report.view')) {
-            $subMenu->add(Link::to(action('ReportController@getRegisterReport'), '<i class="fa fas fa-briefcase"></i> <span>'.__('report.register_report').'</span>')->addClass(request()->segment(2) == 'register-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getRegisterReport'), '<i class="fa fas fa-briefcase"></i> <span>'.__('report.register_report').'</span>'));
         }
         if ($user->can('sales_representative.view')) {
-            $subMenu->add(Link::to(action('ReportController@getSalesRepresentativeReport'), '<i class="fa fas fa-user"></i> <span>'.__('report.sales_representative').'</span>')->addClass(request()->segment(2) == 'sales-representative-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getSalesRepresentativeReport'), '<i class="fa fas fa-user"></i> <span>'.__('report.sales_representative').'</span>'));
         }
         if ($user->can('purchase_n_sell_report.view') && in_array('tables', $enabled_modules)) {
-            $subMenu->add(Link::to(action('ReportController@getTableReport'), '<i class="fa fas fa-table"></i> <span>'.__('restaurant.table_report').'</span>')->addClass(request()->segment(2) == 'table-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getTableReport'), '<i class="fa fas fa-table"></i> <span>'.__('restaurant.table_report').'</span>'));
         }
         if ($user->can('sales_representative.view') && in_array('service_staff', $enabled_modules)) {
-            $subMenu->add(Link::to(action('ReportController@getServiceStaffReport'), '<i class="fa fas fa-user-secret"></i> <span>'.__('restaurant.service_staff_report').'</span>')->addClass(request()->segment(2) == 'service-staff-report' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@getServiceStaffReport'), '<i class="fa fas fa-user-secret"></i> <span>'.__('restaurant.service_staff_report').'</span>'));
         }
         if ($is_admin) {
-            $subMenu->add(Link::to(action('ReportController@activityLog'), '<i class="fa fas fa-user-secret"></i> <span>'.__('lang_v1.activity_log').'</span>')->addClass(request()->segment(2) == 'activity-log' ? 'active' : ''));
+            $subMenu->add(Link::to(action('ReportController@activityLog'), '<i class="fa fas fa-user-secret"></i> <span>'.__('lang_v1.activity_log').'</span>'));
         }
 
         $this->menu->submenu(

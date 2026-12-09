@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Permission;
 
@@ -200,20 +199,6 @@ class BusinessController extends Controller
 
     public function postCheckUsername(Request $request)
     {
-        $user = $request->user();
-        $key = $user
-            ? 'check_username_user_'.$user->getAuthIdentifier()
-            : 'check_username_ip_'.$request->ip();
-        $maxAttempts = $user ? 60 : 10;
-
-        if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
-            return response()->json(false, 429, [
-                'Retry-After' => RateLimiter::availableIn($key),
-            ]);
-        }
-
-        RateLimiter::hit($key, 60);
-
         $username = $request->input('username');
 
         if (! empty($request->input('username_ext'))) {

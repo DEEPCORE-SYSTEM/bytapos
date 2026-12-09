@@ -884,6 +884,7 @@ return [
 "partial-overdue" => "Parcial vencido",
 "due_date_label" => "Rótulo da data de vencimento",
 "show_due_date" => "Mostrar data de vencimento",
+"contact_custom_field" => "Campo personalizado :number",
 "contact_custom_field1" => "Campo personalizado 1",
 "contact_custom_field2" => "Campo personalizado 2",
 "contact_custom_field3" => "Campo personalizado 3",

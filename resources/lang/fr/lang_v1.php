@@ -856,6 +856,7 @@ return [
 "partial-overdue" => "Retard partiel",
 "due_date_label" => "Étiquette de date d'échéance",
 "show_due_date" => "Afficher la date d'échéance",
+"contact_custom_field" => "Champ personnalisé :number",
 "contact_custom_field1" => "Champ personnalisé 1",
 "contact_custom_field2" => "Champ personnalisé 2",
 "contact_custom_field3" => "Champ personnalisé 3",

@@ -13,7 +13,6 @@ $pos_layout = true;
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title') - {{ Session::get('business.name') }}</title>
     @include('layouts.partials.css')
-    @yield('css')
 </head>
 
 <body class="compact-mode hold-transition lockscreen bg-body-tertiary">

@@ -260,17 +260,22 @@ class HomeController extends Controller
             $location_id = request()->location_id;
             $business_id = request()->session()->get('user.business_id');
 
-            $cacheKey = "dashboard_totals_{$business_id}_{$start}_{$end}_{$location_id}";
-            $cachedData = Cache::remember($cacheKey, 300, function () use ($business_id, $start, $end, $location_id) {
+            // Los totales respetan los locales permitidos del usuario: van en la clave
+            // para que un usuario limitado nunca reciba los totales de otro.
+            $permitted_locations = auth()->user()->permitted_locations();
+            $locationsKey = $permitted_locations === 'all' ? 'all' : md5(json_encode(array_values((array) $permitted_locations)));
+            $cacheKey = "dashboard_totals_v2_{$business_id}_{$start}_{$end}_{$location_id}_{$locationsKey}";
+            $cachedData = Cache::remember($cacheKey, 300, function () use ($business_id, $start, $end, $location_id, $permitted_locations) {
                 $purchase_details = $this->transactionUtil->getPurchaseTotals($business_id, $start, $end, $location_id);
                 $sell_details = $this->transactionUtil->getSellTotals($business_id, $start, $end, $location_id);
-                
+
                 return [
                     'purchase_details' => $purchase_details,
-                    'sell_details' => $sell_details
+                    'sell_details' => $sell_details,
+                    'metrics' => $this->dashboardSellMetrics($business_id, $start, $end, $location_id, $permitted_locations),
                 ];
             });
-            
+
             $purchase_details = $cachedData['purchase_details'];
             $sell_details = $cachedData['sell_details'];
 
@@ -301,8 +306,47 @@ class HomeController extends Controller
             $output['invoice_due'] = $sell_details['invoice_due'];
             $output['total_expense'] = $transaction_totals['total_expense'];
 
+            // "Clientes activos" y "Productos vendidos" del período, en la misma respuesta.
+            $output['active_customers'] = $cachedData['metrics']['active_customers'];
+            $output['products_sold'] = $cachedData['metrics']['products_sold'];
+
             return $output;
         }
+    }
+
+    /**
+     * Clientes distintos con ventas finales y unidades vendidas (sin devoluciones)
+     * en el período, con los mismos filtros de local que los demás totales.
+     */
+    private function dashboardSellMetrics($business_id, $start, $end, $location_id, $permitted_locations): array
+    {
+        $sells = Transaction::where('transactions.business_id', $business_id)
+            ->where('transactions.type', 'sell')
+            ->where('transactions.status', 'final');
+
+        if (! empty($start) && ! empty($end)) {
+            $sells->whereDate('transactions.transaction_date', '>=', $start)
+                ->whereDate('transactions.transaction_date', '<=', $end);
+        }
+        if ($permitted_locations !== 'all') {
+            $sells->whereIn('transactions.location_id', (array) $permitted_locations);
+        }
+        if (! empty($location_id)) {
+            $sells->where('transactions.location_id', $location_id);
+        }
+
+        $activeCustomers = (clone $sells)->distinct()->count('transactions.contact_id');
+
+        // Solo líneas principales: los componentes de combos y modificadores no suman.
+        $productsSold = (clone $sells)
+            ->join('transaction_sell_lines as tsl', 'tsl.transaction_id', '=', 'transactions.id')
+            ->whereNull('tsl.parent_sell_line_id')
+            ->sum(DB::raw('tsl.quantity - tsl.quantity_returned'));
+
+        return [
+            'active_customers' => (int) $activeCustomers,
+            'products_sold' => (float) $productsSold,
+        ];
     }
 
     public function getProductStockAlert()
@@ -719,54 +763,5 @@ class HomeController extends Controller
 
             return $output;
         }
-    }
-
-    public function loadDashboardData()
-    {
-        $business_id = request()->session()->get('user.business_id');
-        
-        $cacheKey = "dashboard_heavy_data_{$business_id}";
-        $data = Cache::remember($cacheKey, 300, function () use ($business_id) {
-            $sells_last_30_days = $this->transactionUtil->getSellsLast30Days($business_id);
-            $labels = [];
-            $all_sell_values = [];
-            $dates = [];
-            
-            for ($i = 29; $i >= 0; $i--) {
-                $date = Carbon::now()->subDays($i)->format('Y-m-d');
-                $dates[] = $date;
-                $labels[] = date('j M Y', strtotime($date));
-                
-                if (! empty($sells_last_30_days[$date])) {
-                    $all_sell_values[] = (float) $sells_last_30_days[$date];
-                } else {
-                    $all_sell_values[] = 0;
-                }
-            }
-            
-            $all_locations = BusinessLocation::forDropdown($business_id);
-            $location_sells = [];
-            $sells_by_location = $this->transactionUtil->getSellsLast30Days($business_id, true);
-            
-            foreach ($all_locations as $loc_id => $loc_name) {
-                $values = [];
-                foreach ($dates as $date) {
-                    $sell = $sells_by_location->first(function ($item) use ($loc_id, $date) {
-                        return $item->date == $date && $item->location_id == $loc_id;
-                    });
-                    $values[] = $sell ? (float) $sell->total_sells : 0;
-                }
-                $location_sells[] = ['name' => $loc_name, 'data' => $values];
-            }
-            
-            return [
-                'labels' => $labels,
-                'all_sell_values' => $all_sell_values,
-                'location_sells' => $location_sells,
-                'dates' => $dates
-            ];
-        });
-        
-        return response()->json($data);
     }
 }

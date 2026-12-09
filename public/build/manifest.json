@@ -186,7 +186,7 @@
     ]
   },
   "resources/legacy/css/app.css": {
-    "file": "assets/app-DPm7m1k4.css",
+    "file": "assets/app-Cnvk-9vh.css",
     "src": "resources/legacy/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -239,7 +239,7 @@
     "src": "resources/legacy/js/help-tour.js"
   },
   "resources/legacy/js/home.js": {
-    "file": "assets/home-BtrtgM8G.js",
+    "file": "assets/home-Q34BxaH7.js",
     "src": "resources/legacy/js/home.js"
   },
   "resources/legacy/js/inline-forms.js": {
@@ -1096,7 +1096,7 @@
     ]
   },
   "resources/sass/entries/vendor.scss": {
-    "file": "assets/vendor-BKTeMRhx.css",
+    "file": "assets/vendor-CL6MwG1y.css",
     "src": "resources/sass/entries/vendor.scss",
     "isEntry": true,
     "name": "vendor",
