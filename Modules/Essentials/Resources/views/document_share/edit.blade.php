@@ -54,6 +54,7 @@
 
 <script type="text/javascript">
   $(document).ready(function(){
-    __select2($('.select2'));
+    var $form = $('#share_document_form');
+    $form.find('select.select2').select2({ dropdownParent: $form.closest('.modal') });
   })
 </script>

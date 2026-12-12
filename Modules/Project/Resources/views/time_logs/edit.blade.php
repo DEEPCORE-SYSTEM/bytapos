@@ -37,7 +37,7 @@
                         <div class="mb-3">
                             <label for="start_datetime" class="form-label">@lang('project::lang.start_date_time'):* </label>
                             <input type="text" name="start_datetime" class="form-control form-control-sm datetimepicker" 
-                                   value="{{ date('Y-m-d H:i:s', strtotime($project_task_time_log->start_datetime)) }}" 
+                                   value="{{ business_input_date($project_task_time_log->start_datetime, true) }}"
                                    readonly required>
                         </div>
                     </div>
@@ -47,7 +47,7 @@
                         <div class="mb-3">
                             <label for="end_datetime" class="form-label">@lang('project::lang.end_date_time'):* </label>
                             <input type="text" name="end_datetime" class="form-control form-control-sm datetimepicker" 
-                                   value="{{ date('Y-m-d H:i:s', strtotime($project_task_time_log->end_datetime)) }}" 
+                                   value="{{ business_input_date($project_task_time_log->end_datetime, true) }}"
                                    readonly required>
                         </div>
                     </div>

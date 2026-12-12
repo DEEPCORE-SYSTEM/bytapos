@@ -2,6 +2,15 @@
  * PROJECT MODULE
  * project related code
  */
+// Task status and time logs can also open in the shared view modal.
+$(document).on("shown.bs.modal", "#project_model, .project_task_model, #time_log_model, .view_modal", function () {
+    const $modal = $(this);
+    $modal
+        .find("form#project_form, form#project_task_form, form#time_log_form, form#change_status")
+        .find("select.select2")
+        .select2({ dropdownParent: $modal });
+});
+
 // project - add form model
 $(document).on("click", "button.add_new_project", function () {
     var url = $(this).data("href");
@@ -42,7 +51,6 @@ $("#project_model").on("shown.bs.modal", function (e) {
     };
     initRichTextEditor(tinymceConfig);
 
-    $(".select2").select2();
     //form validation
     $("form#project_form").validate();
 });
@@ -187,7 +195,6 @@ $(".project_task_model").on("shown.bs.modal", function (e) {
         format: datepicker_date_format,
     });
 
-    $(".select2").select2();
     //form validation
     $("form#project_task_form").validate();
 
@@ -557,7 +564,6 @@ $("#time_log_model").on("shown.bs.modal", function (e) {
         ignoreReadonly: true,
         format: moment_date_format + " " + moment_time_format,
     });
-    $(".select2").select2();
     $("form#time_log_form").validate();
 });
 
@@ -1487,7 +1493,6 @@ $(document).on("click", ".add_time_log", function () {
                 ignoreReadonly: true,
                 format: moment_date_format + " " + moment_time_format,
             });
-            $(".select2").select2();
             $("form#time_log_form").validate();
         },
     });

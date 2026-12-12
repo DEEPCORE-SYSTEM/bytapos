@@ -74,7 +74,7 @@
               <label for="date" class="form-label">@lang('business.start_date'):</label>
               <div class="input-group input-group-sm">
                 <span class="input-group-text"><i class="fa fa-calendar"></i></span>
-                <input type="text" name="date" id="date" class="form-control form-control-sm datepicker text-center" value="{{ now()->format('Y-m-d') }}" required readonly>
+                <input type="text" name="date" id="date" class="form-control form-control-sm datepicker text-center" value="{{ business_input_date(now(), true) }}" required readonly>
               </div>
             </div>
           </div>

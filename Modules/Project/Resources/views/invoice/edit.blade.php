@@ -61,7 +61,7 @@
                     <div class="col-md-4">
                         <div class="mb-3">
                             <label for="transaction_date" class="form-label">@lang('project::lang.invoice_date') *</label>
-                            <input type="text" name="transaction_date" class="form-control form-control-sm date-picker" value="{{ \Carbon\Carbon::parse($transaction->transaction_date)->format('Y-m-d') }}" required readonly>
+                            <input type="text" name="transaction_date" class="form-control form-control-sm date-picker" value="{{ business_input_date($transaction->transaction_date) }}" required readonly>
                         </div>
                     </div>
 

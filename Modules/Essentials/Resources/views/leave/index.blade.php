@@ -159,9 +159,11 @@
                 leaves_table.ajax.reload();
             });
 
-            $('#add_leave_modal').on('shown.bs.modal', function(e) {
-                $('#add_leave_modal .select2').select2();
+            $('#change_status_modal, #add_leave_modal').on('shown.bs.modal', function() {
+                $(this).find('select.select2').select2({ dropdownParent: $(this) });
+            });
 
+            $('#add_leave_modal').on('shown.bs.modal', function(e) {
                 $('form#add_leave_form #start_date, form#add_leave_form #end_date').datepicker({
                     autoclose: true,
                 });

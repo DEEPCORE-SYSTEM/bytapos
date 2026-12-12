@@ -74,6 +74,29 @@ if (! function_exists('str_ordinal')) {
     }
 }
 
+if (! function_exists('num_format')) {
+    function num_format($value): string
+    {
+        return app(\App\Utils\Util::class)->num_f($value ?? 0);
+    }
+}
+
+if (! function_exists('business_input_date')) {
+    function business_input_date($value, bool $withTime = false): string
+    {
+        if (empty($value)) {
+            return '';
+        }
+
+        $format = session('business.date_format');
+        if ($withTime) {
+            $format .= session('business.time_format') == 12 ? ' h:i A' : ' H:i';
+        }
+
+        return \Carbon\Carbon::parse($value)->format($format);
+    }
+}
+
 if (! function_exists('format_date')) {
     function format_date($date, $show_time = false, $business_details = null)
     {

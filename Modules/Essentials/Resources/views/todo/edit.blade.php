@@ -76,7 +76,7 @@
               <div class="input-group input-group-sm">
                 <span class="input-group-text"><i class="fa fa-calendar"></i></span>
                 <input type="text" name="date" id="date" class="form-control form-control-sm datepicker text-center" 
-                       value="{{ \Carbon\Carbon::parse($todo->date)->format('Y-m-d') }}" required readonly>
+                       value="{{ business_input_date($todo->date, true) }}" required readonly>
               </div>
             </div>
           </div>
@@ -88,7 +88,7 @@
               <div class="input-group input-group-sm">
                 <span class="input-group-text"><i class="fa fa-calendar"></i></span>
                 <input type="text" name="end_date" id="end_date" class="form-control form-control-sm datepicker text-center" 
-                       value="{{ $todo->end_date ? \Carbon\Carbon::parse($todo->end_date)->format('Y-m-d') : '' }}" readonly>
+                       value="{{ business_input_date($todo->end_date, true) }}" readonly>
               </div>
             </div>
           </div>

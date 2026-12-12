@@ -128,7 +128,7 @@
             });
 
             $('#add_holiday_modal').on('shown.bs.modal', function(e) {
-                $('#add_holiday_modal .select2').select2();
+                $(this).find('select.select2').select2({ dropdownParent: $(this) });
 
                 $('form#add_holiday_form #start_date, form#add_holiday_form #end_date').datepicker({
                     autoclose: true,
