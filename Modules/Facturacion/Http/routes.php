@@ -13,7 +13,8 @@ Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'langua
     Route::group(['prefix' => 'facturacion'], function () {
 
         // Instalacion del modulo
-        Route::post('/install', [InstallController::class, 'index'])->name('facturacion.install');
+        Route::get('/install', [InstallController::class, 'index']);
+        Route::post('/install', [InstallController::class, 'install'])->name('facturacion.install');
         Route::post('/install/update', [InstallController::class, 'update'])->name('facturacion.install.update');
         Route::post('/install/uninstall', [InstallController::class, 'uninstall'])->name('facturacion.install.uninstall');
 

@@ -41,7 +41,7 @@ class InstallController extends Controller
 
         $action_url = action('\Modules\Project\Http\Controllers\InstallController@install');
 
-        return view('install.install-module')
+        return view('install.install-module')->with('module_title', 'Proyectos')
             ->with(compact('action_url'));
     }
 

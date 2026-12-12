@@ -304,8 +304,6 @@ class PurchaseController extends Controller
             $user_id = $request->session()->get('user.id');
             $enable_product_editing = $request->session()->get('business.enable_editing_product_from_purchase');
 
-            Business::update_business($business_id, ['p_exchange_rate' => ($transaction_data['exchange_rate'])]);
-
             $currency_details = $this->transactionUtil->purchaseCurrencyDetails($business_id);
 
             $transaction_data['total_before_tax'] = $this->productUtil->num_uf($transaction_data['total_before_tax'], $currency_details) * $exchange_rate;
@@ -361,50 +359,49 @@ class PurchaseController extends Controller
                 $transaction_data['additional_expense_value_4'] = $this->productUtil->num_uf($request->input('additional_expense_value_4'), $currency_details) * $exchange_rate;
             }
 
-            DB::beginTransaction();
-
-            $ref_count = $this->productUtil->setAndGetReferenceCount($transaction_data['type']);
-            if (empty($transaction_data['ref_no'])) {
-                $transaction_data['ref_no'] = $this->productUtil->generateReferenceNumber($transaction_data['type'], $ref_count);
-            }
-
-            $transaction = Transaction::create($transaction_data);
-
-            $purchase_lines = [];
-            $purchases = $request->input('purchases');
-
-            $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
-
-            // El pago se escribe en la moneda de compra, igual que el total:
-            // se convierte a la moneda base con la misma tasa antes de guardarlo.
-            $payments = [];
-            foreach ((array) $request->input('payment', []) as $key => $payment) {
-                $payment['amount'] = $this->productUtil->num_uf($payment['amount'] ?? 0, $currency_details) * $exchange_rate;
-                if (! empty($payment['paid_on'])) {
-                    $payment['paid_on'] = $this->productUtil->uf_date($payment['paid_on'], true);
+            DB::transaction(function () use (
+                $request, $business_id, $transaction_data, $exchange_rate, $currency_details, $enable_product_editing
+            ) {
+                $ref_count = $this->productUtil->setAndGetReferenceCount($transaction_data['type']);
+                Business::update_business($business_id, ['p_exchange_rate' => $exchange_rate]);
+                if (empty($transaction_data['ref_no'])) {
+                    $transaction_data['ref_no'] = $this->productUtil->generateReferenceNumber($transaction_data['type'], $ref_count);
                 }
-                $payments[$key] = $payment;
-            }
 
-            $this->transactionUtil->createOrUpdatePaymentLines($transaction, $payments, null, null, false);
+                $transaction = Transaction::create($transaction_data);
 
-            $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+                $purchases = $request->input('purchases');
 
-            if (! empty($transaction->purchase_order_ids)) {
-                $this->transactionUtil->updatePurchaseOrderStatus($transaction->purchase_order_ids);
-            }
+                $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
 
-            $this->productUtil->adjustStockOverSelling($transaction);
+                // El pago se escribe en la moneda de compra, igual que el total:
+                // se convierte a la moneda base con la misma tasa antes de guardarlo.
+                $payments = [];
+                foreach ((array) $request->input('payment', []) as $key => $payment) {
+                    $payment['amount'] = $this->productUtil->num_uf($payment['amount'] ?? 0, $currency_details) * $exchange_rate;
+                    if (! empty($payment['paid_on'])) {
+                        $payment['paid_on'] = $this->productUtil->uf_date($payment['paid_on'], true);
+                    }
+                    $payments[$key] = $payment;
+                }
 
-            $this->transactionUtil->activityLog($transaction, 'added');
+                $this->transactionUtil->createOrUpdatePaymentLines($transaction, $payments, null, null, false);
 
-            DB::commit();
+                $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+
+                if (! empty($transaction->purchase_order_ids)) {
+                    $this->transactionUtil->updatePurchaseOrderStatus($transaction->purchase_order_ids);
+                }
+
+                $this->productUtil->adjustStockOverSelling($transaction);
+
+                $this->transactionUtil->activityLog($transaction, 'added');
+            }, 10);
 
             $output = ['success' => 1,
                 'msg' => __('purchase.purchase_add_success'),
             ];
         } catch (\Exception $e) {
-            DB::rollBack();
             Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,

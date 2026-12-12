@@ -14,7 +14,7 @@ class InstallController extends Controller
         abort_unless(auth()->user()?->can('manage_modules'), 403);
         abort_if(System::getProperty('productocr_version'), 404);
         $action_url = action([self::class, 'install']);
-        return view('install.install-module', compact('action_url'));
+        return view('install.install-module', compact('action_url'))->with('module_title', 'OCR de productos');
     }
 
     public function install()

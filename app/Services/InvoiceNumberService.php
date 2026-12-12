@@ -12,7 +12,7 @@ class InvoiceNumberService
     {
         return DB::transaction(function () use ($business_id, $location_id, $invoice_scheme_id): string {
             if (empty($invoice_scheme_id)) {
-                $scheme = $this->getInvoiceScheme($business_id, $location_id, true);
+                $scheme = $this->getInvoiceScheme($business_id, $location_id);
             } else {
                 $scheme = InvoiceScheme::where('business_id', $business_id)
                     ->whereKey($invoice_scheme_id)
@@ -38,10 +38,11 @@ class InvoiceNumberService
         });
     }
 
-    private function getInvoiceScheme($business_id, $location_id, bool $lockForUpdate = false)
+    private function getInvoiceScheme($business_id, $location_id)
     {
         $scheme_id = BusinessLocation::where('business_id', $business_id)
             ->where('id', $location_id)
+            ->sharedLock()
             ->value('invoice_scheme_id');
 
         $query = InvoiceScheme::where('business_id', $business_id);
@@ -51,10 +52,6 @@ class InvoiceNumberService
             $query->where('is_default', 1);
         }
 
-        if ($lockForUpdate) {
-            $query->lockForUpdate();
-        }
-
-        return $query->firstOrFail();
+        return $query->lockForUpdate()->firstOrFail();
     }
 }

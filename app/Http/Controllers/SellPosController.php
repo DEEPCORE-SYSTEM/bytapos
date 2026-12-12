@@ -321,171 +321,184 @@ class SellPosController extends Controller
                 ];
                 $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount, true, $service_line);
 
-                DB::beginTransaction();
-
-                if (empty($request->input('transaction_date'))) {
-                    $input['transaction_date'] = Carbon::now();
-                } else {
-                    $input['transaction_date'] = $this->productUtil->uf_date($request->input('transaction_date'), true);
-                }
-                if ($is_direct_sale) {
-                    $input['is_direct_sale'] = 1;
-                }
-
-                $input['commission_agent'] = ! empty($request->input('commission_agent')) ? $request->input('commission_agent') : null;
-                $commsn_agnt_setting = $request->session()->get('business.sales_cmsn_agnt');
-                if ($commsn_agnt_setting == 'logged_in_user') {
-                    $input['commission_agent'] = $user_id;
-                }
-
-                if (isset($input['exchange_rate']) && $this->transactionUtil->num_uf($input['exchange_rate']) == 0) {
-                    $input['exchange_rate'] = 1;
-                }
-
-                $contact_id = $request->get('contact_id', null);
-                $cg = $this->contactUtil->getCustomerGroup($business_id, $contact_id);
-                $input['customer_group_id'] = (empty($cg) || empty($cg->id)) ? null : $cg->id;
-
-                $price_group_id = $request->has('price_group') ? $request->input('price_group') : null;
-
-                $price_group_id = $price_group_id == 0 && $request->has('default_price_group') ? $request->input('default_price_group') : $price_group_id;
-
-                $input['is_suspend'] = isset($input['is_suspend']) && $input['is_suspend'] == 1 ? 1 : 0;
-                if ($input['is_suspend']) {
-                    $input['sale_note'] = ! empty($input['additional_notes']) ? $input['additional_notes'] : null;
-                }
-
-                if (! empty($input['is_recurring'])) {
-                    $ref_count = $this->transactionUtil->setAndGetReferenceCount('subscription');
-                    $input['subscription_no'] = $this->transactionUtil->generateReferenceNumber('subscription', $ref_count);
-                }
-
                 if (! empty($request->input('invoice_scheme_id'))) {
                     $input['invoice_scheme_id'] = $request->input('invoice_scheme_id');
                 }
 
-                if ($this->moduleUtil->isModuleEnabled('types_of_service')) {
-                    $input['types_of_service_id'] = $request->input('types_of_service_id');
-                    $price_group_id = ! empty($request->input('types_of_service_price_group')) ? $request->input('types_of_service_price_group') : $price_group_id;
-                    $input['packing_charge'] = ! empty($request->input('packing_charge')) ?
-                    $this->transactionUtil->num_uf($request->input('packing_charge')) : 0;
-                    $input['packing_charge_type'] = $request->input('packing_charge_type');
-                    $input['service_custom_field_1'] = ! empty($request->input('service_custom_field_1')) ?
-                    $request->input('service_custom_field_1') : null;
-                    $input['service_custom_field_2'] = ! empty($request->input('service_custom_field_2')) ?
-                    $request->input('service_custom_field_2') : null;
-                    $input['service_custom_field_3'] = ! empty($request->input('service_custom_field_3')) ?
-                    $request->input('service_custom_field_3') : null;
-                    $input['service_custom_field_4'] = ! empty($request->input('service_custom_field_4')) ?
-                    $request->input('service_custom_field_4') : null;
-                    $input['service_custom_field_5'] = ! empty($request->input('service_custom_field_5')) ?
-                    $request->input('service_custom_field_5') : null;
-                    $input['service_custom_field_6'] = ! empty($request->input('service_custom_field_6')) ?
-                    $request->input('service_custom_field_6') : null;
-                }
-
-                $input['selling_price_group_id'] = $price_group_id;
-
-                if ($this->transactionUtil->isModuleEnabled('tables')) {
-                    $input['res_table_id'] = request()->get('res_table_id');
-                }
-                if ($this->transactionUtil->isModuleEnabled('service_staff')) {
-                    $input['res_waiter_id'] = request()->get('res_waiter_id');
-                }
-
                 $input['document'] = $this->transactionUtil->uploadFile($request, 'sell_document', 'documents');
 
-                $transaction = $this->transactionUtil->createSellTransaction($business_id, $input, $invoice_total, $user_id);
+                [$transaction, $pos_settings] = DB::transaction(function () use (
+                    $request, $input, $business_id, $invoice_total, $user_id, $service_line, $is_direct_sale
+                ) {
+                    // Reserve before any snapshot reads in the write transaction.
+                    if ($input['status'] === 'final' && empty($input['invoice_no'])) {
+                        $input['invoice_no'] = $this->transactionUtil->getInvoiceNumber(
+                            $business_id, 'final', $input['location_id'], $input['invoice_scheme_id'] ?? null
+                        );
+                    }
 
-                Media::uploadMedia($business_id, $transaction, $request, 'shipping_documents', false, 'shipping_document');
+                    $pos_settings = [];
 
-                $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id']);
+                    if (empty($request->input('transaction_date'))) {
+                        $input['transaction_date'] = Carbon::now();
+                    } else {
+                        $input['transaction_date'] = $this->productUtil->uf_date($request->input('transaction_date'), true);
+                    }
+                    if ($is_direct_sale) {
+                        $input['is_direct_sale'] = 1;
+                    }
 
-                if (! empty($service_line)) {
-                    $this->transactionUtil->syncServiceLine($transaction, $service_line);
-                }
+                    $input['commission_agent'] = ! empty($request->input('commission_agent')) ? $request->input('commission_agent') : null;
+                    $commsn_agnt_setting = $request->session()->get('business.sales_cmsn_agnt');
+                    if ($commsn_agnt_setting == 'logged_in_user') {
+                        $input['commission_agent'] = $user_id;
+                    }
 
-                if (! $is_direct_sale) {
-                    $change_return = $this->dummyPaymentLine;
-                    $change_return['amount'] = $input['change_return'];
-                    $change_return['is_return'] = 1;
-                    $input['payment'][] = $change_return;
-                }
+                    if (isset($input['exchange_rate']) && $this->transactionUtil->num_uf($input['exchange_rate']) == 0) {
+                        $input['exchange_rate'] = 1;
+                    }
 
-                $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;
+                    $contact_id = $request->get('contact_id', null);
+                    $cg = $this->contactUtil->getCustomerGroup($business_id, $contact_id);
+                    $input['customer_group_id'] = (empty($cg) || empty($cg->id)) ? null : $cg->id;
 
-                if (! $transaction->is_suspend && ! empty($input['payment']) && ! $is_credit_sale) {
-                    $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment']);
-                }
+                    $price_group_id = $request->has('price_group') ? $request->input('price_group') : null;
 
-                if ($input['status'] == 'final') {
-                    foreach ($input['products'] as $product) {
-                        $decrease_qty = $this->productUtil
-                            ->num_uf($product['quantity']);
-                        if (! empty($product['base_unit_multiplier'])) {
-                            $decrease_qty = $decrease_qty * $product['base_unit_multiplier'];
-                        }
+                    $price_group_id = $price_group_id == 0 && $request->has('default_price_group') ? $request->input('default_price_group') : $price_group_id;
 
-                        if ($product['enable_stock']) {
-                            $this->productUtil->decreaseProductQuantity(
-                                $product['product_id'],
-                                $product['variation_id'],
-                                $input['location_id'],
-                                $decrease_qty
-                            );
-                        }
+                    $input['is_suspend'] = isset($input['is_suspend']) && $input['is_suspend'] == 1 ? 1 : 0;
+                    if ($input['is_suspend']) {
+                        $input['sale_note'] = ! empty($input['additional_notes']) ? $input['additional_notes'] : null;
+                    }
 
-                        if ($product['product_type'] == 'combo') {
-                            $this->productUtil
-                                ->decreaseProductQuantityCombo(
-                                    $product['combo'],
-                                    $input['location_id']
+                    if (! empty($input['is_recurring'])) {
+                        $ref_count = $this->transactionUtil->setAndGetReferenceCount('subscription');
+                        $input['subscription_no'] = $this->transactionUtil->generateReferenceNumber('subscription', $ref_count);
+                    }
+
+                    if ($this->moduleUtil->isModuleEnabled('types_of_service')) {
+                        $input['types_of_service_id'] = $request->input('types_of_service_id');
+                        $price_group_id = ! empty($request->input('types_of_service_price_group')) ? $request->input('types_of_service_price_group') : $price_group_id;
+                        $input['packing_charge'] = ! empty($request->input('packing_charge')) ?
+                        $this->transactionUtil->num_uf($request->input('packing_charge')) : 0;
+                        $input['packing_charge_type'] = $request->input('packing_charge_type');
+                        $input['service_custom_field_1'] = ! empty($request->input('service_custom_field_1')) ?
+                        $request->input('service_custom_field_1') : null;
+                        $input['service_custom_field_2'] = ! empty($request->input('service_custom_field_2')) ?
+                        $request->input('service_custom_field_2') : null;
+                        $input['service_custom_field_3'] = ! empty($request->input('service_custom_field_3')) ?
+                        $request->input('service_custom_field_3') : null;
+                        $input['service_custom_field_4'] = ! empty($request->input('service_custom_field_4')) ?
+                        $request->input('service_custom_field_4') : null;
+                        $input['service_custom_field_5'] = ! empty($request->input('service_custom_field_5')) ?
+                        $request->input('service_custom_field_5') : null;
+                        $input['service_custom_field_6'] = ! empty($request->input('service_custom_field_6')) ?
+                        $request->input('service_custom_field_6') : null;
+                    }
+
+                    $input['selling_price_group_id'] = $price_group_id;
+
+                    if ($this->transactionUtil->isModuleEnabled('tables')) {
+                        $input['res_table_id'] = request()->get('res_table_id');
+                    }
+                    if ($this->transactionUtil->isModuleEnabled('service_staff')) {
+                        $input['res_waiter_id'] = request()->get('res_waiter_id');
+                    }
+
+                    $transaction = $this->transactionUtil->createSellTransaction($business_id, $input, $invoice_total, $user_id);
+
+                    $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id']);
+
+                    if (! empty($service_line)) {
+                        $this->transactionUtil->syncServiceLine($transaction, $service_line);
+                    }
+
+                    if (! $is_direct_sale) {
+                        $change_return = $this->dummyPaymentLine;
+                        $change_return['amount'] = $input['change_return'];
+                        $change_return['is_return'] = 1;
+                        $input['payment'][] = $change_return;
+                    }
+
+                    $is_credit_sale = isset($input['is_credit_sale']) && $input['is_credit_sale'] == 1 ? true : false;
+
+                    if (! $transaction->is_suspend && ! empty($input['payment']) && ! $is_credit_sale) {
+                        $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment']);
+                    }
+
+                    if ($input['status'] == 'final') {
+                        foreach ($input['products'] as $product) {
+                            $decrease_qty = $this->productUtil
+                                ->num_uf($product['quantity']);
+                            if (! empty($product['base_unit_multiplier'])) {
+                                $decrease_qty = $decrease_qty * $product['base_unit_multiplier'];
+                            }
+
+                            if ($product['enable_stock']) {
+                                $this->productUtil->decreaseProductQuantity(
+                                    $product['product_id'],
+                                    $product['variation_id'],
+                                    $input['location_id'],
+                                    $decrease_qty
                                 );
+                            }
+
+                            if ($product['product_type'] == 'combo') {
+                                $this->productUtil
+                                    ->decreaseProductQuantityCombo(
+                                        $product['combo'],
+                                        $input['location_id']
+                                    );
+                            }
                         }
+
+                        if (! $is_direct_sale && ! $transaction->is_suspend && ! empty($input['payment']) && ! $is_credit_sale) {
+                            $this->cashRegisterUtil->addSellPayments($transaction, $input['payment']);
+                        }
+
+                        $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
+
+                        $transaction->payment_status = $payment_status;
+
+                        if ($request->session()->get('business.enable_rp') == 1) {
+                            $redeemed = ! empty($input['rp_redeemed']) ? $input['rp_redeemed'] : 0;
+                            $this->transactionUtil->updateCustomerRewardPoints($contact_id, $transaction->rp_earned, 0, $redeemed);
+                        }
+
+                        $business_details = $this->businessUtil->getDetails($business_id);
+                        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
+
+                        $business = ['id' => $business_id,
+                            'accounting_method' => $request->session()->get('business.accounting_method'),
+                            'location_id' => $input['location_id'],
+                            'pos_settings' => $pos_settings,
+                        ];
+                        $this->transactionUtil->mapPurchaseSell($business, $transaction->sell_lines, 'purchase');
                     }
 
-                    if (! $is_direct_sale && ! $transaction->is_suspend && ! empty($input['payment']) && ! $is_credit_sale) {
-                        $this->cashRegisterUtil->addSellPayments($transaction, $input['payment']);
+                    if (! empty($transaction->sales_order_ids)) {
+                        $this->transactionUtil->updateSalesOrderStatus($transaction->sales_order_ids);
                     }
 
-                    $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
-
-                    $transaction->payment_status = $payment_status;
-
-                    if ($request->session()->get('business.enable_rp') == 1) {
-                        $redeemed = ! empty($input['rp_redeemed']) ? $input['rp_redeemed'] : 0;
-                        $this->transactionUtil->updateCustomerRewardPoints($contact_id, $transaction->rp_earned, 0, $redeemed);
+                    if (! empty($input['has_module_data'])) {
+                        $this->moduleUtil->getModuleData('after_sale_saved', ['transaction' => $transaction, 'input' => $input]);
                     }
 
-                    $business_details = $this->businessUtil->getDetails($business_id);
-                    $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
+                    $this->transactionUtil->activityLog($transaction, 'added');
 
-                    $business = ['id' => $business_id,
-                        'accounting_method' => $request->session()->get('business.accounting_method'),
-                        'location_id' => $input['location_id'],
-                        'pos_settings' => $pos_settings,
-                    ];
-                    $this->transactionUtil->mapPurchaseSell($business, $transaction->sell_lines, 'purchase');
-
-                    $whatsapp_link = $this->notificationUtil->autoSendNotification($business_id, 'new_sale', $transaction, $transaction->contact);
-                }
-
-                if (! empty($transaction->sales_order_ids)) {
-                    $this->transactionUtil->updateSalesOrderStatus($transaction->sales_order_ids);
-                }
-
-                if (! empty($input['has_module_data'])) {
-                    $this->moduleUtil->getModuleData('after_sale_saved', ['transaction' => $transaction, 'input' => $input]);
-                }
-
-                Media::uploadMedia($business_id, $transaction, $request, 'documents');
-
-                $this->transactionUtil->activityLog($transaction, 'added');
-
-                DB::commit();
+                    return [$transaction, $pos_settings];
+                }, 10);
                 $saleCommitted = true;
 
                 $sunatResult = $this->runAfterSaleCommitted($transaction, $input);
+
+                Media::uploadMedia($business_id, $transaction, $request, 'shipping_documents', false, 'shipping_document');
+                Media::uploadMedia($business_id, $transaction, $request, 'documents');
+
+                if ($transaction->status === 'final') {
+                    $whatsapp_link = $this->notificationUtil->autoSendNotification($business_id, 'new_sale', $transaction, $transaction->contact);
+                }
+
                 $fiscalEmissionFailed = ! empty($transaction->fresh()->sunat_voucher_type)
                     && (empty($sunatResult) || empty($sunatResult['success']));
 
@@ -559,7 +572,6 @@ class SellPosController extends Controller
                     'transaction_id' => $transaction->id,
                 ];
             } else {
-                DB::rollBack();
                 if (! $e instanceof \Exception) {
                     throw $e;
                 }

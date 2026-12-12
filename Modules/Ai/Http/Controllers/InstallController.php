@@ -38,7 +38,7 @@ class InstallController extends Controller
 
         $action_url = action('\\Modules\\Ai\\Http\\Controllers\\InstallController@install');
 
-        return view('install.install-module')->with(compact('action_url'));
+        return view('install.install-module')->with('module_title', 'Inteligencia artificial')->with(compact('action_url'));
     }
 
     public function install()

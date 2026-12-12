@@ -9,6 +9,7 @@ Route::get('/pricing', 'Modules\Superadmin\Http\Controllers\PricingController@in
 // La instalación en sí verifica la licencia en InstallController@index.
 Route::group(['middleware' => ['web', 'auth', 'language', 'AdminSidebarMenu', 'superadmin'], 'prefix' => 'superadmin', 'namespace' => 'Modules\Superadmin\Http\Controllers'], function () {
     Route::get('/install', 'InstallController@index');
+    Route::post('/install', 'InstallController@install');
     Route::post('/install/update', 'InstallController@update');
     Route::post('/install/uninstall', 'InstallController@uninstall');
 });

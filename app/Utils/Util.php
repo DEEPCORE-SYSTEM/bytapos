@@ -7,7 +7,6 @@ use App\Models\Business;
 use App\Models\BusinessLocation;
 use App\Models\Contact;
 use App\Models\Product;
-use App\Models\ReferenceCount;
 use App\Models\System;
 use App\Models\Transaction;
 use App\Models\TransactionSellLine;
@@ -225,23 +224,27 @@ class Util
             $business_id = request()->session()->get('user.business_id');
         }
 
-        $ref = ReferenceCount::where('ref_type', $type)
-            ->where('business_id', $business_id)
-            ->first();
-        if (! empty($ref)) {
-            $ref->ref_count += 1;
-            $ref->save();
+        return DB::transaction(function () use ($business_id, $type): int {
+            $now = now();
 
-            return $ref->ref_count;
-        } else {
-            $new_ref = ReferenceCount::create([
-                'ref_type' => $type,
+            // The unique key makes initialization and increment one atomic write.
+            DB::table('reference_counts')->upsert([
                 'business_id' => $business_id,
+                'ref_type' => $type,
                 'ref_count' => 1,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], ['business_id', 'ref_type'], [
+                'ref_count' => DB::raw('reference_counts.ref_count + 1'),
+                'updated_at' => $now,
             ]);
 
-            return $new_ref->ref_count;
-        }
+            return (int) DB::table('reference_counts')
+                ->where('business_id', $business_id)
+                ->where('ref_type', $type)
+                ->lockForUpdate()
+                ->value('ref_count');
+        }, 5);
     }
 
     public function generateReferenceNumber($type, $ref_count, $business_id = null, $default_prefix = null)

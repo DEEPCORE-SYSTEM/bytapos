@@ -10,7 +10,7 @@ $(document).on("click", "button.add_new_project", function () {
         dataType: "html",
         url: url,
         success: function (result) {
-            $("#project_model").html(result).modal("show");
+            window.showBootstrapModal($("#project_model").html(result));
         },
     });
 });
@@ -23,7 +23,7 @@ $(document).on("click", ".edit_a_project", function () {
         dataType: "html",
         url: url,
         success: function (result) {
-            $("#project_model").html(result).modal("show");
+            window.showBootstrapModal($("#project_model").html(result));
         },
     });
 });
@@ -40,14 +40,7 @@ $("#project_model").on("shown.bs.modal", function (e) {
         selector: "textarea#description",
         license_key: "gpl",
     };
-    // Usar baseURL global si está configurado (CDN o local)
-    if (typeof tinymce !== "undefined" && tinymce.baseURL) {
-        tinymceConfig.base_url = tinymce.baseURL;
-    } else {
-        // Fallback a CDN si no está configurado
-        tinymceConfig.base_url = "https://cdn.jsdelivr.net/npm/tinymce@8.1.2";
-    }
-    tinymce.init(tinymceConfig);
+    initRichTextEditor(tinymceConfig);
 
     $(".select2").select2();
     //form validation
@@ -55,7 +48,7 @@ $("#project_model").on("shown.bs.modal", function (e) {
 });
 
 $("#project_model").on("hidden.bs.modal", function () {
-    tinymce.remove("textarea#description");
+    removeRichTextEditor("textarea#description");
 });
 
 //project form submit
@@ -80,7 +73,7 @@ $(document).on("submit", "form#project_form", function (e) {
                 ladda.stop();
             }
             if (result.success) {
-                $("#project_model").modal("hide");
+                window.hideBootstrapModal($("#project_model"));
 
                 toastr.success(result.msg);
 
@@ -145,7 +138,7 @@ $(document).on("click", ".task_btn", function () {
         dataType: "html",
         url: url,
         success: function (result) {
-            $(".project_task_model").html(result).modal("show");
+            window.showBootstrapModal($(".project_task_model").html(result));
         },
     });
 });
@@ -158,7 +151,7 @@ $(document).on("click", ".edit_a_project_task", function () {
         dataType: "html",
         url: url,
         success: function (result) {
-            $(".project_task_model").html(result).modal("show");
+            window.showBootstrapModal($(".project_task_model").html(result));
         },
     });
 });
@@ -168,7 +161,7 @@ $(document).on("click", ".edit_a_task_from_view_task", function () {
     $(".project_task_model").html("");
 
     if ($(".view_project_task_model").hasClass("in")) {
-        $(".view_project_task_model").modal("hide");
+        window.hideBootstrapModal($(".view_project_task_model"));
     }
     $.ajax({
         method: "GET",
@@ -176,7 +169,7 @@ $(document).on("click", ".edit_a_task_from_view_task", function () {
         url: url,
         async: false,
         success: function (result) {
-            $(".project_task_model").html(result).modal("show");
+            window.showBootstrapModal($(".project_task_model").html(result));
         },
     });
 });
@@ -187,14 +180,7 @@ $(".project_task_model").on("shown.bs.modal", function (e) {
         selector: "textarea#description",
         license_key: "gpl",
     };
-    // Usar baseURL global si está configurado (CDN o local)
-    if (typeof tinymce !== "undefined" && tinymce.baseURL) {
-        tinymceConfig.base_url = tinymce.baseURL;
-    } else {
-        // Fallback a CDN si no está configurado
-        tinymceConfig.base_url = "https://cdn.jsdelivr.net/npm/tinymce@8.1.2";
-    }
-    tinymce.init(tinymceConfig);
+    initRichTextEditor(tinymceConfig);
 
     $("form#project_task_form .datepicker").datepicker({
         autoclose: true,
@@ -206,18 +192,23 @@ $(".project_task_model").on("shown.bs.modal", function (e) {
     $("form#project_task_form").validate();
 
     //check if modal opened then make it scrollable
-    if ($(".modal.in").length > 0) {
+    if ($(".modal.show").length > 0) {
         $("body").addClass("modal-open");
     }
 });
 
 $(".project_task_model").on("hidden.bs.modal", function () {
-    tinymce.remove("textarea#description");
+    removeRichTextEditor("textarea#description");
 });
 
 //project task form submit
 $(document).on("submit", "form#project_task_form", function (e) {
     e.preventDefault();
+    var form = this;
+    if (!$(form).valid() || $(form).data('saving')) return;
+    if (window.tinymce) window.tinymce.triggerSave();
+    $(form).data('saving', true);
+    $(form).find('.inline-form-error').hide();
     var url = $("form#project_task_form").attr("action");
     var method = $("form#project_task_form").attr("method");
     var data = $("form#project_task_form").serialize();
@@ -237,7 +228,7 @@ $(document).on("submit", "form#project_task_form", function (e) {
                 ladda.stop();
             }
             if (result.success) {
-                $(".project_task_model").modal("hide");
+                window.hideBootstrapModal($(".project_task_model"));
                 toastr.success(result.msg);
                 if (typeof project_task_datatable != "undefined") {
                     project_task_datatable.ajax.reload();
@@ -247,18 +238,26 @@ $(document).on("submit", "form#project_task_form", function (e) {
                     my_task_datatable.ajax.reload();
                 }
 
-                if (!$(".custom-kanban-board").hasClass("hide")) {
+                if (!$(".custom-kanban-board").hasClass("d-none")) {
                     initializeTaskKanbanBoard();
                 }
             } else {
-                toastr.error(result.msg);
+                window.InlineForms.showErrors(form, result);
             }
+        },
+        error: function (xhr) {
+            window.InlineForms.showErrors(form, xhr.status === 422 && xhr.responseJSON
+                ? xhr.responseJSON : { message: 'No se pudo confirmar el guardado. Verifica el resultado antes de reintentar.' });
+        },
+        complete: function () {
+            $(form).data('saving', false);
+            if (ladda) ladda.stop();
         },
     });
 });
 
 //data table in project view related codes
-$('a[data-toggle="tab"]').on("shown.bs.tab", function (e) {
+$('a[data-bs-toggle="tab"]').on("shown.bs.tab", function (e) {
     var target = $(e.target).attr("href");
     if (target == "#project_task") {
         initializeProjectTaskDatatable();
@@ -302,7 +301,7 @@ $(document).on("click", ".delete_a_project_task", function (e) {
                             my_task_datatable.ajax.reload();
                         }
 
-                        if (!$(".custom-kanban-board").hasClass("hide")) {
+                        if (!$(".custom-kanban-board").hasClass("d-none")) {
                             initializeTaskKanbanBoard();
                         }
                     } else {
@@ -322,7 +321,7 @@ $(document).on("click", ".change_status_of_project_task", function () {
         dataType: "html",
         url: url,
         success: function (result) {
-            $(".view_modal").html(result).modal("show");
+            window.showBootstrapModal($(".view_modal").html(result));
         },
     });
 });
@@ -340,7 +339,7 @@ $(document).on("submit", "form#change_status", function (e) {
         data: data,
         success: function (result) {
             if (result.success) {
-                $(".view_modal").modal("hide");
+                window.hideBootstrapModal($(".view_modal"));
                 toastr.success(result.msg);
 
                 if (typeof project_task_datatable != "undefined") {
@@ -365,7 +364,7 @@ $(document).on("click", ".view_a_project_task", function () {
         dataType: "html",
         url: url,
         success: function (result) {
-            $(".view_project_task_model").html(result).modal("show");
+            window.showBootstrapModal($(".view_project_task_model").html(result));
         },
     });
 });
@@ -383,21 +382,14 @@ $(document).on("click", ".edit_task_description", function () {
         selector: "textarea#edit_description_of_task",
         license_key: "gpl",
     };
-    // Usar baseURL global si está configurado (CDN o local)
-    if (typeof tinymce !== "undefined" && tinymce.baseURL) {
-        tinymceConfig.base_url = tinymce.baseURL;
-    } else {
-        // Fallback a CDN si no está configurado
-        tinymceConfig.base_url = "https://cdn.jsdelivr.net/npm/tinymce@8.1.2";
-    }
-    tinymce.init(tinymceConfig);
+    initRichTextEditor(tinymceConfig);
     $(".toggle_description_fields").hide();
     $("form#update_task_description").show();
 });
 
 $(document).on("click", ".close_update_task_description_form", function () {
     toggleTaskForm();
-    tinymce.remove("textarea#edit_description_of_task");
+    removeRichTextEditor("textarea#edit_description_of_task");
 });
 
 //project task description form submit
@@ -434,7 +426,7 @@ $(document).on("submit", "form#update_task_description", function (e) {
 
 //toggling task description form
 function toggleTaskForm() {
-    tinymce.remove("textarea#edit_description_of_task");
+    removeRichTextEditor("textarea#edit_description_of_task");
     $(".toggle_description_fields").show();
     $("form#update_task_description").hide();
 }
@@ -483,6 +475,11 @@ function initialize_dropzone() {
     dropzoneInstance = $("div#fileupload").dropzone({
         url: base_path + "/project/post-media-dropzone-upload",
         paramName: "file",
+        params: function () {
+            return {
+                project_task_id: $("form#add_comment_form input[name='project_task_id']").val(),
+            };
+        },
         uploadMultiple: true,
         autoProcessQueue: true,
         headers: {
@@ -549,7 +546,7 @@ $(document).on("click", ".time_log_btn", function () {
         url: url,
         data: data,
         success: function (result) {
-            $("#time_log_model").html(result).modal("show");
+            window.showBootstrapModal($("#time_log_model").html(result));
         },
     });
 });
@@ -580,10 +577,10 @@ $(document).on("submit", "form#time_log_form", function (e) {
                 toastr.success(result.msg);
                 if (result.added_from !== "task") {
                     time_logs_data_table.ajax.reload();
-                    $("#time_log_model").modal("hide");
+                    window.hideBootstrapModal($("#time_log_model"));
                 } else {
                     $("#task-timelog").html(result.task_timelog_html);
-                    $(".view_modal").modal("hide");
+                    window.hideBootstrapModal($(".view_modal"));
                 }
             } else {
                 toastr.error(result.msg);
@@ -625,7 +622,7 @@ $(document).on(
     "change",
     "#assigned_to_filter, #status_filter, #due_date_filter, #priority_filter",
     function () {
-        if ($(".custom-kanban-board").hasClass("hide")) {
+        if ($(".custom-kanban-board").hasClass("d-none")) {
             if (typeof project_task_datatable !== "undefined") {
                 project_task_datatable.ajax.reload();
             }
@@ -654,6 +651,8 @@ $(document).on("click", ".load_more_activities", function () {
 });
 
 // my task data table related code
+var my_task_datatable;
+
 function initializeMyTaskDataTable() {
     var task_view = $("[name='task_view']:checked").val();
     if (typeof my_task_datatable == "undefined" && task_view == "list_view") {
@@ -716,14 +715,14 @@ $(document).on(
 $(document).on("change", ".my_task_view", function () {
     if (
         $(this).val() == "kanban" &&
-        $(".custom-kanban-board").hasClass("hide")
+        $(".custom-kanban-board").hasClass("d-none")
     ) {
-        $(".table-responsive, .status_filter").addClass("hide");
-        $(".custom-kanban-board").removeClass("hide");
+        $(".table-responsive, .status_filter").addClass("d-none");
+        $(".custom-kanban-board").removeClass("d-none");
         initializeTaskKanbanBoard();
     } else if ($(this).val() == "list_view") {
-        $(".custom-kanban-board").addClass("hide");
-        $(".table-responsive, .status_filter").removeClass("hide");
+        $(".custom-kanban-board").addClass("d-none");
+        $(".table-responsive, .status_filter").removeClass("d-none");
         initializeMyTaskDataTable();
     }
 });
@@ -900,7 +899,7 @@ $(document).on("click", ".view_a_project_invoice", function () {
         dataType: "html",
         url: url,
         success: function (result) {
-            $(".view_modal").html(result).modal("show");
+            window.showBootstrapModal($(".view_modal").html(result));
         },
     });
 });
@@ -908,14 +907,14 @@ $(document).on("click", ".view_a_project_invoice", function () {
 $(document).on("change", ".task_view", function () {
     if (
         $(this).val() == "kanban" &&
-        $(".custom-kanban-board").hasClass("hide")
+        $(".custom-kanban-board").hasClass("d-none")
     ) {
-        $(".table-responsive, .status_filter").addClass("hide");
-        $(".custom-kanban-board").removeClass("hide");
+        $(".table-responsive, .status_filter").addClass("d-none");
+        $(".custom-kanban-board").removeClass("d-none");
         initializeTaskKanbanBoard();
     } else if ($(this).val() == "list_view") {
-        $(".custom-kanban-board").addClass("hide");
-        $(".table-responsive, .status_filter").removeClass("hide");
+        $(".custom-kanban-board").addClass("d-none");
+        $(".table-responsive, .status_filter").removeClass("d-none");
         initializeProjectTaskDatatable();
     }
 });
@@ -1225,7 +1224,7 @@ KanbanBoard.prototype.initProjectKanban = function (
             var $status = $(el).attr("data-parentid");
 
             //PROJECT MODULE:update status of project in db
-            if (!$("div.project-kanban-board").hasClass("hide")) {
+            if (!$("div.project-kanban-board").hasClass("d-none")) {
                 if ($newParentStatus !== $status) {
                     var data = {
                         status: $newParentStatus,
@@ -1304,7 +1303,7 @@ KanbanBoard.prototype.initTaskKanban = function (boards, jKanbanElemSelector) {
             var $status = $(el).attr("data-parentid");
 
             //PROJECT MODULE:update status of task in db
-            if (!$(".custom-kanban-board").hasClass("hide")) {
+            if (!$(".custom-kanban-board").hasClass("d-none")) {
                 if ($newParentStatus !== $status) {
                     var data = {
                         project_id: $(el).data("project_id"),
@@ -1483,7 +1482,7 @@ $(document).on("click", ".add_time_log", function () {
         url: url,
         data: data,
         success: function (result) {
-            $(".view_modal").html(result).modal("show");
+            window.showBootstrapModal($(".view_modal").html(result));
             $("form#time_log_form .datetimepicker").datetimepicker({
                 ignoreReadonly: true,
                 format: moment_date_format + " " + moment_time_format,
@@ -1492,4 +1491,28 @@ $(document).on("click", ".add_time_log", function () {
             $("form#time_log_form").validate();
         },
     });
+});
+
+$(document).ready(function () {
+    if ($("#my_task_table").length) {
+        initializeMyTaskDataTable();
+    }
+
+    if (!$(".project_html, .project-kanban-board").length) {
+        return;
+    }
+
+    var project_view = urlSearchParam("project_view");
+
+    if (_.isEmpty(project_view)) {
+        project_view = "list_view";
+    }
+
+    if (project_view === "kanban") {
+        $(".kanban").addClass("active");
+        $(".list").removeClass("active");
+        initializeProjectKanbanBoard();
+    } else if (project_view === "list_view") {
+        getProjectList();
+    }
 });

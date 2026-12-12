@@ -58,26 +58,14 @@
                                 <td>
                                     <strong>{{ $module['name'] }}</strong> <br />
                                     @if (!$module['is_installed'])
-                                        @if(in_array($module['name'], ['Facturacion', 'Essentials'], true))
-                                            @if($module['install_link'] !== '#')
-                                                <form action="{{ $module['install_link'] }}" method="post" style="display: inline;">
-                                                    @csrf
-                                                    <button type="submit" class="btn btn-success btn-sm" @if($is_demo) disabled title="@lang('lang_v1.disabled_in_demo')" @endif>
-                                                        @lang('lang_v1.install')
-                                                    </button>
-                                                </form>
-                                            @else
-                                                <button type="button" class="btn btn-outline-secondary btn-sm" disabled
-                                                    title="El módulo está deshabilitado y no registró su ruta de instalación.">
-                                                    @lang('lang_v1.install')
-                                                </button>
-                                            @endif
+                                        @if($is_demo || $module['install_link'] === '#')
+                                            <button type="button" class="btn btn-outline-secondary btn-sm" disabled>
+                                                @lang('lang_v1.install')
+                                            </button>
                                         @else
-                                            <a class="btn btn-success btn-sm"
-                                                @if ($is_demo) href="#"
-title="@lang('lang_v1.disabled_in_demo')" disabled @else
-href="{{ $module['install_link'] }}" @endif>
-                                                @lang('lang_v1.install')</a>
+                                            <a class="btn btn-success btn-sm" href="{{ $module['install_link'] }}">
+                                                @lang('lang_v1.install')
+                                            </a>
                                         @endif
                                     @else
                                         @if($module['uninstall_link'] !== '#')

@@ -12,7 +12,9 @@ class InstallController extends Controller
     {
         abort_unless(auth()->user()?->can('superadmin'), 403);
 
-        return view('securityalerts::install');
+        $action_url = action([self::class, 'install']);
+
+        return view('install.install-module', compact('action_url'))->with('module_title', 'Alertas de seguridad');
     }
 
     public function install()

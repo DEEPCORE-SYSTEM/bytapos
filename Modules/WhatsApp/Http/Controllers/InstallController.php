@@ -29,7 +29,7 @@ class InstallController extends Controller
 
         $action_url = action([self::class, 'install']);
 
-        return view('install.install-module')->with(compact('action_url'));
+        return view('install.install-module')->with('module_title', 'WhatsApp')->with(compact('action_url'));
     }
 
     public function install()

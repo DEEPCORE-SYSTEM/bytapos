@@ -22,7 +22,8 @@ Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscr
     Route::group(['prefix' => 'essentials'], function () {
 
         Route::get('/dashboard', [DashboardController::class, 'essentialsDashboard']);
-        Route::post('/install', [InstallController::class, 'index']);
+        Route::get('/install', [InstallController::class, 'index']);
+        Route::post('/install', [InstallController::class, 'install']);
         Route::post('/install/update', [InstallController::class, 'update']);
         Route::post('/install/uninstall', [InstallController::class, 'uninstall']);
 

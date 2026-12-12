@@ -23,6 +23,15 @@ class InstallController extends BaseController
      */
     public function index()
     {
+        abort_unless(auth()->user()?->can('superadmin'), 403);
+
+        $action_url = action([self::class, 'install']);
+
+        return view('install.install-module', compact('action_url'))->with('module_title', 'Superadmin');
+    }
+
+    public function install()
+    {
         if (! auth()->user()->can('superadmin')) {
             abort(403, 'Unauthorized action.');
         }
