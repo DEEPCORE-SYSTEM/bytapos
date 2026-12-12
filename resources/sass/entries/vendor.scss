@@ -17,3 +17,8 @@
 @import "../../plugins/fullcalendar/fullcalendar.min.css";
 @import "../../plugins/jKanban/jKanbanBoard.css";
 @import "../../plugins/css-toggle-switch/toggle-switch.css";
+
+// bootstrap-datetimepicker (BS3) usa "collapse in"; en Bootstrap 5 .collapse:not(.show) lo ocultaba.
+.bootstrap-datetimepicker-widget .collapse.in {
+    display: block;
+}

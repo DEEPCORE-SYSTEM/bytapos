@@ -206,3 +206,31 @@
         });
     }
 })();
+
+/*
+ * bootstrap-datetimepicker (Eonasdan v4) fue hecho para Bootstrap 3: alterna los
+ * paneles de fecha/hora con la clase "in". En Bootstrap 5 la clase es "show", así
+ * que el panel de fecha quedaba oculto. Dentro del widget, show/hide solo alternan "in"
+ * (la regla CSS .bootstrap-datetimepicker-widget .collapse.in lo hace visible).
+ * Se aplica en document.ready porque Bootstrap 5 registra $.fn.collapse en DOMContentLoaded.
+ */
+(function ($) {
+    "use strict";
+    if (!$) return;
+
+    $(function () {
+        var original = $.fn.collapse;
+        if (!original || original.__dtpPatched) return;
+
+        var patched = function (action) {
+            var inPicker = this.closest(".bootstrap-datetimepicker-widget").length > 0;
+            if (inPicker && (action === "show" || action === "hide")) {
+                return this.toggleClass("in", action === "show");
+            }
+            return original.apply(this, arguments);
+        };
+        $.extend(patched, original);
+        patched.__dtpPatched = true;
+        $.fn.collapse = patched;
+    });
+})(window.jQuery);

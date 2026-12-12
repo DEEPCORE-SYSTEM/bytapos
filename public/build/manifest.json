@@ -207,7 +207,7 @@
     "src": "resources/legacy/js/app.js"
   },
   "resources/legacy/js/auth-vendor.js": {
-    "file": "assets/auth-vendor-BEHt-Vki.js",
+    "file": "assets/auth-vendor-RoliuhtB.js",
     "src": "resources/legacy/js/auth-vendor.js"
   },
   "resources/legacy/js/camera-scan-gate.js": {
@@ -315,7 +315,7 @@
     "src": "resources/legacy/js/sunat-integration.js"
   },
   "resources/legacy/js/vendor.js": {
-    "file": "assets/vendor-C0x7f_aO.js",
+    "file": "assets/vendor-C2XoI8HZ.js",
     "src": "resources/legacy/js/vendor.js"
   },
   "resources/plugins/calculator/calculator.css": {
@@ -1096,7 +1096,7 @@
     ]
   },
   "resources/sass/entries/vendor.scss": {
-    "file": "assets/vendor-CGDa2vlq.css",
+    "file": "assets/vendor-CK35JIit.css",
     "src": "resources/sass/entries/vendor.scss",
     "isEntry": true,
     "name": "vendor",

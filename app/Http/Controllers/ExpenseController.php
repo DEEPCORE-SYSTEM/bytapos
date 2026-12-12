@@ -167,7 +167,7 @@ class ExpenseController extends Controller
                                 </span>
                         </button>
                     <ul class="dropdown-menu dropdown-menu-start" role="menu">
-                    @if($this->user->can("expense.edit"))
+                    @if(auth()->user()->can("expense.edit"))
                         <li><a class="dropdown-item" href="{{action(\'ExpenseController@edit\', [$id])}}"><i class="fas fa-edit"></i> @lang("messages.edit")</a></li>
                     @endif
                     @if($document)
@@ -177,7 +177,7 @@ class ExpenseController extends Controller
                             <li><a href="#" data-href="{{ url(\'uploads/documents/\' . $document)}}" class="dropdown-item view_uploaded_document"><i class="fas fa-file-image" aria-hidden="true"></i>@lang("lang_v1.view_document")</a></li>
                         @endif
                     @endif
-                    @if($this->user->can("expense.delete"))
+                    @if(auth()->user()->can("expense.delete"))
                         <li>
                         <a href="#" data-href="{{action(\'ExpenseController@destroy\', [$id])}}" class="delete_expense"><i class="fas fa-trash"></i> @lang("messages.delete")</a></li>
                     @endif
