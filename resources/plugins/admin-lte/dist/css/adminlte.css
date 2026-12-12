@@ -15320,8 +15320,8 @@ body:not(.app-loaded) .app-footer {
 }
 .compact-mode .brand-image {
     width: 2.15rem;
-    height: 4.5rem;
-    margin-top: 1.5rem;
+    height: 3.75rem;
+    margin-top: 1rem;
 }
 .compact-mode .sidebar-brand {
     height: 3.25rem;
