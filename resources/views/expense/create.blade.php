@@ -52,11 +52,11 @@
                         <div class="clearfix"></div>
                         <div class="col-sm-4">
                             <div class="mb-3">
-                                <label for="transaction_date" class="form-label">{{ __('messages.date') }}:*</label>
+                                <label for="expense_transaction_date" class="form-label">{{ __('messages.date') }}:*</label>
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text"><i class="fa fa-calendar"></i></span>
-                                    <input type="text" name="transaction_date" id="transaction_date" class="form-control form-control-sm"
-                                        value="{{ now()->format('Y-m-d H:i:s') }}" readonly required>
+                                    <input type="text" name="transaction_date" id="expense_transaction_date" class="form-control form-control-sm"
+                                        value="{{ business_input_date(now(), true) }}" readonly required>
                                 </div>
                             </div>
                         </div>

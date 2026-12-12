@@ -52,7 +52,7 @@ $default_location = count($business_locations) == 1
 <span class="input-group-text">
 <i class="fa fa-calendar"></i>
 </span>
-<input type="text" name="transaction_date" id="expense_transaction_date" class="form-control form-control-sm" value="{{ @format_datetime('now') }}" readonly required>
+<input type="text" name="transaction_date" id="expense_transaction_date" class="form-control form-control-sm" value="{{ business_input_date(now(), true) }}" readonly required>
 </div>
 </div>
 </div>

@@ -30,7 +30,7 @@
                         <i class="fa fa-calendar"></i>
                     </span>
                     <input type="text" name="payment[{{ $row_index }}][paid_on]"
-                        value="{{ isset($payment_line['paid_on']) ? @format_datetime($payment_line['paid_on']) : @format_datetime('now') }}"
+                        value="{{ business_input_date($payment_line['paid_on'] ?? now(), true) }}"
                         class="form-control form-control-sm paid_on" readonly required id="paid_on_{{ $row_index }}">
                 </div>
             </div>
