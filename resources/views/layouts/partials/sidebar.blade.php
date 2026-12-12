@@ -18,8 +18,8 @@
             @if ($business_logo_exists)
                 <img src="{{ asset('uploads/business_logos/'.$business_logo) }}"
                     alt="{{ Session::get('business.name') }}"
-                    class="brand-image elevation-2"
-                    style="box-sizing: content-box; max-height: none; object-fit: contain; border-radius: 5px; background-color: #fff;">
+                    class="brand-image"
+                    style="box-sizing: content-box; max-height: none; object-fit: contain; background-color: transparent; box-shadow: none;">
             @else
                 <span class="brand-text fw-light">{{ Session::get('business.name') }}</span>
             @endif
