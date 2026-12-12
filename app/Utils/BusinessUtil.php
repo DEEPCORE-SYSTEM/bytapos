@@ -138,11 +138,19 @@ class BusinessUtil extends Util
 
     public function allCurrencies()
     {
-        $currencies = Currency::select('id', DB::raw("concat(country, ' - ',currency, '(', code, ') ') as info"))
-            ->orderBy('country')
-            ->pluck('info', 'id');
+        return Currency::query()
+            ->whereIn('code', ['PEN', 'PE', 'SOL', 'SOLES', 'USD', 'CNY'])
+            ->orderBy('id')
+            ->get()
+            ->mapWithKeys(function ($currency) {
+                $label = match (strtoupper(trim($currency->code))) {
+                    'PEN', 'PE', 'SOL', 'SOLES' => 'Sol peruano (PEN)',
+                    'USD' => 'Dólar estadounidense (USD)',
+                    'CNY' => 'Yuan chino (CNY)',
+                };
 
-        return $currencies;
+                return [$currency->id => $label];
+            });
     }
 
     public function allTimeZones()

@@ -71,6 +71,7 @@
         $(document).ready(function(){
             $('.select2_register').select2();
             $("form#business_register_form").validate({
+                onkeyup: false,
                 errorPlacement: function(error, element) {
                     if(element.parent('.input-group').length) {
                         error.insertAfter(element.parent());
@@ -94,7 +95,7 @@
                     },
                     password: {
                         required: true,
-                        minlength: 5
+                        minlength: 8
                     },
                     confirm_password: {
                         equalTo: "#password"

@@ -15,6 +15,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use Modules\Superadmin\Entities\Package;
 use Modules\Superadmin\Notifications\PasswordUpdateNotification;
@@ -264,6 +265,22 @@ class BusinessController extends BaseController
     {
         if (! auth()->user()->can('superadmin')) {
             abort(403, 'Unauthorized action.');
+        }
+
+        // Validar contraseña del propietario con la política global (Password::defaults()).
+        $validator = Validator::make(
+            $request->only(['password', 'confirm_password']),
+            ['password' => ['required', 'max:255', 'same:confirm_password', Password::defaults()]],
+            [],
+            [
+                'password' => __('business.password'),
+                'confirm_password' => __('business.confirm_password'),
+            ]
+        );
+        if ($validator->fails()) {
+            return redirect()->back()
+                ->withInput($request->except(['password', 'confirm_password']))
+                ->with('status', ['success' => 0, 'msg' => implode(' ', $validator->errors()->all())]);
         }
 
         try {

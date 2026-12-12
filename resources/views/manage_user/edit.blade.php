@@ -289,6 +289,7 @@
 
             // Validación del formulario
             $('form#user_edit_form').validate({
+                onkeyup: false,
                 rules: {
                     first_name: { required: true },
                     role: { required: true },

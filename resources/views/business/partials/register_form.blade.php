@@ -117,12 +117,12 @@
 
 <div class="col-md-6">
     <div class="mb-3">
-        <label for="state" class="form-label">{{ __('business.state') }}:*</label>
+        <label for="state" class="form-label">{{ __('business.region') }}:*</label>
         <div class="input-group input-group-sm">
             <span class="input-group-text">
                 <i class="fa fa-map-marker"></i>
             </span>
-            <input type="text" name="state" id="state" class="form-control form-control-sm" placeholder="{{ __('business.state') }}" required>
+            <input type="text" name="state" id="state" class="form-control form-control-sm" placeholder="{{ __('business.region') }}" required>
         </div>
     </div>
 </div>
@@ -130,12 +130,25 @@
 
 <div class="col-md-6">
     <div class="mb-3">
-        <label for="city" class="form-label">{{ __('business.city') }}:*</label>
+        <label for="city" class="form-label">{{ __('business.province') }}:*</label>
         <div class="input-group input-group-sm">
             <span class="input-group-text">
                 <i class="fa fa-map-marker"></i>
             </span>
-            <input type="text" name="city" id="city" class="form-control form-control-sm" placeholder="{{ __('business.city') }}" required>
+            <input type="text" name="city" id="city" class="form-control form-control-sm" placeholder="{{ __('business.province') }}" required>
+        </div>
+    </div>
+</div>
+
+
+<div class="col-md-6">
+    <div class="mb-3">
+        <label for="district" class="form-label">{{ __('business.district') }}:*</label>
+        <div class="input-group input-group-sm">
+            <span class="input-group-text">
+                <i class="fa fa-map-marker"></i>
+            </span>
+            <input type="text" name="district" id="district" class="form-control form-control-sm" placeholder="{{ __('business.district') }}" required>
         </div>
     </div>
 </div>
@@ -155,15 +168,34 @@
 
 <div class="col-md-6">
     <div class="mb-3">
-        <label for="landmark" class="form-label">{{ __('business.landmark') }}:*</label>
+        <label for="address_line" class="form-label">{{ __('business.address') }}:*</label>
         <div class="input-group input-group-sm">
             <span class="input-group-text">
                 <i class="fa fa-map-marker"></i>
             </span>
-            <input type="text" name="landmark" id="landmark" class="form-control form-control-sm" placeholder="{{ __('business.landmark') }}" required>
+            <input type="text" name="address_line" id="address_line" class="form-control form-control-sm" placeholder="{{ __('business.address') }}" required>
         </div>
+        {{-- Sin columna "distrito" en BD: se guarda "Dirección, Distrito" en landmark --}}
+        <input type="hidden" name="landmark" id="landmark">
     </div>
 </div>
+<script>
+    (function () {
+        function syncLandmark() {
+            var address = (document.getElementById('address_line') || {}).value || '';
+            var district = (document.getElementById('district') || {}).value || '';
+            var landmark = document.getElementById('landmark');
+            if (landmark) {
+                landmark.value = [address.trim(), district.trim()].filter(Boolean).join(', ');
+            }
+        }
+        document.addEventListener('input', function (e) {
+            if (e.target && (e.target.id === 'address_line' || e.target.id === 'district')) {
+                syncLandmark();
+            }
+        });
+    })();
+</script>
 
 <div class="col-md-6">
     <div class="mb-3">
@@ -351,7 +383,26 @@
             <span class="input-group-text">
                 <i class="fa fa-lock"></i>
             </span>
-            <input type="password" name="password" id="password" class="form-control form-control-sm" placeholder="{{ __('business.password') }}" required>
+            <input type="password" name="password" id="password" class="form-control form-control-sm" placeholder="{{ __('business.password') }}" autocomplete="new-password" aria-describedby="pwd_requirements" required>
+            <button type="button" class="btn btn-outline-secondary pwd-toggle" data-target="#password" title="{{ __('business.pwd_toggle') }}" aria-label="{{ __('business.pwd_toggle') }}">
+                <i class="fa fa-eye"></i>
+            </button>
+        </div>
+        <div id="pwd_requirements" class="pwd-requirements mt-2" aria-live="polite">
+            <div class="small fw-semibold text-muted mb-1">{{ __('business.pwd_requirements') }}</div>
+            <ul class="list-unstyled small mb-2">
+                <li data-rule="length"><i class="fa fa-times-circle"></i> <span class="pwd-missing">{{ __('business.pwd_missing') }}:</span> {{ __('business.pwd_rule_length') }}</li>
+                <li data-rule="case"><i class="fa fa-times-circle"></i> <span class="pwd-missing">{{ __('business.pwd_missing') }}:</span> {{ __('business.pwd_rule_case') }}</li>
+                <li data-rule="number"><i class="fa fa-times-circle"></i> <span class="pwd-missing">{{ __('business.pwd_missing') }}:</span> {{ __('business.pwd_rule_number') }}</li>
+                <li data-rule="symbol"><i class="fa fa-times-circle"></i> <span class="pwd-missing">{{ __('business.pwd_missing') }}:</span> {{ __('business.pwd_rule_symbol') }}</li>
+            </ul>
+            <div class="d-flex align-items-center gap-2 small">
+                <span class="text-muted">{{ __('business.pwd_strength') }}:</span>
+                <div class="progress flex-grow-1" style="height: 6px;">
+                    <div class="progress-bar pwd-strength-bar" role="progressbar" style="width: 0%"></div>
+                </div>
+                <span class="pwd-strength-label text-muted" style="min-width: 48px;"></span>
+            </div>
         </div>
     </div>
 </div>
@@ -363,10 +414,113 @@
             <span class="input-group-text">
                 <i class="fa fa-lock"></i>
             </span>
-            <input type="password" name="confirm_password" id="confirm_password" class="form-control form-control-sm" placeholder="{{ __('business.confirm_password') }}" required>
+            <input type="password" name="confirm_password" id="confirm_password" class="form-control form-control-sm" placeholder="{{ __('business.confirm_password') }}" autocomplete="new-password" required>
+            <button type="button" class="btn btn-outline-secondary pwd-toggle" data-target="#confirm_password" title="{{ __('business.pwd_toggle') }}" aria-label="{{ __('business.pwd_toggle') }}">
+                <i class="fa fa-eye"></i>
+            </button>
         </div>
+        <div id="pwd_match" class="small mt-2 d-none" aria-live="polite"></div>
     </div>
 </div>
+
+<style>
+    .pwd-requirements li { color: #dc3545; transition: color .15s; }
+    .pwd-requirements li.ok { color: #198754; }
+    .pwd-requirements li.ok .pwd-missing { display: none; }
+</style>
+<script>
+(function () {
+    // Mismas reglas que Password::defaults() en AppServiceProvider (min 8, mayús/minús, número, símbolo).
+    var TXT = {
+        weak: @json(__('business.pwd_weak')),
+        medium: @json(__('business.pwd_medium')),
+        strong: @json(__('business.pwd_strong')),
+        match: @json(__('business.pwd_match')),
+        noMatch: @json(__('business.pwd_no_match')),
+        notValid: @json(__('business.pwd_not_valid'))
+    };
+    var RULES = {
+        length: function (v) { return Array.from(v).length >= 8; },
+        'case': function (v) { return /\p{Ll}/u.test(v) && /\p{Lu}/u.test(v); },
+        number: function (v) { return /\p{N}/u.test(v); },
+        symbol: function (v) { return /[\p{Z}\p{S}\p{P}]/u.test(v); }
+    };
+
+    function init() {
+        var pwd = document.getElementById('password');
+        var conf = document.getElementById('confirm_password');
+        var box = document.getElementById('pwd_requirements');
+        var matchBox = document.getElementById('pwd_match');
+        if (!pwd || !conf || !box) return;
+        var form = pwd.form;
+        var bar = box.querySelector('.pwd-strength-bar');
+        var label = box.querySelector('.pwd-strength-label');
+
+        function checkPassword() {
+            var v = pwd.value, passed = 0;
+            Object.keys(RULES).forEach(function (rule) {
+                var ok = RULES[rule](v);
+                if (ok) passed++;
+                var li = box.querySelector('li[data-rule="' + rule + '"]');
+                li.classList.toggle('ok', ok);
+                li.querySelector('i').className = ok ? 'fa fa-check-circle' : 'fa fa-times-circle';
+            });
+            var pct = v.length ? passed * 25 : 0;
+            bar.style.width = pct + '%';
+            bar.className = 'progress-bar pwd-strength-bar ' + (passed === 4 ? 'bg-success' : passed >= 2 ? 'bg-warning' : 'bg-danger');
+            label.textContent = v.length ? (passed === 4 ? TXT.strong : passed >= 2 ? TXT.medium : TXT.weak) : '';
+            label.className = 'pwd-strength-label ' + (passed === 4 ? 'text-success' : passed >= 2 ? 'text-warning' : 'text-danger');
+            return passed === 4;
+        }
+
+        function checkMatch() {
+            if (!conf.value) { matchBox.classList.add('d-none'); return false; }
+            var ok = conf.value === pwd.value;
+            matchBox.classList.remove('d-none');
+            matchBox.className = 'small mt-2 ' + (ok ? 'text-success' : 'text-danger');
+            matchBox.innerHTML = '<i class="fa ' + (ok ? 'fa-check-circle' : 'fa-times-circle') + '"></i> ' + (ok ? TXT.match : TXT.noMatch);
+            return ok;
+        }
+
+        pwd.addEventListener('input', function () { checkPassword(); checkMatch(); });
+        conf.addEventListener('input', checkMatch);
+
+        document.querySelectorAll('.pwd-toggle').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var input = document.querySelector(btn.getAttribute('data-target'));
+                var show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.querySelector('i').className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
+            });
+        });
+
+        // Bloquea el envío (antes que jQuery Validate) si la contraseña no cumple o no coincide.
+        if (form) {
+            document.addEventListener('submit', function (e) {
+                if (e.target !== form) return;
+                var validPwd = checkPassword();
+                var validMatch = checkMatch();
+                if (validPwd && validMatch) return;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (!conf.value) { matchBox.classList.remove('d-none'); matchBox.className = 'small mt-2 text-danger'; matchBox.innerHTML = '<i class="fa fa-times-circle"></i> ' + TXT.noMatch; }
+                var target = validPwd ? conf : pwd;
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                target.focus({ preventScroll: true });
+                if (window.toastr) toastr.error(TXT.notValid);
+            }, true);
+        }
+
+        checkPassword();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
 
 <div class="col-md-6">
     @if(!empty($system_settings['superadmin_enable_register_tc']))

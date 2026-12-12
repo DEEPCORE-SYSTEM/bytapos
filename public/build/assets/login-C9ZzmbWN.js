@@ -68,7 +68,7 @@ $(document).ready(function() {
             },
             password: {
                 required: true,
-                minlength: 5,
+                minlength: 8,
             },
             confirm_password: {
                 equalTo: '#password',

@@ -38,8 +38,8 @@ Route::middleware(['setData'])->group(function () {
     Route::post('/business/register', 'BusinessController@postRegister')
         ->middleware('throttle:5,1')
         ->name('business.postRegister');
-    Route::post('/business/register/check-username', 'BusinessController@postCheckUsername')->middleware('throttle:60,1,register-check-username:')->name('business.postCheckUsername');
-    Route::post('/business/register/check-email', 'BusinessController@postCheckEmail')->middleware('throttle:50,1,register-check-email:')->name('business.postCheckEmail');
+    Route::post('/business/register/check-username', 'BusinessController@postCheckUsername')->middleware('throttle:120,1,register-check-username:')->name('business.postCheckUsername');
+    Route::post('/business/register/check-email', 'BusinessController@postCheckEmail')->middleware('throttle:120,1,register-check-email:')->name('business.postCheckEmail');
 
     Route::get('/invoice/{token}', 'SellPosController@showInvoice')
         ->where('token', '[A-Za-z0-9]{64}')
