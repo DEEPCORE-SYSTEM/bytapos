@@ -70,11 +70,189 @@
         .words, .footer { font-size: 12px; }
         .logo { max-width: 40mm; max-height: 18mm; }
         @page { size: auto; margin: 3mm; }
+        .t-center { text-align: center; }
+        .t-right { text-align: right; }
+        .t-sep { border-top: 1px dashed #000; margin: 5px 0; }
+        .t-issuer-name { font-size: 13px; font-weight: 700; }
+        .t-small { font-size: 11px; }
+        .t-doc { font-weight: 700; }
+        .t-doc-number { font-size: 14px; font-weight: 700; }
+        .t-kv { width: 100%; border-collapse: collapse; }
+        .t-kv td { padding: 1px 0; vertical-align: top; overflow-wrap: anywhere; }
+        .t-kv .t-k { width: 30%; white-space: nowrap; padding-right: 4px; }
+        .t-items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+        .t-items th { font-weight: 700; text-align: right; border-bottom: 1px dashed #000; padding: 2px 0; }
+        .t-items th:first-child, .t-items td:first-child { text-align: left; }
+        .t-items td { text-align: right; padding: 1px 0; overflow-wrap: anywhere; }
+        .t-items .t-name td { text-align: left; font-weight: 700; padding-top: 4px; }
+        .t-totals { width: 100%; border-collapse: collapse; }
+        .t-totals td { padding: 1px 0; }
+        .t-totals td:last-child { text-align: right; white-space: nowrap; }
+        .t-totals .t-grand td { font-size: 14px; font-weight: 700; }
         @endif
     </style>
 </head>
 <body>
 <div class="cpe" @if($thermal) data-thermal-width="{{ $thermal_width }}" @endif>
+@if($thermal)
+    @php
+        $print_details = $receipt_details->sunat_print_details ?? [];
+        $currency_code = $receipt_details->sunat_currency_code ?? '';
+        $currency_name = ['PEN' => 'SOLES', 'USD' => 'DÓLARES AMERICANOS', 'EUR' => 'EUROS'][$currency_code] ?? $currency_code;
+        $currency_symbol = ['PEN' => 'S/', 'USD' => 'US$', 'EUR' => '€'][$currency_code] ?? $currency_code;
+        $is_positive = fn ($value) => (float) ($value ?? 0) > 0.004;
+        $line_discount_total = fn ($line) => (float) ($line['line_discount_uf'] ?? 0) * (float) ($line['quantity_uf'] ?? 0);
+        $has_line_discount = collect($receipt_details->lines)->contains(fn ($line) => $line_discount_total($line) > 0.004);
+        $base_labels = ['Operaciones gravadas' => 'OP. GRAVADA', 'Operaciones exoneradas' => 'OP. EXONERADA', 'Operaciones inafectas' => 'OP. INAFECTA'];
+        $contact_text = trim(strip_tags((string) ($receipt_details->contact ?? '')));
+        $observations = implode(' / ', array_filter($print_details['observations'] ?? []));
+    @endphp
+
+    {{-- Emisor --}}
+    <div class="t-center">
+        @if(!empty($receipt_details->logo))
+            <img src="{{ $receipt_details->logo }}" class="logo" alt="Logotipo" style="display:block; margin: 0 auto 4px;">
+        @endif
+        @if(!empty($print_details['trade_name']))
+            <div><strong>{{ $print_details['trade_name'] }}</strong></div>
+        @endif
+        <div class="t-issuer-name">{{ $receipt_details->business_name }}</div>
+        @if(!empty($receipt_details->address))
+            <div class="t-small">{{ $receipt_details->address }}</div>
+        @endif
+        @if($contact_text !== '')
+            <div class="t-small">{!! nl2br(e($contact_text)) !!}</div>
+        @endif
+    </div>
+
+    {{-- Documento --}}
+    <div class="t-sep"></div>
+    <div class="t-center">
+        <div class="t-doc">RUC: {{ $receipt_details->tax_info1 ?? '' }}</div>
+        <div class="t-doc">{{ mb_strtoupper($receipt_details->invoice_heading) }}</div>
+        <div class="t-doc-number">{{ $receipt_details->invoice_no }}</div>
+    </div>
+    <div class="t-sep"></div>
+
+    {{-- Cliente --}}
+    <table class="t-kv">
+        <tr><td class="t-k">Sr(es):</td><td>{{ $receipt_details->customer_name ?? '-' }}</td></tr>
+        @if(!empty($receipt_details->customer_tax_number))
+            <tr><td class="t-k">{{ rtrim(($receipt_details->customer_tax_label ?? '') ?: 'Documento', ':') }}:</td><td>{{ $receipt_details->customer_tax_number }}</td></tr>
+        @endif
+        @if(!empty($receipt_details->sunat_customer_address))
+            <tr><td class="t-k">Dirección:</td><td>{{ $receipt_details->sunat_customer_address }}</td></tr>
+        @endif
+        <tr><td class="t-k">F. Emisión:</td><td>{{ $receipt_details->invoice_date }}</td></tr>
+        <tr><td class="t-k">Moneda:</td><td>{{ $currency_name }}</td></tr>
+        @if(!empty($print_details['payment_condition']))
+            <tr><td class="t-k">Pago:</td><td>{{ $print_details['payment_condition'] === 'Credito' ? 'Crédito' : 'Contado' }}</td></tr>
+        @endif
+        @if(($print_details['payment_condition'] ?? '') === 'Credito' && !empty($print_details['due_date']))
+            <tr><td class="t-k">Vencimiento:</td><td>{{ $print_details['due_date'] }}</td></tr>
+        @endif
+        @if(!empty($receipt_details->sunat_vehicle_plate))
+            <tr><td class="t-k">Placa:</td><td>{{ $receipt_details->sunat_vehicle_plate }}</td></tr>
+        @endif
+    </table>
+    <div class="t-sep"></div>
+
+    {{-- Detalle --}}
+    <table class="t-items">
+        <thead>
+            <tr>
+                <th style="width: 16%;">Und</th>
+                <th>Cant</th>
+                <th>Precio</th>
+                @if($has_line_discount)<th>Dscto</th>@endif
+                <th>Importe</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($receipt_details->lines as $line)
+                <tr class="t-name">
+                    <td colspan="{{ $has_line_discount ? 5 : 4 }}">
+                        {{ $line['name'] }}@if(!empty($line['sub_sku'])) <span style="font-weight: normal;">({{ $line['sub_sku'] }})</span>@endif
+                    </td>
+                </tr>
+                <tr>
+                    <td>{{ $line['units'] }}</td>
+                    <td>{{ $line['quantity'] }}</td>
+                    <td>{{ $line['unit_price_before_discount'] }}</td>
+                    @if($has_line_discount)<td>{{ number_format($line_discount_total($line), 2, '.', '') }}</td>@endif
+                    <td>{{ $line['line_total'] }}</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+    <div class="t-sep"></div>
+
+    {{-- Totales: solo los montos que existen en el XML --}}
+    <table class="t-totals">
+        @foreach($print_details['tax_bases'] ?? [] as $tax_base)
+            <tr><td>{{ $base_labels[$tax_base['label']] ?? mb_strtoupper($tax_base['label']) }}</td><td>{{ $currency_symbol }} {{ $tax_base['amount'] }}</td></tr>
+        @endforeach
+        @if($is_positive($print_details['prepaid'] ?? 0))
+            <tr><td>ANTICIPOS</td><td>(-) {{ $currency_symbol }} {{ $print_details['prepaid'] }}</td></tr>
+        @endif
+        @if($is_positive($print_details['discount'] ?? 0))
+            <tr><td>DESCUENTOS</td><td>(-) {{ $currency_symbol }} {{ $print_details['discount'] }}</td></tr>
+        @endif
+        @if($is_positive($print_details['isc'] ?? 0))
+            <tr><td>ISC</td><td>{{ $currency_symbol }} {{ $print_details['isc'] }}</td></tr>
+        @endif
+        <tr><td>TOTAL IGV</td><td>{{ $currency_symbol }} {{ $receipt_details->sunat_igv }}</td></tr>
+        @if($is_positive($print_details['charges'] ?? 0))
+            <tr><td>OTROS CARGOS</td><td>{{ $currency_symbol }} {{ $print_details['charges'] }}</td></tr>
+        @endif
+        @if($is_positive($print_details['other_taxes'] ?? 0))
+            <tr><td>OTROS TRIBUTOS</td><td>{{ $currency_symbol }} {{ $print_details['other_taxes'] }}</td></tr>
+        @endif
+        @if($is_positive($print_details['free_value'] ?? 0))
+            <tr><td>OP. GRATUITAS</td><td>{{ $currency_symbol }} {{ $print_details['free_value'] }}</td></tr>
+        @endif
+        <tr class="t-grand"><td>IMPORTE TOTAL</td><td>{{ $currency_symbol }} {{ $receipt_details->sunat_total }}</td></tr>
+    </table>
+    <div class="t-sep"></div>
+
+    @if(!empty($receipt_details->total_in_words))
+        <div class="t-small"><strong>SON:</strong> {{ mb_strtoupper(preg_replace('/^SON:?\s*/i', '', $receipt_details->total_in_words)) }}</div>
+    @endif
+
+    @if(!empty($print_details['installments']))
+        <div class="t-small" style="margin-top: 4px;"><strong>CUOTAS DEL CRÉDITO</strong></div>
+        <table class="t-totals t-small">
+            @foreach($print_details['installments'] as $installment)
+                <tr><td>{{ $installment['name'] }} · {{ $installment['due_date'] }}</td><td>{{ $currency_symbol }} {{ $installment['amount'] }}</td></tr>
+            @endforeach
+        </table>
+    @endif
+
+    @if(!empty($receipt_details->payments))
+        <table class="t-totals t-small" style="margin-top: 4px;">
+            @foreach($receipt_details->payments as $payment)
+                <tr><td>Forma de pago: {{ $payment['method'] }}</td><td>{{ $payment['amount'] }}</td></tr>
+            @endforeach
+        </table>
+    @endif
+
+    @if($observations !== '')
+        <div class="t-small" style="margin-top: 4px;"><strong>Observación:</strong> {{ $observations }}</div>
+    @endif
+    @if(!empty($receipt_details->sales_person))
+        <div class="t-small"><strong>Vendedor:</strong> {{ $receipt_details->sales_person }}</div>
+    @endif
+
+    <div style="page-break-inside: avoid;">
+        @include('sale_pos.receipts.partial.sunat_printed_representation', ['sunat_hide_vehicle_plate' => true])
+        @if(!empty($receipt_details->sunat_digest_value))
+            <div class="t-center t-small">Hash: {{ $receipt_details->sunat_digest_value }}</div>
+        @endif
+    </div>
+    @if(!empty($receipt_details->footer_text))
+        <div class="t-center" style="margin-top: 6px;">{!! nl2br(e(strip_tags($receipt_details->footer_text))) !!}</div>
+    @endif
+@else
     <table class="header"><tr>
         <td class="issuer">
             @if(!empty($receipt_details->logo))
@@ -227,6 +405,7 @@
     @if(!empty($receipt_details->footer_text))
         <div class="footer">{!! nl2br(e($receipt_details->footer_text)) !!}</div>
     @endif
+@endif
 </div>
 </body>
 </html>

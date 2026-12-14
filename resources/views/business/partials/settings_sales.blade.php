@@ -109,7 +109,8 @@
                         id="amount_rounding_method" 
                         class="form-select form-select-sm"
                         placeholder="{{ __('lang_v1.none') }}">
-                    <option value="1" {{ !empty($pos_settings['amount_rounding_method']) && $pos_settings['amount_rounding_method'] == '1' ? 'selected' : '' }}>
+                    <option value="" {{ empty($pos_settings['amount_rounding_method']) ? 'selected' : '' }}>{{ __('lang_v1.none') }}</option>
+                    <option value="1"{{ !empty($pos_settings['amount_rounding_method']) && $pos_settings['amount_rounding_method'] == '1' ? 'selected' : '' }}>
                         {{ __('lang_v1.round_to_nearest_whole_number') }}
                     </option>
                     <option value="0.05" {{ !empty($pos_settings['amount_rounding_method']) && $pos_settings['amount_rounding_method'] == '0.05' ? 'selected' : '' }}>
