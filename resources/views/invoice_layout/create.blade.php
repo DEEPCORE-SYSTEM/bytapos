@@ -37,6 +37,15 @@
               </span>
           </div>
 
+          <div class="mb-3">
+            <label for="thermal_width" class="form-label">Papel de la ticketera:</label>
+            <select name="common_settings[thermal_width]" id="thermal_width" class="form-select form-select-sm">
+              @foreach ([80, 58] as $width)
+                <option value="{{ $width }}">{{ $width }} mm</option>
+              @endforeach
+            </select>
+          </div>
+
           <div class="mb-3 d-none" id="columnize-taxes">
             <div class="col-md-3">
               <input type="text" class="form-control form-control-sm" 
@@ -344,7 +353,7 @@
           <div class="mb-3">
             <div class="form-check">
 <label class="form-check-label">
-                <input type="checkbox" name="show_landmark" value="1" class="form-check-input input-icheck" {{ (true) ? 'checked' : '' }}> @lang('business.landmark')</label>
+                <input type="checkbox" name="show_landmark" value="1" class="form-check-input input-icheck" {{ (true) ? 'checked' : '' }}> Dirección y distrito</label>
               </div>
           </div>
         </div>
@@ -352,7 +361,7 @@
           <div class="mb-3">
             <div class="form-check">
 <label class="form-check-label">
-                <input type="checkbox" name="show_city" value="1" class="form-check-input input-icheck" {{ (true) ? 'checked' : '' }}> @lang('business.city')</label>
+                <input type="checkbox" name="show_city" value="1" class="form-check-input input-icheck" {{ (true) ? 'checked' : '' }}> Provincia</label>
               </div>
           </div>
         </div>
@@ -360,7 +369,7 @@
           <div class="mb-3">
             <div class="form-check">
 <label class="form-check-label">
-                <input type="checkbox" name="show_state" value="1" class="form-check-input input-icheck" {{ (true) ? 'checked' : '' }}> @lang('business.state')</label>
+                <input type="checkbox" name="show_state" value="1" class="form-check-input input-icheck" {{ (true) ? 'checked' : '' }}> Región</label>
               </div>
           </div>
         </div>

@@ -9,15 +9,6 @@
 </section>
 <section class="app-content">
     <div class="container-fluid">
-        @if((new \App\Utils\ModuleUtil)->isModuleInstalled('Facturacion'))
-        <div class="alert alert-info">
-            <strong>Configuración de impresión interna.</strong>
-            Estas series y diseños controlan el número interno y la apariencia del ticket del sistema.
-            Las series oficiales F/B, el certificado y los datos fiscales se configuran en
-            <a href="{{ route('facturacion.settings') }}" class="alert-link">Facturación Electrónica &gt; Ajustes
-                SUNAT</a>.
-        </div>
-        @endif
         <div class="card card-primary card-outline">
             <div class="card-header p-0 border-bottom-0">
                 <ul class="nav nav-tabs px-3 pt-2" role="tablist">

@@ -11,10 +11,10 @@
 $textFields = [
     'name' => ['label' => __('invoice.name'), 'required' => true, 'type' => 'text', 'column' => 'col-12'],
     'location_id' => ['label' => __('lang_v1.location_id'), 'required' => false, 'type' => 'text'],
-    'landmark' => ['label' => __('business.landmark'), 'required' => false, 'type' => 'text'],
-    'city' => ['label' => __('business.city'), 'required' => true, 'type' => 'text'],
+    'landmark' => ['label' => 'Dirección y distrito', 'required' => false, 'type' => 'text'],
+    'city' => ['label' => __('business.province'), 'required' => true, 'type' => 'text'],
     'zip_code' => ['label' => __('business.zip_code'), 'required' => true, 'type' => 'text'],
-    'state' => ['label' => __('business.state'), 'required' => true, 'type' => 'text'],
+    'state' => ['label' => __('business.region'), 'required' => true, 'type' => 'text'],
     'country' => ['label' => __('business.country'), 'required' => true, 'type' => 'text'],
     'mobile' => ['label' => __('business.mobile'), 'required' => false, 'type' => 'text'],
     'alternate_number' => ['label' => __('business.alternate_number'), 'required' => false, 'type' => 'text'],

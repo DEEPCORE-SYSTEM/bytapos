@@ -26,6 +26,7 @@
         <input type="hidden" id="item_addition_method" value="{{ $business_details->item_addition_method }}">
         <form action="{{ action('SellPosController@update', [$transaction->id]) }}" method="POST"
             id="edit_sell_form" enctype="multipart/form-data">
+            @csrf
             @method('PUT')
             <input type="hidden" name="location_id" value="{{ $transaction->location_id }}" id="location_id"
                 data-receipt_printer_type="{{ !empty($location_printer_type) ? $location_printer_type : 'browser' }}"
@@ -36,6 +37,7 @@
             <div class="row">
                 <div class="col-md-12 col-sm-12">
                     @component('components.widget', ['class' => ''])
+                        <div class="row">
                         @if (!empty($transaction->selling_price_group_id))
                             <div class="col-md-4 col-sm-6">
                                 <div class="mb-3">
@@ -99,7 +101,7 @@
                                 </div>
                             </div>
                         @endif
-                        <div class="clearfix"></div>
+                        <div class="w-100"></div>
                         <div class="@if (!empty($commission_agent)) col-sm-3 @else col-sm-4 @endif">
                             <div class="mb-3">
                                 <label for="customer_id" class="form-label">@lang('contact.customer') :*</label>
@@ -336,7 +338,7 @@
                                     @includeIf('components.document_help_text')</p>
                             </div>
                         </div>
-                        <div class="clearfix"></div>
+                        <div class="w-100"></div>
                         @if ((!empty($pos_settings['enable_sales_order']) && $transaction->type != 'sales_order') || $is_order_request_enabled)
                             <div class="col-sm-3">
                                 <div class="mb-3">
@@ -352,14 +354,16 @@
                                     </select>
                                 </div>
                             </div>
-                            <div class="clearfix"></div>
+                            <div class="w-100"></div>
                         @endif
                         @if (in_array('tables', $enabled_modules) || in_array('service_staff', $enabled_modules))
                             <span id="restaurant_module_span" data-transaction_id="{{ $transaction->id }}">
                             </span>
                         @endif
+                        </div>
                     @endcomponent
                     @component('components.widget', ['class' => ''])
+                        <div class="row">
                         <div class="col-sm-10 offset-sm-1">
                             <div class="mb-3">
                                 <div class="input-group input-group-sm">
@@ -378,7 +382,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="row col-sm-12 pos_product_div" style="min-height: 0">
+                        <div class="col-12 pos_product_div" style="min-height: 0">
                             <input type="hidden" name="sell_price_tax" id="sell_price_tax"
                                 value="{{ $business_details->sell_price_tax }}">
                             <input type="hidden" id="product_row_count" value="{{ count($sell_details) }}">
@@ -459,8 +463,10 @@
                                 </table>
                             </div>
                         </div>
+                        </div>
                     @endcomponent
                     @component('components.widget', ['class' => ''])
+                        <div class="row">
                         <div class="col-md-4 @if ($transaction->type == 'sales_order') d-none @endif">
                             <div class="mb-3">
                                 <label for="discount_type" class="form-label">{{ __('sale.discount_type') }}:*</label>
@@ -507,7 +513,7 @@
                             <b>@lang('sale.discount_amount'):</b>(-)
                             <span class="display_currency" id="total_discount">0</span>
                         </div>
-                        <div class="clearfix"></div>
+                        <div class="w-100"></div>
                         <div class="col-md-12 border rounded bg-body-tertiary p-2 @if (session('business.enable_rp') != 1 || $transaction->type == 'sales_order') d-none @endif">
                             <input type="hidden" name="rp_redeemed" id="rp_redeemed"
                                 value="{{ $transaction->rp_redeemed }}">
@@ -543,7 +549,7 @@
                                 </p>
                             </div>
                         </div>
-                        <div class="clearfix"></div>
+                        <div class="w-100"></div>
                         <div class="col-md-4 @if ($transaction->type == 'sales_order') d-none @endif">
                             <div>
 <div class="mb-3">
@@ -582,8 +588,10 @@
                             </div>
                         </div>
                         <input type="hidden" name="is_direct_sale" value="1">
+                        </div>
                     @endcomponent
                     @component('components.widget', ['class' => ''])
+                        <div class="row">
                         <div class="col-md-4">
                             <div class="mb-3">
                                 <label for="shipping_details" class="form-label">{{ __('sale.shipping_details') }}</label>
@@ -611,7 +619,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="clearfix"></div>
+                        <div class="w-100"></div>
                         <div class="col-md-4">
                             <div class="mb-3">
                                 <label for="shipping_status" class="form-label">{{ __('lang_v1.shipping_status') }}</label>
@@ -793,7 +801,7 @@
                                 ])
                             </div>
                         </div>
-                        <div class="clearfix"></div>
+                        <div class="w-100"></div>
                         <div class="col-md-4 offset-md-8">
                             @if (!empty($pos_settings['amount_rounding_method']) && $pos_settings['amount_rounding_method'] > 0)
                                 <small id="round_off"><br>(@lang('lang_v1.round_off'): <span id="round_off_text">0</span>)</small>
@@ -805,9 +813,11 @@
                                 <span id="total_payable">0</span>
                             </div>
                         </div>
+                        </div>
                     @endcomponent
                     @if (!empty($common_settings['is_enabled_export']) && $transaction->type != 'sales_order')
                         @component('components.widget', ['class' => '', 'title' => __('lang_v1.export')])
+                            <div class="row">
                             <div class="col-md-12 mb-3">
                                 <div class="form-check">
                                     <input type="checkbox" name="is_export" class="form-check-input" id="is_export"
@@ -834,6 +844,7 @@
                                     </div>
                                 </div>
                             @endfor
+                            </div>
                         @endcomponent
                     @endif
                 </div>

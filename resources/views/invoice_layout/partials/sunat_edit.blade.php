@@ -4,12 +4,6 @@
     @method('PUT')
     <input type="hidden" name="sunat_simplified_layout" value="1">
 
-    <div class="alert alert-info">
-        <strong>Representación impresa del comprobante electrónico.</strong>
-        Los datos del emisor, cliente, serie, número, detalle, impuestos, totales, leyenda, hash y código QR
-        se toman del XML firmado. No necesitan configurarse en esta pantalla.
-    </div>
-
     <div class="card card-primary card-outline">
         <div class="card-header">
             <h3 class="card-title fs-6 fw-semibold mb-0">Presentación del comprobante</h3>
@@ -63,6 +57,10 @@
                             @checked(old('show_logo', $invoice_layout->show_logo))>
                         <label class="form-check-label" for="show_logo">Mostrar logotipo</label>
                     </div>
+                    <div class="form-check">
+                        <input type="checkbox" name="show_business_name" id="show_business_name" value="1" class="form-check-input input-icheck"
+                            @checked(old('show_business_name', $invoice_layout->show_business_name))>
+                        <label class="form-check-label" for="show_business_name">Mostrar nombre de empresa</label>                    </div>
                 </div>
             </div>
 

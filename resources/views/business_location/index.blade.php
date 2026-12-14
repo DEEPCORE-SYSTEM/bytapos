@@ -23,10 +23,10 @@ data-href="{{ action('BusinessLocationController@create') }}" data-container=".l
 <tr>
 <th>@lang('invoice.name')</th>
 <th>@lang('lang_v1.location_id')</th>
-<th>@lang('business.landmark')</th>
-<th>@lang('business.city')</th>
+<th>Dirección y distrito</th>
+<th>@lang('business.province')</th>
 <th>@lang('business.zip_code')</th>
-<th>@lang('business.state')</th>
+<th>@lang('business.region')</th>
 <th>@lang('business.country')</th>
 <th>@lang('lang_v1.price_group')</th>
 <th>@lang('invoice.invoice_scheme')</th>

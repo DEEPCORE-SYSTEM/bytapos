@@ -9,9 +9,6 @@
 
 <!-- Main content -->
 <section class="app-content">
-@if((new \App\Utils\ModuleUtil)->isModuleInstalled('Facturacion'))
-    @include('invoice_layout.partials.sunat_edit')
-@else
 <form action="{{ action('InvoiceLayoutController@update', [$invoice_layout->id]) }}" method="POST" id="add_invoice_layout_form" enctype="multipart/form-data" data-skip-choices data-settings-form>
     @csrf
     @method('PUT')
@@ -44,6 +41,15 @@
               <span class="form-text">
                 @lang('lang_v1.used_for_browser_based_printing')
               </span>
+          </div>
+
+          <div class="mb-3">
+            <label for="thermal_width" class="form-label">Papel de la ticketera:</label>
+            <select name="common_settings[thermal_width]" id="thermal_width" class="form-select form-select-sm">
+              @foreach ([80, 58] as $width)
+                <option value="{{ $width }}" @selected((int) ($invoice_layout->common_settings['thermal_width'] ?? 80) === $width)>{{ $width }} mm</option>
+              @endforeach
+            </select>
           </div>
 
           <div class="mb-3 @if($invoice_layout->design != 'columnize-taxes') d-none @endif" id="columnize-taxes">
@@ -345,7 +351,7 @@
           <div class="mb-3">
             <div class="form-check">
 <label class="form-check-label">
-                <input type="checkbox" name="show_landmark" value="1" class="form-check-input input-icheck" {{ ($invoice_layout->show_landmark) ? 'checked' : '' }}> @lang('business.landmark')</label>
+                <input type="checkbox" name="show_landmark" value="1" class="form-check-input input-icheck" {{ ($invoice_layout->show_landmark) ? 'checked' : '' }}> Dirección y distrito</label>
               </div>
           </div>
         </div>
@@ -353,7 +359,7 @@
           <div class="mb-3">
             <div class="form-check">
 <label class="form-check-label">
-                <input type="checkbox" name="show_city" value="1" class="form-check-input input-icheck" {{ ($invoice_layout->show_city) ? 'checked' : '' }}> @lang('business.city')</label>
+                <input type="checkbox" name="show_city" value="1" class="form-check-input input-icheck" {{ ($invoice_layout->show_city) ? 'checked' : '' }}> Provincia</label>
               </div>
           </div>
         </div>
@@ -361,7 +367,7 @@
           <div class="mb-3">
             <div class="form-check">
 <label class="form-check-label">
-                <input type="checkbox" name="show_state" value="1" class="form-check-input input-icheck" {{ ($invoice_layout->show_state) ? 'checked' : '' }}> @lang('business.state')</label>
+                <input type="checkbox" name="show_state" value="1" class="form-check-input input-icheck" {{ ($invoice_layout->show_state) ? 'checked' : '' }}> Región</label>
               </div>
           </div>
         </div>
@@ -964,7 +970,6 @@
 </div>
 
   </form>
-@endif
 </section>
 <!-- /.content -->
 @stop

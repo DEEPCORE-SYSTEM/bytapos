@@ -260,7 +260,7 @@ class InvoiceLayoutController extends Controller
             'total_label' => 'Total:',
             'paid_label' => 'Pagado:',
             'total_due_label' => 'Saldo:',
-            'show_business_name' => 1,
+            'show_business_name' => $request->boolean('show_business_name') ? 1 : 0,
             'show_location_name' => 0,
             'show_landmark' => 1,
             'show_city' => 1,

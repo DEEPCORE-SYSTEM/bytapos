@@ -14,6 +14,7 @@ $is_discount_enabled = $pos_settings['disable_discount'] != 1 ? true : false;
 $is_rp_enabled = session('business.enable_rp') == 1 ? true : false;
 @endphp
 <form action="{{ action('SellPosController@update', [$transaction->id]) }}" method="POST" id="edit_pos_sell_form" data-skip-choices>
+@csrf
 @method('PUT')
 <div class="row mb-3">
 <div class="col-md-12">
