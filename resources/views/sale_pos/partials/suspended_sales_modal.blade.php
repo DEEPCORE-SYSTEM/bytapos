@@ -42,10 +42,10 @@
                                     </dl>
                                 </div>
                                 <div class="card-footer bg-body-tertiary p-2 d-flex gap-2">
-                                    <a href="{{action('SellPosController@edit', ['id' => $sale->id]).$subtype}}" class="btn btn-sm btn-primary flex-fill">
+                                    <a href="{{action('SellPosController@edit', [$sale->id]).$subtype}}" class="btn btn-sm btn-primary flex-fill">
                                         <i class="fas fa-pen me-1"></i>@lang('sale.edit_sale')
                                     </a>
-                                    <a href="{{action('SellPosController@destroy', ['id' => $sale->id])}}" class="btn btn-sm btn-danger flex-fill delete-sale is_suspended">
+                                    <a href="{{action('SellPosController@destroy', [$sale->id])}}" class="btn btn-sm btn-danger flex-fill delete-sale is_suspended">
                                         <i class="fas fa-trash me-1"></i>@lang('messages.delete')
                                     </a>
                                 </div>

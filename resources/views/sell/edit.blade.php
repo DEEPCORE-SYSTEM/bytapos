@@ -24,7 +24,7 @@
             $common_settings = session()->get('business.common_settings');
         @endphp
         <input type="hidden" id="item_addition_method" value="{{ $business_details->item_addition_method }}">
-        <form action="{{ action('SellPosController@update', ['id' => $transaction->id]) }}" method="POST"
+        <form action="{{ action('SellPosController@update', [$transaction->id]) }}" method="POST"
             id="edit_sell_form" enctype="multipart/form-data">
             @method('PUT')
             <input type="hidden" name="location_id" value="{{ $transaction->location_id }}" id="location_id"
