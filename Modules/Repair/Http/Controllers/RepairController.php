@@ -405,6 +405,10 @@ class RepairController extends Controller
                 })
                 ->editColumn('job_sheet_no', function ($row) {
                     $html = $row->job_sheet_no;
+                    // Ventas de reparación sin orden de trabajo: sin enlace.
+                    if (empty($row->job_sheet_id)) {
+                        return '';
+                    }
                     if (auth()->user()->can('job_sheet.view_assigned') || auth()->user()->can('job_sheet.view_all') || auth()->user()->can('job_sheet.create')) {
                         $html = '<a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@show', [$row->job_sheet_id]).'" class="cursor-pointer" target="_blank">
                                     '.$row->job_sheet_no.'
