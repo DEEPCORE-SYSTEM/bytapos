@@ -87,13 +87,38 @@
 <div class="payment_details_div @if ($payment_line['method'] !== 'bank_transfer') d-none @endif" data-type="bank_transfer">
     <div class="col-md-12">
         <div class="mb-3">
+            @if(!empty($isPosPayment) && count($accounts ?? []) <= 1)
+                @php
+                    $banks = ['BCP', 'Interbank', 'BBVA', 'Scotiabank', 'Banco de la Nación', 'Otro banco'];
+                    $destination = $payment_line['bank_account_number'] ?? '';
+                    if ($destination !== '' && !in_array($destination, $banks, true)) {
+                        $banks[] = $destination;
+                    }
+                @endphp
+                <label class="form-label" for="bank_account_number_{{ $row_index }}">Banco de destino</label>
+                <select name="payment[{{ $row_index }}][bank_account_number]" class="form-select form-select-sm" id="bank_account_number_{{ $row_index }}">
+                    <option value="">Seleccionar banco</option>
+                    @foreach($banks as $bank)
+                        <option @selected($destination === $bank)>{{ $bank }}</option>
+                    @endforeach
+                </select>
+            @elseif(empty($isPosPayment) || !empty($payment_line['bank_account_number']))
             <label for="bank_account_number_{{ $row_index }}" class="form-label">{{ __('lang_v1.bank_account_number') }}</label>
             <input type="text" name="payment[{{ $row_index }}][bank_account_number]"
                 id="bank_account_number_{{ $row_index }}" class="form-control form-control-sm"
                 placeholder="{{ __('lang_v1.bank_account_number') }}"
                 value="{{ !empty($payment_line['bank_account_number']) ? $payment_line['bank_account_number'] : '' }}">
+            @endif
+            <label for="transfer_operation_{{ $row_index }}" class="form-label">Número de operación</label>
+            <input type="text" maxlength="100" class="form-control form-control-sm" id="transfer_operation_{{ $row_index }}"
+                name="payment[{{ $row_index }}][transfer_operation]" value="{{ $payment_line['method'] === 'bank_transfer' ? ($payment_line['transaction_no'] ?? '') : '' }}">
         </div>
     </div>
+</div>
+<div class="payment_details_div mb-3 @if ($payment_line['method'] !== 'yape_plin') d-none @endif" data-type="yape_plin">
+    <label for="wallet_operation_{{ $row_index }}" class="form-label">Número de operación</label>
+    <input type="text" maxlength="100" class="form-control form-control-sm" id="wallet_operation_{{ $row_index }}"
+        name="payment[{{ $row_index }}][wallet_operation]" value="{{ $payment_line['method'] === 'yape_plin' ? ($payment_line['transaction_no'] ?? '') : '' }}">
 </div>
 @for ($i = 1; $i < 8; $i++)
     <div class="payment_details_div @if ($payment_line['method'] !== 'custom_pay_' . $i) d-none @endif"

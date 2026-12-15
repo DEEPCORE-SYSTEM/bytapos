@@ -65,8 +65,8 @@
                     end: moment(@json(Session::get('financial_year.end', now()->endOfYear()->format('Y-m-d'))))
                 };
 
-                if (moment.tz && "{{ Session::get('business.time_zone') }}") {
-                    moment.tz.setDefault("{{ Session::get('business.time_zone') }}");
+                if (moment.tz) {
+                    moment.tz.setDefault(@json(session('business.time_zone', config('app.timezone'))));
                 }
             </script>
             <script src="{{ frontend_asset('js/functions.js') }}"></script>

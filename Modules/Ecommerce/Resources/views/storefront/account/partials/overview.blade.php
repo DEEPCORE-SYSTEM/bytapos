@@ -63,7 +63,7 @@
                         Orden {{ $latestOrder->order_number }}
                     </h3>
                     <p style="font-size: 0.8rem; color: #6c757d; margin: 2px 0 0;">
-                        Registrado el {{ optional($latestOrder->placed_at)->format('d/m/Y H:i') }} · {{ $itemCount }} {{ $itemCount === 1 ? 'producto' : 'productos' }}
+                        Registrado el {{ format_date($latestOrder->placed_at, true) }} · {{ $itemCount }} {{ $itemCount === 1 ? 'producto' : 'productos' }}
                     </p>
                 </div>
 

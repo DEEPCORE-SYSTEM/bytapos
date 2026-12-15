@@ -177,14 +177,13 @@
     Esto se ejecuta DESPUÉS de vendor.js, así que moment() ya existe.
 --}}
 <script type="text/javascript">
-    // 1. Definir financial_year usando Moment
+    moment.tz.setDefault(@json(session('business.time_zone', config('app.timezone'))));
+
+    // Definir financial_year usando Moment
     var financial_year = {
         start: moment('{{ Session::get('financial_year.start') }}'),
         end: moment('{{ Session::get('financial_year.end') }}'),
     };
-
-    // 2. Configurar Zona Horaria
-    moment.tz.setDefault('{{ Session::get('business.time_zone') }}');
 
     // 3. Configurar AJAX Header
     $(document).ready(function() {

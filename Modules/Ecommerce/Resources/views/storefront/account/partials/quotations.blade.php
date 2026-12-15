@@ -47,7 +47,7 @@
                         </span>
                     </div>
                     <span style="font-size: 0.78rem; color: #64748b; margin-top: 3px; display: block;">
-                        Generada el {{ \Carbon\Carbon::parse($quotation->transaction_date)->format('d/m/Y H:i') }}
+                        Generada el {{ format_date($quotation->transaction_date, true) }}
                     </span>
                 </div>
 

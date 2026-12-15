@@ -409,6 +409,8 @@ class ProductController extends Controller
 
         $this->validateProductForm($request);
 
+        $request->validate(['equivalence_targets' => 'sometimes|array|max:100', 'equivalence_targets.*' => 'integer|min:1|distinct', 'equivalence_detach' => 'sometimes|boolean']);
+
         $newImage = null;
 
         try {
@@ -510,6 +512,8 @@ class ProductController extends Controller
 
             Media::uploadMedia($product->business_id, $product, $request, 'product_brochure', true);
 
+            app(\App\Services\ProductEquivalenceService::class)->update($product, $request->input('equivalence_targets', []), $request->boolean('equivalence_detach'));
+
             DB::commit();
             $output = ['success' => 1,
                 'msg' => __('product.product_added_success'),
@@ -517,6 +521,9 @@ class ProductController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             $this->productImageService->delete($newImage);
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                throw $e;
+            }
             Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
@@ -627,6 +634,8 @@ class ProductController extends Controller
         }
 
         $this->validateProductForm($request, $id);
+
+        $request->validate(['equivalence_targets' => 'sometimes|array|max:100', 'equivalence_targets.*' => 'integer|min:1|distinct', 'equivalence_detach' => 'sometimes|boolean']);
 
         $newImage = null;
         $previousImage = null;
@@ -782,6 +791,8 @@ class ProductController extends Controller
 
             Media::uploadMedia($product->business_id, $product, $request, 'product_brochure', true);
 
+            app(\App\Services\ProductEquivalenceService::class)->update($product, $request->input('equivalence_targets', []), $request->boolean('equivalence_detach'));
+
             DB::commit();
             if (! empty($newImage)) {
                 $this->productImageService->delete($previousImage);
@@ -792,6 +803,9 @@ class ProductController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             $this->productImageService->delete($newImage);
+            if ($e instanceof \Illuminate\Validation\ValidationException) {
+                throw $e;
+            }
             Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
@@ -1094,6 +1108,8 @@ class ProductController extends Controller
             }
 
             $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty);
+
+            app(\App\Services\ProductEquivalenceService::class)->annotateSearchResults((int) $business_id, $result);
 
             return json_encode($result);
         }

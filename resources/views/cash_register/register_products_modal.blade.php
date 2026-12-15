@@ -8,7 +8,7 @@
                 <small class="text-muted">
                     Cajero: <strong class="text-dark">{{ $register_details->user_name ?? '-' }}</strong> &nbsp;|&nbsp; 
                     Sucursal: <strong class="text-dark">{{ $register_details->location_name ?? '-' }}</strong> &nbsp;|&nbsp; 
-                    Período: {{ \Carbon\Carbon::parse($open_time)->format('d/m/Y h:i A') }} ~ {{ \Carbon\Carbon::parse($close_time)->format('d/m/Y h:i A') }}
+                    Período: {{ format_date($open_time, true) }} ~ {{ format_date($close_time, true) }}
                 </small>
             </div>
             <button type="button" class="btn-close d-print-none" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -55,8 +55,8 @@
                         <strong>Sucursal:</strong> {{ $register_details->location_name ?? '-' }}
                     </div>
                     <div class="text-end">
-                        <strong>Apertura:</strong> {{ \Carbon\Carbon::parse($open_time)->format('d/m/Y h:i A') }}<br>
-                        <strong>Cierre:</strong> {{ \Carbon\Carbon::parse($close_time)->format('d/m/Y h:i A') }}
+                        <strong>Apertura:</strong> {{ format_date($open_time, true) }}<br>
+                        <strong>Cierre:</strong> {{ format_date($close_time, true) }}
                     </div>
                 </div>
             </div>

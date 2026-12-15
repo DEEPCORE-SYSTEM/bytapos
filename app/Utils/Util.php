@@ -116,7 +116,7 @@ class Util
             }
         }
 
-        $payment_types = ['cash' => __('lang_v1.cash'), 'card' => __('lang_v1.card'), 'cheque' => __('lang_v1.cheque'), 'bank_transfer' => __('lang_v1.bank_transfer'), 'other' => __('lang_v1.other')];
+        $payment_types = ['cash' => __('lang_v1.cash'), 'yape_plin' => 'Yape / Plin', 'card' => __('lang_v1.card'), 'cheque' => __('lang_v1.cheque'), 'bank_transfer' => __('lang_v1.bank_transfer'), 'other' => __('lang_v1.other')];
 
         $payment_types['custom_pay_1'] = ! empty($custom_labels['payments']['custom_pay_1']) ? $custom_labels['payments']['custom_pay_1'] : __('lang_v1.custom_payment', ['number' => 1]);
         $payment_types['custom_pay_2'] = ! empty($custom_labels['payments']['custom_pay_2']) ? $custom_labels['payments']['custom_pay_2'] : __('lang_v1.custom_payment', ['number' => 2]);
@@ -128,6 +128,8 @@ class Util
 
         if (! empty($location)) {
             $location_account_settings = ! empty($location->default_payment_accounts) ? json_decode($location->default_payment_accounts, true) : [];
+            // Older locations predate the wallet option. Respect explicit opt-outs.
+            $location_account_settings['yape_plin'] ??= ['is_enabled' => 1];
             $enabled_accounts = [];
             foreach ($location_account_settings as $key => $value) {
                 if (! empty($value['is_enabled'])) {
@@ -169,53 +171,24 @@ class Util
 
     public function uf_date($date, $time = false)
     {
-        $date_format = session('business.date_format');
-        $mysql_format = 'Y-m-d';
-        if ($time) {
-            if (session('business.time_format') == 12) {
-                $date_format = $date_format.' h:i A';
-            } else {
-                $date_format = $date_format.' H:i';
-            }
-            $mysql_format = 'Y-m-d H:i:s';
-        }
+        $format = $time ? business_datetime_format() : session('business.date_format', config('constants.default_date_format'));
 
-        return ! empty($date_format) ? Carbon::createFromFormat($date_format, $date)->format($mysql_format) : null;
+        return Carbon::createFromFormat($format, $date)->format($time ? 'Y-m-d H:i:s' : 'Y-m-d');
     }
 
     public function uf_time($time)
     {
-        $time_format = 'H:i';
-        if (session('business.time_format') == 12) {
-            $time_format = 'h:i A';
-        }
-
-        return ! empty($time_format) ? Carbon::createFromFormat($time_format, $time)->format('H:i') : null;
+        return Carbon::createFromFormat(business_time_format(), $time)->format('H:i');
     }
 
     public function format_time($time)
     {
-        $time_format = 'H:i';
-        if (session('business.time_format') == 12) {
-            $time_format = 'h:i A';
-        }
-
-        return ! empty($time) ? Carbon::createFromFormat('H:i:s', $time)->format($time_format) : null;
+        return ! empty($time) ? Carbon::createFromFormat('H:i:s', $time)->format(business_time_format()) : null;
     }
 
     public function format_date($date, $show_time = false, $business_details = null)
     {
-        $format = ! empty($business_details) ? $business_details->date_format : session('business.date_format');
-        if (! empty($show_time)) {
-            $time_format = ! empty($business_details) ? $business_details->time_format : session('business.time_format');
-            if ($time_format == 12) {
-                $format .= ' h:i A';
-            } else {
-                $format .= ' H:i';
-            }
-        }
-
-        return ! empty($date) ? Carbon::createFromTimestamp(strtotime($date))->format($format) : null;
+        return format_date($date, $show_time, $business_details);
     }
 
     public function setAndGetReferenceCount($type, $business_id = null)

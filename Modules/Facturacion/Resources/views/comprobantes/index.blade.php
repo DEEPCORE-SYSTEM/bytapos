@@ -73,7 +73,7 @@
                                 <small class="text-muted">({{ $c->sunat_code }})</small>
                             @endif
                         </td>
-                        <td>{{ $c->enviado_at ? $c->enviado_at->format('d/m/Y H:i') : '-' }}</td>
+                        <td>{{ $c->enviado_at ? format_date($c->enviado_at, true) : '-' }}</td>
                         <td>
                             @include('sell.partials.sunat_retry', [
                                 'dropdown' => false, 'user' => auth()->user(),

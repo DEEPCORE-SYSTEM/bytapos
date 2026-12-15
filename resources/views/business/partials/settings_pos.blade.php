@@ -165,6 +165,15 @@
 
         
         <div class="col-sm-4">
+            <div class="form-check mb-3">
+                <input type="checkbox" name="pos_settings[show_all_payment_methods]" value="1"
+                    id="show_all_payment_methods" class="form-check-input"
+                    @checked(!empty($pos_settings['show_all_payment_methods']))>
+                <label class="form-check-label" for="show_all_payment_methods">Mostrar todos los métodos de pago en el POS</label>
+                <div class="form-text">Incluye tarjeta, cheque y métodos personalizados habilitados en la sucursal.</div>
+            </div>
+        </div>
+        <div class="col-sm-4">
             <div class="mb-3">
                 <div class="form-check">
                     <input type="checkbox" 

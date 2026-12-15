@@ -50,6 +50,17 @@
 </tr>
 <tr>
 <td>
+Yape / Plin:
+</td>
+<td>
+<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_yape_plin }}</span>
+</td>
+<td>
+<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_yape_plin_expense }}</span>
+</td>
+</tr>
+<tr>
+<td>
 @lang('cash_register.bank_transfer'):
 </td>
 <td>
@@ -198,6 +209,9 @@ Cheque: <span class="display_currency" data-currency_symbol="true">{{ $register_
 @endif
 @if($register_details->total_card_refund != 0)
 Card: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card_refund }}</span><br>
+@endif
+@if($register_details->total_yape_plin_refund != 0)
+Yape / Plin: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_yape_plin_refund }}</span><br>
 @endif
 @if($register_details->total_bank_transfer_refund != 0)
 Bank Transfer: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer_refund }}</span><br>

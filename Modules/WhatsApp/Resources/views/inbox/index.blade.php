@@ -30,7 +30,7 @@
                                 <span class="fw-semibold">{{ $conversation->contact_name ?: '+'.$conversation->wa_id }}</span>
                                 <span class="d-block small text-body-secondary">+{{ $conversation->wa_id }}</span>
                             </td>
-                            <td>{{ $conversation->last_message_at?->format('d/m/Y H:i') ?? '—' }}
+                            <td>{{ format_date($conversation->last_message_at, true) ?? '—' }}
                                 @if ($conversation->unread_count > 0)<span class="badge text-bg-primary">{{ $conversation->unread_count }} @lang('whatsapp::lang.unread')</span>@endif
                             </td>
                             <td>

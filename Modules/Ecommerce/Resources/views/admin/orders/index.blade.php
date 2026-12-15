@@ -241,7 +241,7 @@
                                     <td><span class="{{ $order->status_badge_class }}">{{ $order->status_label }}</span></td>
                                     <td><span class="{{ $order->payment_status_badge_class }}">{{ $order->payment_status_label }}</span></td>
                                     <td>{{ number_format((float) $order->total, 2) }} {{ $order->currency_code }}</td>
-                                    <td>{{ optional($order->placed_at)->format('Y-m-d H:i') }}</td>
+                                    <td>{{ format_date($order->placed_at, true) }}</td>
                                     <td>
                                         <div class="mb-2">
                                             @if (!empty($order->transaction_id))

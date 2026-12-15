@@ -92,7 +92,7 @@ class="form-control form-control-sm" placeholder="{{ $config['label'] }}" @if($c
 <td>{{ $value }}</td>
 <td class="text-center">
 <input type="checkbox" name="default_payment_accounts[{{ $key }}][is_enabled]" value="1" class="form-check-input"
-{{ !empty($defaultPaymentAccounts[$key]['is_enabled']) ? 'checked' : '' }}>
+{{ (($key === 'yape_plin' && !isset($defaultPaymentAccounts[$key])) || !empty($defaultPaymentAccounts[$key]['is_enabled'])) ? 'checked' : '' }}>
 </td>
 <td class="@if(empty($accounts)) d-none @endif">
 <select name="default_payment_accounts[{{ $key }}][account]" class="form-select form-select-sm">

@@ -18,7 +18,7 @@
                     <th>@lang('repair::lang.job_sheet_no'):</th>
                     <td>{{ $job_sheet->job_sheet_no }}</td>
                     <th>@lang('receipt.date'):</th>
-                    <td>{{ date('Y-m-d H:i:s', strtotime($job_sheet->created_at)) }}</td>
+                    <td>{{ format_date($job_sheet->created_at, true) }}</td>
                 </tr>
                 <tr>
                     <th>@lang('role.customer'):</th>

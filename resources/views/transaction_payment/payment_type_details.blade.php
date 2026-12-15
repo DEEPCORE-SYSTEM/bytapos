@@ -73,8 +73,16 @@ data-type="bank_transfer">
 <label for="bank_account_number" class="form-label">{{ __('lang_v1.bank_account_number') }}</label>
 <input type="text" name="bank_account_number" id="bank_account_number" class="form-control form-control-sm"
 placeholder="{{ __('lang_v1.bank_account_number') }}" value="{{ $payment_line->bank_account_number }}">
+<label for="transfer_operation" class="form-label">Número de operación</label>
+<input class="form-control form-control-sm" name="transfer_operation" id="transfer_operation" maxlength="100"
+    value="{{ $payment_line->method === 'bank_transfer' ? $payment_line->transaction_no : '' }}">
 </div>
 </div>
+</div>
+<div class="payment_details_div mb-3 @if($payment_line->method !== 'yape_plin') d-none @endif" data-type="yape_plin">
+    <label for="wallet_operation" class="form-label">Número de operación</label>
+    <input class="form-control form-control-sm" name="wallet_operation" id="wallet_operation" maxlength="100"
+        value="{{ $payment_line->method === 'yape_plin' ? $payment_line->transaction_no : '' }}">
 </div>
 <div class="payment_details_div @if( $payment_line->method !== 'custom_pay_1' ) {{ 'd-none' }} @endif"
 data-type="custom_pay_1">

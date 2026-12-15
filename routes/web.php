@@ -113,6 +113,9 @@ Route::middleware(['setData', 'auth', 'SetSessionData', 'subscription.active', '
     Route::post('/products/save-selling-prices', 'ProductController@saveSellingPrices');
     Route::post('/products/mass-delete', 'ProductController@massDestroy');
     Route::get('/products/view/{id}', 'ProductController@view');
+    Route::get('/product-equivalences/search', 'ProductEquivalenceController@search');
+    Route::get('/product-equivalences/{product}', 'ProductEquivalenceController@show')->whereNumber('product');
+    Route::get('/product-equivalences/{product}/alternatives', 'ProductEquivalenceController@alternatives')->whereNumber('product');
     Route::get('/products/list', 'ProductController@getProducts');
     Route::get('/products/list-no-variation', 'ProductController@getProductsWithoutVariations');
     Route::post('/products/bulk-edit', 'ProductController@bulkEdit');

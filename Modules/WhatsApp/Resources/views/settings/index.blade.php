@@ -124,7 +124,7 @@
                             <label class="form-label" for="webhook_url">@lang('whatsapp::lang.webhook_url')</label>
                             <input class="form-control form-control-sm font-monospace" id="webhook_url" value="{{ $webhookUrl }}" readonly onclick="this.select()">
                             <div class="form-text">@lang('whatsapp::lang.webhook_help')</div>
-                            <div class="small mt-2">@lang('whatsapp::lang.last_webhook'): {{ $connection->last_webhook_at ? $connection->last_webhook_at->format('d/m/Y H:i') : '—' }}</div>
+                            <div class="small mt-2">@lang('whatsapp::lang.last_webhook'): {{ $connection->last_webhook_at ? format_date($connection->last_webhook_at, true) : '—' }}</div>
                         @else
                             <p class="text-body-secondary mb-0">@lang('whatsapp::lang.webhook_save_first')</p>
                         @endif

@@ -10,8 +10,8 @@
 <div class="row">
 <div class="col-md-6">
 <div class="mb-3">
-<label for="exp_date" class="form-label">{{ __('product.exp_date') }}:*</label>
-<input type="text" name="exp_date" id="exp_date" value="{{ \Carbon\Carbon::parse($purchase_line->exp_date)->format('Y-m-d') }}" class="form-control form-control-sm" required id="exp_date_expiry_modal" readonly>
+<label for="exp_date_expiry_modal" class="form-label">{{ __('product.exp_date') }}:*</label>
+<input type="text" name="exp_date" value="{{ format_date($purchase_line->exp_date) }}" class="form-control form-control-sm" required id="exp_date_expiry_modal" readonly>
 <i>
 <p class="form-text">@lang('lang_v1.expiry_date_will_be_changed_in_pl')</p>
 </i>

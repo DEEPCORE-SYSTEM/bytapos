@@ -234,7 +234,7 @@
                         <tbody>
                             @forelse ($recentAnalyses as $analysis)
                                 <tr>
-                                    <td>{{ optional($analysis->created_at)->format('Y-m-d H:i') ?? '--' }}</td>
+                                    <td>{{ format_date($analysis->created_at, true) ?? '--' }}</td>
                                     <td>{{ $analysis->status }}</td>
                                     <td>{{ $analysis->provider ?? '--' }}</td>
                                     <td>{{ $analysis->model ?? '--' }}</td>

@@ -2,7 +2,7 @@
     <input type="hidden" class="payment_row_index" value="{{ $row_index }}">
     @php
         $col_class = 'col-md-6';
-        if (!empty($accounts)) {
+        if (!empty($accounts) && (empty($isPosPayment) || count($accounts) > 1)) {
             $col_class = 'col-md-4';
         }
         $readonly = $payment_line['method'] == 'advance' ? true : false;
@@ -51,6 +51,7 @@
                 @endphp
                 <select name="payment[{{ $row_index }}][method]"
                     class="form-select form-select-sm col-md-12 payment_types_dropdown" required
+                    @if(!empty($payment_line['id'])) data-saved-method="{{ $payment_line['method'] }}" @endif
                     id="{{ !$readonly ? "method_$row_index" : "method_advance_$row_index" }}" style="width:100%;"
                     @if ($readonly) disabled @endif>
                     @foreach ($payment_types as $key => $value)
@@ -67,10 +68,10 @@
             </div>
         </div>
     </div>
-    @if (!empty($accounts))
+    @if (!empty($accounts) && (empty($isPosPayment) || count($accounts) > 1))
         <div class="{{ $col_class }}">
             <div class="mb-3 @if ($readonly) d-none @endif">
-                <label for="account_{{ $row_index }}" class="form-label">{{ __('lang_v1.payment_account') }}:</label>
+                <label for="account_{{ $row_index }}" class="form-label" data-account-label="{{ __('lang_v1.payment_account') }}">{{ !empty($isPosPayment) && $payment_line['method'] === 'bank_transfer' ? 'Cuenta de destino' : __('lang_v1.payment_account') }}:</label>
                 <div class="input-group input-group-sm">
                     <span class="input-group-text">
                         <i class="fas fa-money-bill-alt"></i>

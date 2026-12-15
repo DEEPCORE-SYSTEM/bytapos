@@ -704,7 +704,8 @@ class TransactionUtil extends Util
                         'card_month' => isset($payment['card_month']) ? $payment['card_month'] : null,
                         'card_security' => isset($payment['card_security']) ? $payment['card_security'] : null,
                         'cheque_number' => isset($payment['cheque_number']) ? $payment['cheque_number'] : null,
-                        'bank_account_number' => isset($payment['bank_account_number']) ? $payment['bank_account_number'] : null,
+                        'transaction_no' => self::operationNumber($payment),
+                        'bank_account_number' => $payment['method'] === 'bank_transfer' ? ($payment['bank_account_number'] ?? null) : null,
                         'note' => isset($payment['note']) ? $payment['note'] : null,
                         'paid_on' => $paid_on,
                         'created_by' => empty($user_id) ? auth()->user()->id : $user_id,
@@ -754,10 +755,25 @@ class TransactionUtil extends Util
         return true;
     }
 
+    public static function operationNumber(array $payment): ?string
+    {
+        return match ($payment['method']) {
+            'yape_plin' => $payment['wallet_operation'] ?? $payment['transaction_no'] ?? null,
+            'bank_transfer' => $payment['transfer_operation'] ?? $payment['transaction_no'] ?? null,
+            default => null,
+        };
+    }
+
     public function editPaymentLine($payment, $transaction = null, $uf_data = true)
     {
         $payment_id = $payment['payment_id'];
-        unset($payment['payment_id']);
+        if (array_key_exists('wallet_operation', $payment) || array_key_exists('transfer_operation', $payment)) {
+            $payment['transaction_no'] = self::operationNumber($payment);
+            if ($payment['method'] !== 'bank_transfer') {
+                $payment['bank_account_number'] = null;
+            }
+        }
+        unset($payment['payment_id'], $payment['wallet_operation'], $payment['transfer_operation']);
 
         for ($i = 1; $i < 8; $i++) {
             if ($payment['method'] == 'custom_pay_'.$i) {
@@ -1297,9 +1313,11 @@ class TransactionUtil extends Util
                                     'amount' => $this->num_f($value['amount'], $show_currency, $business_details),
                                     'date' => $this->format_date($value['paid_on'], false, $business_details),
                                 ];
-                        } elseif ($value['method'] == 'bank_transfer') {
+                        } elseif (in_array($value['method'], ['bank_transfer', 'yape_plin'], true)) {
                             $output['payments'][] =
-                                ['method' => $method.(! empty($value['bank_account_number']) ? (', Account Number:'.$value['bank_account_number']) : ''),
+                                ['method' => $method
+                                        .($value['method'] === 'bank_transfer' && !empty($value['bank_account_number']) ? ', Destino: '.$value['bank_account_number'] : '')
+                                        .(!empty($value['transaction_no']) ? ', Op. '.$value['transaction_no'] : ''),
                                     'amount' => $this->num_f($value['amount'], $show_currency, $business_details),
                                     'date' => $this->format_date($value['paid_on'], false, $business_details),
                                 ];
@@ -4705,6 +4723,7 @@ class TransactionUtil extends Util
         $inputs['payment_for'] = $contact_id;
         $inputs['business_id'] = $business_id;
         $inputs['is_advance'] = 1;
+        $inputs['transaction_no'] = self::operationNumber($request->all());
 
         for ($i = 1; $i < 8; $i++) {
             if ($inputs['method'] == 'custom_pay_'.$i) {

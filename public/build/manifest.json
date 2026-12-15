@@ -239,7 +239,7 @@
     "src": "resources/legacy/js/help-tour.js"
   },
   "resources/legacy/js/home.js": {
-    "file": "assets/home-Q34BxaH7.js",
+    "file": "assets/home-D-Mc0KJk.js",
     "src": "resources/legacy/js/home.js"
   },
   "resources/legacy/js/inline-forms.js": {
@@ -263,12 +263,16 @@
     "src": "resources/legacy/js/payment.js"
   },
   "resources/legacy/js/pos.js": {
-    "file": "assets/pos-PHAAwORm.js",
+    "file": "assets/pos-Ci7N3xH-.js",
     "src": "resources/legacy/js/pos.js"
   },
   "resources/legacy/js/printer.js": {
     "file": "assets/printer-D_aeYNKD.js",
     "src": "resources/legacy/js/printer.js"
+  },
+  "resources/legacy/js/product-equivalences.js": {
+    "file": "assets/product-equivalences-B-dyG-at.js",
+    "src": "resources/legacy/js/product-equivalences.js"
   },
   "resources/legacy/js/product-image-camera.js": {
     "file": "assets/product-image-camera-RbrG8y1v.js",
@@ -291,7 +295,7 @@
     "src": "resources/legacy/js/repair.js"
   },
   "resources/legacy/js/report.js": {
-    "file": "assets/report-DLoFPyHn.js",
+    "file": "assets/report-Dg3QzaiD.js",
     "src": "resources/legacy/js/report.js"
   },
   "resources/legacy/js/restaurant.js": {

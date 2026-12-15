@@ -1,7 +1,7 @@
 <div class="modal-dialog modal-lg" role="document">
 <div class="modal-content">
 <div class="modal-header">
-<h3 class="modal-title fs-5 fw-semibold">@lang( 'cash_register.register_details' ) ( {{ \Carbon::createFromFormat('Y-m-d H:i:s', $register_details->open_time)->format('jS M, Y h:i A') }} -  {{\Carbon::createFromFormat('Y-m-d H:i:s', $close_time)->format('jS M, Y h:i A')}} )</h3>
+<h3 class="modal-title fs-5 fw-semibold">@lang( 'cash_register.register_details' ) ( {{ format_date($register_details->open_time, true) }} -  {{format_date($close_time, true)}} )</h3>
 <button type="button" class="d-print-none btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 
 </div>
@@ -93,7 +93,7 @@ $total += ($key * $value);
                 <tbody>
                     @forelse($register_sales as $sale)
                         <tr>
-                            <td>{{ \Carbon\Carbon::parse($sale->created_at ?? $sale->transaction_date)->format('h:i A') }}</td>
+                            <td>{{ business_local_time($sale->created_at ?? $sale->transaction_date)->format(business_time_format()) }}</td>
                             <td><span class="fw-semibold">{{ $sale->invoice_no }}</span></td>
                             <td>{{ $sale->contact->name ?? __('lang_v1.walk_in_customer') }}</td>
                             <td>

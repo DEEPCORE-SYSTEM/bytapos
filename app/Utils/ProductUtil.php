@@ -1221,7 +1221,7 @@ class ProductUtil extends Util
         return $discount;
     }
 
-    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like'){
+    public function filterProduct($business_id, $search_term, $location_id = null, $not_for_selling = null, $price_group_id = null, $product_types = [], $search_fields = [], $check_qty = false, $search_type = 'like', ?array $product_ids = null){
 
         $query = Product::join('variations', 'products.id', '=', 'variations.product_id')
                 ->active()
@@ -1241,6 +1241,10 @@ class ProductUtil extends Util
                         }
                     }
                 );
+
+        if ($product_ids !== null) {
+            $query->whereIn('products.id', $product_ids);
+        }
 
         if (!is_null($not_for_selling)) {
             $query->where('products.not_for_selling', $not_for_selling);

@@ -97,7 +97,7 @@
                             {{ $order->order_number }}
                         </strong>
                         <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;">
-                            • {{ optional($order->placed_at)->format('d/m/Y H:i') }}
+                            • {{ format_date($order->placed_at, true) }}
                         </span>
                     </div>
                     <span style="font-size: 0.75rem; color: #64748b; margin-top: 2px; display: block;">

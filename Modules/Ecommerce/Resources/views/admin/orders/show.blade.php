@@ -19,7 +19,7 @@
                         </span>
                         <span class="badge text-bg-secondary">
                             <i class="fas fa-calendar-alt"></i>
-                            {{ optional($order->placed_at)->format('Y-m-d H:i') }}
+                            {{ format_date($order->placed_at, true) }}
                         </span>
                         <span class="badge text-bg-success">
                             <i class="fas fa-wallet"></i>
@@ -130,19 +130,19 @@
                                 @endif
                                 <div class="list-group-item d-flex justify-content-between gap-3 px-0">
                                     <span class="text-body-secondary">{{ __('ecommerce::lang.placed_at') }}</span>
-                                    <span class="fw-semibold text-end">{{ optional($order->placed_at)->format('Y-m-d H:i') }}</span>
+                                    <span class="fw-semibold text-end">{{ format_date($order->placed_at, true) }}</span>
                                 </div>
                                 <div class="list-group-item d-flex justify-content-between gap-3 px-0">
                                     <span class="text-body-secondary">{{ __('ecommerce::lang.confirmed_at') }}</span>
-                                    <span class="fw-semibold text-end">{{ optional($order->confirmed_at)->format('Y-m-d H:i') ?? '--' }}</span>
+                                    <span class="fw-semibold text-end">{{ format_date($order->confirmed_at, true) ?? '--' }}</span>
                                 </div>
                                 <div class="list-group-item d-flex justify-content-between gap-3 px-0">
                                     <span class="text-body-secondary">{{ __('ecommerce::lang.fulfilled_at') }}</span>
-                                    <span class="fw-semibold text-end">{{ optional($order->fulfilled_at)->format('Y-m-d H:i') ?? '--' }}</span>
+                                    <span class="fw-semibold text-end">{{ format_date($order->fulfilled_at, true) ?? '--' }}</span>
                                 </div>
                                 <div class="list-group-item d-flex justify-content-between gap-3 px-0">
                                     <span class="text-body-secondary">{{ __('ecommerce::lang.cancelled_at') }}</span>
-                                    <span class="fw-semibold text-end">{{ optional($order->cancelled_at)->format('Y-m-d H:i') ?? '--' }}</span>
+                                    <span class="fw-semibold text-end">{{ format_date($order->cancelled_at, true) ?? '--' }}</span>
                                 </div>
                             </div>
 
@@ -217,7 +217,7 @@
                             <div class="card-header d-flex justify-content-between align-items-center gap-2">
                                 <div>
                                     <h3 class="card-title fs-6 fw-semibold mb-0">Comprobante de pago</h3>
-                                    <p class="text-body-secondary small mb-0">Enviado {{ optional($order->payment_submitted_at)->format('Y-m-d H:i') }}</p>
+                                    <p class="text-body-secondary small mb-0">Enviado {{ format_date($order->payment_submitted_at, true) }}</p>
                                 </div>
                                 @if ($canViewPaymentProof)
                                 <a href="{{ route('ecommerce.orders.payment-proof', $order) }}" class="btn btn-outline-secondary btn-sm">

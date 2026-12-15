@@ -228,7 +228,7 @@
                                             <td><span class="fw-semibold">{{ $analysis->source_context }}</span></td>
                                             <td>{{ $analysis->status }}</td>
                                             <td>{{ $analysis->model ?? '--' }}</td>
-                                            <td>{{ optional($analysis->created_at)->format('Y-m-d H:i') ?? '--' }}</td>
+                                            <td>{{ format_date($analysis->created_at, true) ?? '--' }}</td>
                                         </tr>
                                     @empty
                                         <tr>

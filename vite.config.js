@@ -25,6 +25,7 @@ const legacyScriptAssets = [
     "printer",
     "product",
     "product-image-camera",
+    "product-equivalences",
     "purchase",
     "purchase_return",
     "repair",

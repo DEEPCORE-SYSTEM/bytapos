@@ -71,6 +71,7 @@
 </div>
 
 @include('sale_pos.partials.configure_search_modal')
+@include('sale_pos.partials.equivalences_modal')
 
 @include('sale_pos.partials.recent_transactions_modal')
 
@@ -88,6 +89,7 @@
     @endif
 @stop
 @section('javascript')
+<script src="{{ frontend_asset('js/product-equivalences.js') }}"></script>
 	<script src="{{ frontend_asset('js/pos.js') }}"></script>
 	<script src="{{ frontend_asset('js/printer.js') }}"></script>
 	<script src="{{ frontend_asset('js/product.js') }}"></script>

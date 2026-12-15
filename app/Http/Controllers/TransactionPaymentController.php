@@ -63,7 +63,9 @@ class TransactionPaymentController extends Controller
                 $inputs['created_by'] = $this->user->id;
                 $inputs['payment_for'] = $transaction->contact_id;
 
-                if ($inputs['method'] == 'custom_pay_1') {
+                if (in_array($inputs['method'], ['bank_transfer', 'yape_plin'], true)) {
+                    $inputs['transaction_no'] = $this->transactionUtil->operationNumber($request->all());
+                } elseif ($inputs['method'] == 'custom_pay_1') {
                     $inputs['transaction_no'] = $request->input('transaction_no_1');
                 } elseif ($inputs['method'] == 'custom_pay_2') {
                     $inputs['transaction_no'] = $request->input('transaction_no_2');
@@ -204,7 +206,9 @@ class TransactionPaymentController extends Controller
             $inputs['paid_on'] = $this->transactionUtil->uf_date($request->input('paid_on'), true);
             $inputs['amount'] = $this->transactionUtil->num_uf($inputs['amount']);
 
-            if ($inputs['method'] == 'custom_pay_1') {
+            if (in_array($inputs['method'], ['bank_transfer', 'yape_plin'], true)) {
+                $inputs['transaction_no'] = $this->transactionUtil->operationNumber($request->all());
+            } elseif ($inputs['method'] == 'custom_pay_1') {
                 $inputs['transaction_no'] = $request->input('transaction_no_1');
             } elseif ($inputs['method'] == 'custom_pay_2') {
                 $inputs['transaction_no'] = $request->input('transaction_no_2');
@@ -565,7 +569,8 @@ class TransactionPaymentController extends Controller
                     'transaction_payments.id',
                     'cheque_number',
                     'card_transaction_number',
-                    'bank_account_number'
+                    'bank_account_number',
+                    'transaction_payments.transaction_no'
                 )
                 ->groupBy('transaction_payments.id');
 
@@ -582,8 +587,15 @@ class TransactionPaymentController extends Controller
                         $method .= '<br>('.__('lang_v1.cheque_no').': '.$row->cheque_number.')';
                     } elseif ($row->method == 'card') {
                         $method .= '<br>('.__('lang_v1.card_transaction_no').': '.$row->card_transaction_number.')';
-                    } elseif ($row->method == 'bank_transfer') {
-                        $method .= '<br>('.__('lang_v1.bank_account_no').': '.$row->bank_account_number.')';
+                    } elseif (in_array($row->method, ['bank_transfer', 'yape_plin'], true)) {
+                        if ($row->method === 'yape_plin') {
+                            $method = 'Yape / Plin';
+                        } elseif (!empty($row->bank_account_number)) {
+                            $method .= '<br>Destino: '.e($row->bank_account_number);
+                        }
+                        if (!empty($row->transaction_no)) {
+                            $method .= '<br>Op. '.e($row->transaction_no);
+                        }
                     } elseif ($row->method == 'custom_pay_1') {
                         $method = __('lang_v1.custom_payment_1').'<br>('.__('lang_v1.transaction_no').': '.$row->transaction_no.')';
                     } elseif ($row->method == 'custom_pay_2') {

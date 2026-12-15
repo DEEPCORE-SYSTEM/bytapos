@@ -6,7 +6,7 @@
 <div class="modal-header">
 <h3 class="modal-title fs-5 fw-semibold">
 @lang('cash_register.current_register')
-({{ \Carbon\Carbon::parse($register_details->open_time)->format('jS M, Y h:i A') }} - {{ \Carbon\Carbon::now()->format('jS M, Y h:i A') }})
+({{ format_date($register_details->open_time, true) }} - {{ format_date(now(), true) }})
 </h3>
 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 

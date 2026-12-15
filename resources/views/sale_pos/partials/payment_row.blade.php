@@ -14,7 +14,25 @@
         @endif
 
 		<div class="card-body" >
-			@include('sale_pos.partials.payment_row_form')
+			@php
+                $posMethods = $payment_types;
+                $options = $pos_settings ?? session('business.pos_settings');
+                if (is_string($options)) {
+                    $options = json_decode($options, true);
+                }
+                if (empty($options['show_all_payment_methods'])) {
+                    $posMethods = array_intersect_key([
+                        'cash' => 'Efectivo', 'yape_plin' => 'Yape / Plin',
+                        'bank_transfer' => 'Transferencia', 'advance' => 'Saldo a favor',
+                    ], $payment_types);
+                }
+                if (!empty($payment_line['id']) && !empty($payment_line['method'])) {
+                    $method = $payment_line['method'];
+                    $posMethods[$method] ??= $payment_types[$method] ?? app(\App\Utils\Util::class)
+                        ->payment_types(null, true, session('user.business_id'))[$method] ?? $method;
+                }
+            @endphp
+            @include('sale_pos.partials.payment_row_form', ['payment_types' => $posMethods, 'isPosPayment' => true])
 		</div>
 	</div>
 </div>

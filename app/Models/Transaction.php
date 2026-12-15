@@ -373,7 +373,7 @@ class Transaction extends Model
         return $query->whereIn('transactions.payment_status', ['due', 'partial'])
             ->whereNotNull('transactions.pay_term_number')
             ->whereNotNull('transactions.pay_term_type')
-            ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE(), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE())");
+            ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH)) < ?", [today()->toDateString()]);
     }
 
     public static function sell_statuses()

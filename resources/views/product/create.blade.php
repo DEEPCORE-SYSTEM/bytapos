@@ -494,6 +494,7 @@
         </div>
 
         @endcomponent
+        @include('product.partials.equivalences')
         <div class="row">
             <div class="col-sm-12">
                 <input type="hidden" name="submit_type" id="submit_type">
@@ -531,6 +532,7 @@
 @endsection
 
 @section('javascript')
+<script src="{{ frontend_asset('js/product-equivalences.js') }}"></script>
 @php $asset_v = env('APP_VERSION'); @endphp
 <script src="{{ frontend_asset('js/product.js') }}"></script>
 <script src="{{ frontend_asset('js/product-image-camera.js') }}"></script>

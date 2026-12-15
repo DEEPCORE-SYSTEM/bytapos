@@ -291,7 +291,7 @@
                                                         @endif
                                                     </td>
                                                     <td>{{ number_format((float) $order->total, 2) }} {{ $order->currency_code }}</td>
-                                                    <td>{{ optional($order->placed_at)->format('Y-m-d H:i') }}</td>
+                                                    <td>{{ format_date($order->placed_at, true) }}</td>
                                                 </tr>
                                             @empty
                                                 <tr>

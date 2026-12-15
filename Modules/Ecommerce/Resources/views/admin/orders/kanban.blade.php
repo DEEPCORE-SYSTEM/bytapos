@@ -106,7 +106,7 @@
                                     </div>
 
                                     <div class="kanban-card-meta text-body-secondary small d-flex flex-wrap gap-2 align-items-center mb-2">
-                                        <span><i class="far fa-clock"></i> {{ optional($order->placed_at)->format('d/m H:i') }}</span>
+                                        <span><i class="far fa-clock"></i> {{ format_date($order->placed_at, true) }}</span>
                                         @if (!empty($order->payment_method))
                                             <span class="badge text-bg-light border">
                                                 {{ $order->payment_method_label }}

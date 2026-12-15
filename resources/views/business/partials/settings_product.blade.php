@@ -1,5 +1,13 @@
 
 <div class="pos-tab-content">
+    <div class="form-check mb-3">
+        <input type="hidden" name="common_settings[enable_product_equivalences]" value="0">
+        <input type="checkbox" class="form-check-input" id="enable_product_equivalences"
+            name="common_settings[enable_product_equivalences]" value="1"
+            {{ !empty($common_settings['enable_product_equivalences']) ? 'checked' : '' }}>
+        <label class="form-check-label" for="enable_product_equivalences">Habilitar equivalencias de productos</label>
+        <div class="form-text">Agrupa productos intercambiables. Cada código conserva sus precios y existencias. Al desactivar, los grupos se conservan.</div>
+    </div>
     <div class="row">
         
         <div class="col-sm-4">

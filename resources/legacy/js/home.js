@@ -141,9 +141,18 @@ $(document).ready(function () {
         update_statistics(start, end);
     });
 
-    var home_dt_dom = '<"d-none"B>t<"d-flex flex-wrap align-items-center justify-content-between px-2 py-2 mt-1 border-top"<"small text-muted"i><"pt-1"p>>';
+    var home_dt_dom = '<"d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2"Bl>rt<"d-flex flex-wrap align-items-center justify-content-between px-2 py-2 mt-1 border-top"<"small text-muted"i><"pt-1"p>>';
 
-    //atock alert datatables
+    // Keep the shared export controls, excluding payment action links from files.
+    function paymentExportButtons() {
+        return $.fn.dataTable.defaults.buttons.map(function (button) {
+            return button.exportOptions
+                ? $.extend(true, {}, button, { exportOptions: { columns: ":visible:not(.payment-action)" } })
+                : button;
+        });
+    }
+
+    // Stock alert datatables
     init_when_visible("#stock_alert_table", function () {
     $("#stock_alert_table").DataTable({
         processing: true,
@@ -173,6 +182,7 @@ $(document).ready(function () {
         scrollCollapse: true,
         fixedHeader: false,
         dom: home_dt_dom,
+        buttons: paymentExportButtons(),
         ajax: "/home/purchase-payment-dues",
         fnDrawCallback: function (oSettings) {
             __currency_convert_recursively($("#purchase_payment_dues_table"));
@@ -192,6 +202,7 @@ $(document).ready(function () {
         scrollCollapse: true,
         fixedHeader: false,
         dom: home_dt_dom,
+        buttons: paymentExportButtons(),
         ajax: "/home/sales-payment-dues",
         fnDrawCallback: function (oSettings) {
             __currency_convert_recursively($("#sales_payment_dues_table"));

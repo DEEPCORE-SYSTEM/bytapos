@@ -203,7 +203,7 @@
                                             <td>{{ $trainingStackOptions[$run->stack] ?? $run->stack }}</td>
                                             <td>{{ $statusOptions[$run->status] ?? $run->status }}</td>
                                             <td>{{ !empty($run->runtime_last_status) ? $run->runtime_last_status : '--' }}</td>
-                                            <td>{{ optional($run->started_at)->format('Y-m-d H:i') ?? '--' }}</td>
+                                            <td>{{ format_date($run->started_at, true) ?? '--' }}</td>
                                             <td>
                                                 @if (!empty($run->runtime_run_id) && $canManage)
                                                     <form action="{{ route('ai.runs.sync', ['run' => $run->id]) }}" method="POST">

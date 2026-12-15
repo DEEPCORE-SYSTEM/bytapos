@@ -278,6 +278,7 @@ $(document).ready(function() {
             { data: 'total_card_payment', name: 'total_card_payment', searchable: false },
             { data: 'total_cheque_payment', name: 'total_cheque_payment', searchable: false },
             { data: 'total_cash_payment', name: 'total_cash_payment', searchable: false },
+            { data: 'total_yape_plin_payment', name: 'total_yape_plin_payment', searchable: false },
             { data: 'total_bank_transfer_payment', name: 'total_bank_transfer_payment', searchable: false },
             { data: 'total_advance_payment', name: 'total_advance_payment', searchable: false },
             { data: 'total_custom_pay_1', name: 'total_custom_pay_1', searchable: false },
@@ -295,6 +296,7 @@ $(document).ready(function() {
             var total_card_payment = 0;
             var total_cheque_payment = 0;
             var total_cash_payment = 0;
+            var total_yape_plin_payment = 0;
             var total_bank_transfer_payment = 0;
             var total_other_payment = 0;
             var total_advance_payment = 0;
@@ -316,6 +318,8 @@ $(document).ready(function() {
                 total_cash_payment += $(data[r].total_cash_payment).data('orig-value') ? 
                 parseFloat($(data[r].total_cash_payment).data('orig-value')) : 0;
 
+                total_yape_plin_payment += $(data[r].total_yape_plin_payment).data('orig-value') ?
+                parseFloat($(data[r].total_yape_plin_payment).data('orig-value')) : 0;
                 total_bank_transfer_payment += $(data[r].total_bank_transfer_payment).data('orig-value') ? 
                 parseFloat($(data[r].total_bank_transfer_payment).data('orig-value')) : 0;
 
@@ -353,6 +357,7 @@ $(document).ready(function() {
             $('.footer_total_card_payment').html(__currency_trans_from_en(total_card_payment));
             $('.footer_total_cheque_payment').html(__currency_trans_from_en(total_cheque_payment));
             $('.footer_total_cash_payment').html(__currency_trans_from_en(total_cash_payment));
+            $('.footer_total_yape_plin_payment').html(__currency_trans_from_en(total_yape_plin_payment));
             $('.footer_total_bank_transfer_payment').html(__currency_trans_from_en(total_bank_transfer_payment));
             $('.footer_total_other_payments').html(__currency_trans_from_en(total_other_payment));
             $('.footer_total_advance_payment').html(__currency_trans_from_en(total_advance_payment));

@@ -84,17 +84,26 @@ if (! function_exists('num_format')) {
 if (! function_exists('business_input_date')) {
     function business_input_date($value, bool $withTime = false): string
     {
-        if (empty($value)) {
-            return '';
-        }
-
-        $format = session('business.date_format');
-        if ($withTime) {
-            $format .= session('business.time_format') == 12 ? ' h:i A' : ' H:i';
-        }
-
-        return \Carbon\Carbon::parse($value)->format($format);
+        return format_date($value, $withTime) ?? '';
     }
+}
+
+function business_time_format($business = null): string
+{
+    return ($business->time_format ?? session('business.time_format', 24)) == 12 ? 'h:i A' : 'H:i';
+}
+
+function business_datetime_format($business = null): string
+{
+    return ($business->date_format ?? session('business.date_format', config('constants.default_date_format')))
+        .' '.business_time_format($business);
+}
+
+function business_local_time($value, $business = null): \Carbon\CarbonImmutable
+{
+    $zone = $business->time_zone ?? session('business.time_zone') ?: config('app.timezone');
+
+    return \Carbon\CarbonImmutable::parse($value, $zone)->setTimezone($zone);
 }
 
 if (! function_exists('format_date')) {
@@ -104,18 +113,10 @@ if (! function_exists('format_date')) {
             return null;
         }
 
-        $format = ! empty($business_details) ? $business_details->date_format : session('business.date_format');
+        $format = $show_time ? business_datetime_format($business_details)
+            : ($business_details->date_format ?? session('business.date_format', config('constants.default_date_format')));
 
-        if (! empty($show_time)) {
-            $time_format = ! empty($business_details) ? $business_details->time_format : session('business.time_format');
-            if ($time_format == 12) {
-                $format .= ' h:i A';
-            } else {
-                $format .= ' H:i';
-            }
-        }
-
-        return \Carbon\Carbon::createFromTimestamp(strtotime($date))->format($format);
+        return business_local_time($date, $business_details)->format($format);
     }
 }
 

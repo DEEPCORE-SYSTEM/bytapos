@@ -236,6 +236,7 @@
                             @endslot
                             <table
                                 class="table table-sm table-striped table-hover align-middle mb-0"
+                                style="width: 100%"
                                 id="sales_payment_dues_table"
                             >
                                 <thead>
@@ -249,7 +250,7 @@
                                         <th>
                                             @lang('home.due_amount')
                                         </th>
-                                        <th>
+                                        <th class="payment-action">
                                             @lang('messages.action')
                                         </th>
                                     </tr>
@@ -277,6 +278,7 @@
                             @endslot
                             <table
                                 class="table table-sm table-striped table-hover align-middle mb-0"
+                                style="width: 100%"
                                 id="purchase_payment_dues_table"
                             >
                                 <thead>
@@ -290,7 +292,7 @@
                                         <th>
                                             @lang('home.due_amount')
                                         </th>
-                                        <th>
+                                        <th class="payment-action">
                                             @lang('messages.action')
                                         </th>
                                     </tr>

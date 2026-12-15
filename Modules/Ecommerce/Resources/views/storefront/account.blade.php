@@ -322,7 +322,7 @@
                             <div class="grid gap-4 sm:grid-cols-3 pt-6 border-t-2 border-slate-100 bg-slate-50/80 -mx-6 -mb-6 p-6 sm:-mx-8 sm:-mb-8 sm:p-8">
                                 <div>
                                     <span class="text-xs font-black uppercase tracking-wider text-slate-500">Fecha del Pedido</span>
-                                    <p class="text-base font-bold text-slate-900 mt-0.5">{{ optional($latestOrder->placed_at)->format('d/m/Y H:i') ?: '--' }}</p>
+                                    <p class="text-base font-bold text-slate-900 mt-0.5">{{ format_date($latestOrder->placed_at, true) ?: '--' }}</p>
                                 </div>
                                 <div>
                                     <span class="text-xs font-black uppercase tracking-wider text-slate-500">Sucursal Atendida</span>
@@ -464,7 +464,7 @@
                                                         </span>
                                                     </div>
                                                     <p class="mt-1.5 text-xs text-slate-600 font-medium flex items-center gap-3">
-                                                        <span class="flex items-center gap-1"><i data-lucide="calendar" class="h-4 w-4 text-indigo-600"></i> {{ optional($order->placed_at)->format('d/m/Y H:i') ?: '--' }}</span>
+                                                        <span class="flex items-center gap-1"><i data-lucide="calendar" class="h-4 w-4 text-indigo-600"></i> {{ format_date($order->placed_at, true) ?: '--' }}</span>
                                                         <span>•</span>
                                                         <span class="flex items-center gap-1"><i data-lucide="map-pin" class="h-4 w-4 text-emerald-600"></i> {{ optional($order->location)->name ?: 'Sucursal Principal' }}</span>
                                                     </p>

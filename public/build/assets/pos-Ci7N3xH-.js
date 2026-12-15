@@ -212,7 +212,7 @@ $(document).ready(function () {
                 },
                 minLength: 2,
                 response: function (event, ui) {
-                    if (ui.content.length == 1) {
+                    if (ui.content.length == 1 && !ui.content[0].equivalence_count) {
                         ui.item = ui.content[0];
                         if (
                             (ui.item.enable_stock == 1 &&
@@ -255,64 +255,41 @@ $(document).ready(function () {
                                 ? ui.item.purchase_line_id
                                 : null;
                         pos_product_row(ui.item.variation_id, purchase_line_id);
+                    } else if (ui.item.equivalence_count) {
+                        $(document).trigger("product:equivalences", [ui.item]);
                     } else {
                         alert(LANG.out_of_stock);
                     }
                 },
             })
             .autocomplete("instance")._renderItem = function (ul, item) {
-            var is_overselling_allowed = false;
-            if ($("input#is_overselling_allowed").length) {
-                is_overselling_allowed = true;
+            var overselling = $("input#is_overselling_allowed").length > 0;
+            var outOfStock = item.enable_stock == 1 && item.qty_available <= 0 && !overselling;
+            var equivalents = Number(item.equivalence_count || 0);
+            var row = $("<li>");
+            if (outOfStock && !equivalents) row.addClass("ui-state-disabled");
+            var content = $("<div>").appendTo(row);
+            var name = item.name + (item.type === "variable" ? " - " + item.variation : "");
+            $("<div>").text(name + " (" + item.sub_sku + ")").appendTo(content);
+            var price = item.variation_group_price || item.selling_price;
+            var detail = "Precio: " + __currency_trans_from_en(price, true);
+            if (item.enable_stock == 1) {
+                detail += outOfStock ? " · Sin stock" : " · " + __currency_trans_from_en(item.qty_available, false, false, __currency_precision, true) + " " + item.unit;
             }
-            if (
-                item.enable_stock == 1 &&
-                item.qty_available <= 0 &&
-                !is_overselling_allowed
-            ) {
-                var string = '<li class="ui-state-disabled">' + item.name;
-                if (item.type == "variable") {
-                    string += "-" + item.variation;
-                }
-                var selling_price = item.selling_price;
-                if (item.variation_group_price) {
-                    selling_price = item.variation_group_price;
-                }
-                string +=
-                    " (" +
-                    item.sub_sku +
-                    ")" +
-                    "<br> Price: " +
-                    selling_price +
-                    " (Out of stock) </li>";
-                return $(string).appendTo(ul);
-            } else {
-                var string = "<div>" + item.name;
-                if (item.type == "variable") {
-                    string += "-" + item.variation;
-                }
-
-                var selling_price = item.selling_price;
-                if (item.variation_group_price) {
-                    selling_price = item.variation_group_price;
-                }
-
-                string +=
-                    " (" + item.sub_sku + ")" + "<br> Price: " + selling_price;
-                if (item.enable_stock == 1) {
-                    var qty_available = __currency_trans_from_en(
-                        item.qty_available,
-                        false,
-                        false,
-                        __currency_precision,
-                        true
-                    );
-                    string += " - " + qty_available + item.unit;
-                }
-                string += "</div>";
-
-                return $("<li>").append(string).appendTo(ul);
+            $("<div>").addClass(outOfStock ? "text-muted" : "").text(detail).appendTo(content);
+            if (equivalents) {
+                $("<button type='button'>")
+                    .addClass("btn btn-sm btn-outline-primary mt-1 pos-search-equivalents")
+                    .text("↔ " + equivalents + (equivalents === 1 ? " equivalente" : " equivalentes") + " · G" + item.equivalence_group_id)
+                    .attr("title", "Consultar el grupo registrado; disponibilidad según la sucursal")
+                    .on("mousedown", function (event) { event.preventDefault(); event.stopPropagation(); })
+                    .on("click", function (event) {
+                        event.preventDefault(); event.stopPropagation();
+                        $("#search_product").autocomplete("close");
+                        $(document).trigger("product:equivalences", [item]);
+                    }).appendTo(content);
             }
+            return row.appendTo(ul);
         };
     }
 
@@ -1553,24 +1530,31 @@ $(document).ready(function () {
 function set_payment_type_dropdown() {
     var payment_settings = $("#location_id").data("default_payment_accounts");
     payment_settings = payment_settings ? payment_settings : [];
-    enabled_payment_types = [];
+    var enabled_payment_types = [];
+    if (!payment_settings.yape_plin) enabled_payment_types.push("yape_plin");
     for (var key in payment_settings) {
         if (payment_settings[key] && payment_settings[key]["is_enabled"]) {
             enabled_payment_types.push(key);
         }
     }
-    if (enabled_payment_types.length) {
-        $(".payment_types_dropdown > option").each(function () {
+    var hasSettings = Object.keys(payment_settings).length > 0;
+    $("select.payment_types_dropdown").each(function () {
+        var select = $(this);
+        select.find("option").each(function () {
             //skip if advance
             if ($(this).val() && $(this).val() != "advance") {
-                if (enabled_payment_types.indexOf($(this).val()) != -1) {
-                    $(this).removeClass("d-none");
-                } else {
-                    $(this).addClass("d-none");
-                }
+                var allowed = !hasSettings || enabled_payment_types.includes(this.value) ||
+                    this.value === this.parentElement.dataset.savedMethod;
+                $(this).toggleClass("d-none", !allowed).prop("disabled", !allowed);
             }
         });
-    }
+        if (!this.disabled && !select.val()) {
+            select.val(select.find("option:enabled").first().val()).trigger("change");
+        }
+    });
+    $(".pos-express-finalize[data-pay_method='cash'], .pos-express-finalize[data-pay_method='card']").each(function () {
+        this.disabled = hasSettings && !enabled_payment_types.includes(this.dataset.pay_method);
+    });
 }
 
 function get_featured_products() {
@@ -2330,6 +2314,7 @@ function reset_pos_form() {
         );
 
         $("select.payment_types_dropdown").val("cash").trigger("change");
+        set_payment_type_dropdown();
         $("#price_group").trigger("change");
 
         //Reset shipping
@@ -2905,6 +2890,9 @@ $(document).on("change", ".payment_types_dropdown", function (e) {
         : $("#location_id").data("default_payment_accounts");
     var payment_type = $(this).val();
     var payment_row = $(this).closest(".payment_row");
+    payment_row.find("[data-account-label]").each(function () {
+        this.textContent = (payment_type === "bank_transfer" ? "Cuenta de destino" : this.dataset.accountLabel) + ":";
+    });
     if (payment_type && payment_type != "advance") {
         var payment_account =
             default_accounts && default_accounts[payment_type]

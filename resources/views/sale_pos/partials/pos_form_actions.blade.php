@@ -5,6 +5,12 @@
     <div class="container-fluid px-2 px-md-3">
         @include('sale_pos.partials.pos_form_totals')
         <div class="d-flex flex-wrap align-items-center gap-1 gap-md-2 pos-action-buttons-wrap">
+            @if(app(\App\Services\ProductEquivalenceService::class)->enabled((int) session('user.business_id')))
+                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#equivalences-modal">
+                    <i class="fas fa-exchange-alt"></i> Equivalentes
+                </button>
+            @endif
+
             <button type="button"
                 class="btn btn-outline-secondary rounded-2 @if ($pos_settings['disable_draft'] != 0) d-none @endif btn-sm px-2 px-md-3"
                 id="pos-draft"><i class="fas fa-edit"></i> <span class="btn-text">@lang('sale.draft')</span></button>
@@ -27,11 +33,13 @@
                     <i class="fas fa-check" aria-hidden="true"></i> <span class="btn-text">@lang('lang_v1.credit_sale')</span>
                 </button>
             @endif
+            @if(!empty($pos_settings['show_all_payment_methods']) && isset($payment_types['card']))
             <button type="button"
                 class="btn btn-outline-danger rounded-2 d-print-none pos-express-finalize btn-sm px-2 px-md-3"
                 data-pay_method="card" title="@lang('lang_v1.tooltip_express_checkout_card')">
                 <i class="fas fa-credit-card" aria-hidden="true"></i> <span class="btn-text">@lang('lang_v1.express_checkout_card')</span>
             </button>
+            @endif
             <button type="button"
                 class="btn btn-outline-dark rounded-2 d-print-none @if ($pos_settings['disable_pay_checkout'] != 0) d-none @endif btn-sm px-2 px-md-3"
                 id="pos-finalize" title="@lang('lang_v1.tooltip_checkout_multi_pay')">

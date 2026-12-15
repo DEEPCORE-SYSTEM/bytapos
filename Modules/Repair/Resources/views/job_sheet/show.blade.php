@@ -457,7 +457,7 @@
                                                 $machinery = $analysis->runtime_meta['machinery'] ?? [];
                                             @endphp
                                             <tr>
-                                                <td>{{ optional($analysis->created_at)->format('Y-m-d H:i') ?? '--' }}</td>
+                                                <td>{{ format_date($analysis->created_at, true) ?? '--' }}</td>
                                                 <td>
                                                     @if($analysis->status === 'rejected')
                                                         <span class="badge text-bg-danger">Rechazado</span>

@@ -152,7 +152,11 @@
 @elseif($single_payment_line->method == "cheque")
 <strong>@lang('lang_v1.cheque_number') :</strong>
 {{ $single_payment_line->cheque_number }}
-@elseif($single_payment_line->method == "bank_transfer")
+@elseif(in_array($single_payment_line->method, ['bank_transfer', 'yape_plin'], true))
+@if($single_payment_line->method === 'bank_transfer')
+<strong>Destino:</strong> {{ $single_payment_line->bank_account_number ?: $single_payment_line->payment_account?->name }}<br>
+@endif
+<strong>Número de operación:</strong> {{ $single_payment_line->transaction_no }}<br>
 @elseif($single_payment_line->method == "custom_pay_1")
 <strong>@lang('lang_v1.transaction_number') :</strong>
 {{ $single_payment_line->transaction_no }}

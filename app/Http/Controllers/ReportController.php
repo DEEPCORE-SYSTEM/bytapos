@@ -877,6 +877,7 @@ class ReportController extends Controller
                     DB::raw("SUM(IF(pay_method='cash', IF(transaction_type='sell', amount, 0), 0)) as total_cash_payment"),
                     DB::raw("SUM(IF(pay_method='cheque', IF(transaction_type='sell', amount, 0), 0)) as total_cheque_payment"),
                     DB::raw("SUM(IF(pay_method='card', IF(transaction_type='sell', amount, 0), 0)) as total_card_payment"),
+                    DB::raw("SUM(IF(pay_method='yape_plin', IF(transaction_type='sell', amount, 0), 0)) as total_yape_plin_payment"),
                     DB::raw("SUM(IF(pay_method='bank_transfer', IF(transaction_type='sell', amount, 0), 0)) as total_bank_transfer_payment"),
                     DB::raw("SUM(IF(pay_method='other', IF(transaction_type='sell', amount, 0), 0)) as total_other_payment"),
                     DB::raw("SUM(IF(pay_method='advance', IF(transaction_type='sell', amount, 0), 0)) as total_advance_payment"),
@@ -917,6 +918,9 @@ class ReportController extends Controller
                 })
                 ->editColumn('total_cash_payment', function ($row) {
                     return '<span data-orig-value="'.$row->total_cash_payment.'" >'.$this->transactionUtil->num_f($row->total_cash_payment, true).'</span>';
+                })
+                ->editColumn('total_yape_plin_payment', function ($row) {
+                    return '<span data-orig-value="'.$row->total_yape_plin_payment.'" >'.$this->transactionUtil->num_f($row->total_yape_plin_payment, true).'</span>';
                 })
                 ->editColumn('total_bank_transfer_payment', function ($row) {
                     return '<span data-orig-value="'.$row->total_bank_transfer_payment.'" >'.$this->transactionUtil->num_f($row->total_bank_transfer_payment, true).'</span>';
@@ -959,7 +963,7 @@ class ReportController extends Controller
                     return $this->productUtil->format_date($row->created_at, true);
                 })
                 ->addColumn('total', function ($row) {
-                    $total = $row->total_card_payment + $row->total_cheque_payment + $row->total_cash_payment + $row->total_bank_transfer_payment + $row->total_other_payment + $row->total_advance_payment + $row->total_custom_pay_1 + $row->total_custom_pay_2 + $row->total_custom_pay_3 + $row->total_custom_pay_4 + $row->total_custom_pay_5 + $row->total_custom_pay_6 + $row->total_custom_pay_7;
+                    $total = $row->total_card_payment + $row->total_cheque_payment + $row->total_cash_payment + $row->total_bank_transfer_payment + $row->total_yape_plin_payment + $row->total_other_payment + $row->total_advance_payment + $row->total_custom_pay_1 + $row->total_custom_pay_2 + $row->total_custom_pay_3 + $row->total_custom_pay_4 + $row->total_custom_pay_5 + $row->total_custom_pay_6 + $row->total_custom_pay_7;
 
                     return '<span data-orig-value="'.$total.'" >'.$this->transactionUtil->num_f($total, true).'</span>';
                 })
@@ -982,7 +986,7 @@ class ReportController extends Controller
                 ->filterColumn('user_name', function ($query, $keyword) {
                     $query->whereRaw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, ''), '<br>', COALESCE(u.email, '')) like ?", ["%{$keyword}%"]);
                 })
-                ->rawColumns(['action', 'user_name', 'total_card_payment', 'total_cheque_payment', 'total_cash_payment', 'total_bank_transfer_payment', 'total_other_payment', 'total_advance_payment', 'total_custom_pay_1', 'total_custom_pay_2', 'total_custom_pay_3', 'total_custom_pay_4', 'total_custom_pay_5', 'total_custom_pay_6', 'total_custom_pay_7', 'total'])
+                ->rawColumns(['action', 'user_name', 'total_card_payment', 'total_cheque_payment', 'total_cash_payment', 'total_bank_transfer_payment', 'total_yape_plin_payment', 'total_other_payment', 'total_advance_payment', 'total_custom_pay_1', 'total_custom_pay_2', 'total_custom_pay_3', 'total_custom_pay_4', 'total_custom_pay_5', 'total_custom_pay_6', 'total_custom_pay_7', 'total'])
                 ->make(true);
         }
 
@@ -1295,12 +1299,6 @@ class ReportController extends Controller
                 ->where('t.business_id', $business_id)
                 ->select(['purchase_lines.*', 'p.name', 't.ref_no'])
                 ->first();
-
-            if (! empty($purchase_line)) {
-                if (! empty($purchase_line->exp_date)) {
-                    $purchase_line->exp_date = date('m/d/Y', strtotime($purchase_line->exp_date));
-                }
-            }
 
             return view('report.partials.stock_expiry_edit_modal')
                 ->with(compact('purchase_line'));
@@ -2034,8 +2032,15 @@ class ReportController extends Controller
                         $method .= '<br>('.__('lang_v1.cheque_no').': '.$row->cheque_number.')';
                     } elseif ($row->method == 'card') {
                         $method .= '<br>('.__('lang_v1.card_transaction_no').': '.$row->card_transaction_number.')';
-                    } elseif ($row->method == 'bank_transfer') {
-                        $method .= '<br>('.__('lang_v1.bank_account_no').': '.$row->bank_account_number.')';
+                    } elseif (in_array($row->method, ['bank_transfer', 'yape_plin'], true)) {
+                        if ($row->method === 'yape_plin') {
+                            $method = 'Yape / Plin';
+                        } elseif (!empty($row->bank_account_number)) {
+                            $method .= '<br>Destino: '.e($row->bank_account_number);
+                        }
+                        if (!empty($row->transaction_no)) {
+                            $method .= '<br>Op. '.e($row->transaction_no);
+                        }
                     } elseif ($row->method == 'custom_pay_1') {
                         $method .= '<br>('.__('lang_v1.transaction_no').': '.$row->transaction_no.')';
                     } elseif ($row->method == 'custom_pay_2') {
@@ -2163,8 +2168,15 @@ class ReportController extends Controller
                         $method .= '<br>('.__('lang_v1.cheque_no').': '.$row->cheque_number.')';
                     } elseif ($row->method == 'card') {
                         $method .= '<br>('.__('lang_v1.card_transaction_no').': '.$row->card_transaction_number.')';
-                    } elseif ($row->method == 'bank_transfer') {
-                        $method .= '<br>('.__('lang_v1.bank_account_no').': '.$row->bank_account_number.')';
+                    } elseif (in_array($row->method, ['bank_transfer', 'yape_plin'], true)) {
+                        if ($row->method === 'yape_plin') {
+                            $method = 'Yape / Plin';
+                        } elseif (!empty($row->bank_account_number)) {
+                            $method .= '<br>Destino: '.e($row->bank_account_number);
+                        }
+                        if (!empty($row->transaction_no)) {
+                            $method .= '<br>Op. '.e($row->transaction_no);
+                        }
                     } elseif ($row->method == 'custom_pay_1') {
                         $method .= '<br>('.__('lang_v1.transaction_no').': '.$row->transaction_no.')';
                     } elseif ($row->method == 'custom_pay_2') {
@@ -3135,10 +3147,7 @@ class ReportController extends Controller
             if (! empty(request()->input('payment_status')) && request()->input('payment_status') != 'overdue') {
                 $purchases->where('transactions.payment_status', request()->input('payment_status'));
             } elseif (request()->input('payment_status') == 'overdue') {
-                $purchases->whereIn('transactions.payment_status', ['due', 'partial'])
-                    ->whereNotNull('transactions.pay_term_number')
-                    ->whereNotNull('transactions.pay_term_type')
-                    ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE(), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE())");
+                $purchases->overDue();
             }
 
             if (! empty(request()->status)) {

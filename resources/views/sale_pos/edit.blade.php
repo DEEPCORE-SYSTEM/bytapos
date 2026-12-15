@@ -63,10 +63,12 @@ aria-labelledby="gridSystemModalLabel">
 </div>
 <div class="modal fade quick_add_product_modal" tabindex="-1" role="dialog" aria-labelledby="modalTitle"></div>
 @include('sale_pos.partials.configure_search_modal')
+@include('sale_pos.partials.equivalences_modal')
 @include('sale_pos.partials.recent_transactions_modal')
 @include('sale_pos.partials.weighing_scale_modal')
 @stop
 @section('javascript')
+<script src="{{ frontend_asset('js/product-equivalences.js') }}"></script>
 <script src="{{ frontend_asset('js/pos.js') }}"></script>
 <script src="{{ frontend_asset('js/printer.js') }}"></script>
 <script src="{{ frontend_asset('js/product.js') }}"></script>

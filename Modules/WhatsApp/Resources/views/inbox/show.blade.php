@@ -52,7 +52,7 @@
                             <div class="fst-italic text-body-secondary">@lang('whatsapp::lang.non_text', ['type' => $message->type])</div>
                         @endif
                         <div class="small text-body-secondary mt-1">
-                            {{ $message->created_at?->format('d/m/Y H:i') }} · {{ $statusLabels[$message->status] ?? $message->status }}
+                            {{ format_date($message->created_at, true) }} · {{ $statusLabels[$message->status] ?? $message->status }}
                             @if ($message->status === 'failed' && $message->error_message) · {{ $message->error_message }} @endif
                         </div>
                     </div>
