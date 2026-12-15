@@ -4,4 +4,15 @@
     </button>
     <button id="bytapos-install-dismiss" type="button" aria-label="Cerrar aviso de instalación" style="border:0;background:transparent;color:inherit;padding:.6rem .75rem .6rem .25rem;font:inherit;line-height:1;cursor:pointer;opacity:.7">×</button>
 </div>
-<script defer src="{{ asset('js/pwa-install.js') }}"></script>
+<dialog id="bytapos-ios-install" aria-labelledby="bytapos-ios-install-title" style="width:calc(100% - 2rem);max-width:26rem;max-height:85vh;overflow:auto;border:0;border-radius:1rem;padding:1.5rem;background:#fff;color:#25143d;box-shadow:0 10px 40px #0004">
+    <h2 id="bytapos-ios-install-title" style="font:700 1.25rem system-ui;margin:0 0 1rem">Instalar BytaPOS en iPhone o iPad</h2>
+    <ol style="padding-left:1.25rem;line-height:1.6">
+        <li>Abre <a href="{{ url('/home') }}">el sistema</a> en <strong>Safari</strong>. Si estás en otra aplicación, copia el enlace y ábrelo en Safari.</li>
+        <li>Pulsa <strong>Compartir</strong> (el cuadrado con una flecha hacia arriba).</li>
+        <li>Selecciona <strong>Añadir a pantalla de inicio</strong>. Si no aparece, revisa «Editar acciones».</li>
+        <li>Si aparece <strong>Abrir como app web</strong>, actívalo y pulsa <strong>Añadir</strong>.</li>
+    </ol>
+    <p style="font-size:.9rem">Luego abre BytaPOS desde su icono. Necesitas conexión a internet para usar el sistema.</p>
+    <form method="dialog" style="text-align:right"><button type="submit" autofocus style="border:0;border-radius:.5rem;background:#25143d;color:#fff;padding:.65rem 1rem;cursor:pointer">Entendido</button></form>
+</dialog>
+<script defer src="{{ asset('js/pwa-install.js') }}?v=2"></script>
