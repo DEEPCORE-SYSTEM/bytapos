@@ -7,10 +7,6 @@
 </section>
 
 <section class="app-content">
-    @if(session('status'))
-        <div class="alert alert-success">{{ session('status') }}</div>
-    @endif
-
     <div class="card card-primary card-outline mb-3">
         <div class="card-header">
             <h3 class="card-title fs-6 fw-semibold mb-0">Configuración SUNAT</h3>

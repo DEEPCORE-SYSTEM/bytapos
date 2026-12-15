@@ -323,73 +323,23 @@
 
     @if((new \App\Utils\ModuleUtil)->isModuleInstalled('Facturacion'))
     <script>
-        function enviarComprobanteSunat(btn, tipoComprobante) {
-            var url = btn.data('url');
-
-            btn.closest('li').html('<a href="#"><i class="fa fa-spinner fa-spin"></i> Enviando a SUNAT...</a>');
-
-            $.ajax({
-                url: url,
-                method: 'POST',
-                data: { tipo_comprobante: tipoComprobante },
-                headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
-                success: function(res) {
-                    if (res.success) {
-                        var nombre = res.comprobante ? res.comprobante.nombre : 'Comprobante';
-                        toastr.success(nombre + ' aceptado por SUNAT.');
-                    } else {
-                        toastr.error('SUNAT: ' + (res.message || res.estado));
-                    }
+        $(document).on('click', '.recover-sale-cdr', function(e) {
+            e.stopPropagation();
+            var button = $(this).prop('disabled', true).text('Consultando SUNAT…');
+            $.post(button.data('url'), { _token: $('meta[name="csrf-token"]').attr('content') })
+                .done(function(res) {
+                    toastr[res.success ? 'success' : 'error'](res.message, '', { escapeHtml: true });
+                })
+                .fail(function(xhr) {
+                    toastr.error(xhr.responseJSON?.message || 'No se pudo recuperar el CDR.', '', { escapeHtml: true });
+                })
+                .always(function() {
+                    button.prop('disabled', false).text('Consultar SUNAT y recuperar CDR');
                     sell_table.ajax.reload(null, false);
-                },
-                error: function(xhr) {
-                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Error de conexión';
-                    toastr.error(msg);
-                    sell_table.ajax.reload(null, false);
-                }
-            });
-        }
-
-        $(document).on('click', '.btn-emitir-comprobante', function(e) {
-            e.preventDefault();
-            var btn = $(this);
-            var reservedType = String(btn.data('voucher-type') || '');
-
-            if (reservedType === '01' || reservedType === '03') {
-                enviarComprobanteSunat(btn, reservedType);
-                return;
-            }
-
-            if (String(btn.data('can-invoice')) !== '1') {
-                enviarComprobanteSunat(btn, '03');
-                return;
-            }
-
-            bootbox.dialog({
-                title: 'Tipo de comprobante SUNAT',
-                message: 'El cliente tiene RUC. Seleccione el comprobante fiscal solicitado antes de reservar la numeración.',
-                buttons: {
-                    cancel: {
-                        label: 'Cancelar',
-                        className: 'btn-outline-secondary'
-                    },
-                    boleta: {
-                        label: 'Boleta electrónica',
-                        className: 'btn-info',
-                        callback: function() {
-                            enviarComprobanteSunat(btn, '03');
-                        }
-                    },
-                    factura: {
-                        label: 'Factura electrónica',
-                        className: 'btn-primary',
-                        callback: function() {
-                            enviarComprobanteSunat(btn, '01');
-                        }
-                    }
-                }
-            });
+                });
         });
+
     </script>
     @endif
+    @include('sell.partials.sunat_retry_script')
 @endsection

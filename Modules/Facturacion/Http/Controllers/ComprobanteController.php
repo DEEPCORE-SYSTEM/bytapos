@@ -24,6 +24,12 @@ class ComprobanteController extends Controller
         $business_id = session('user.business_id');
 
         $comprobantes = $this->visibleComprobantes(Comprobante::query(), $business_id)
+            ->select('facturacion_comprobantes.*')
+            ->addSelect(['latest_document_id' => Comprobante::query()->from('facturacion_comprobantes as newer')
+                ->selectRaw('MAX(newer.id)')
+                ->whereColumn('newer.business_id', 'facturacion_comprobantes.business_id')
+                ->whereColumn('newer.transaction_id', 'facturacion_comprobantes.transaction_id')])
+            ->when(request()->integer('comprobante'), fn ($query, $id) => $query->whereKey($id))
             ->with('transaction.contact')
             ->latest()
             ->paginate(25);
@@ -35,6 +41,8 @@ class ComprobanteController extends Controller
     {
         $this->authorizeAny([FacturacionAccess::RESEND]);
         $request->validate([
+            'document_id' => ['sometimes', 'integer', 'min:0'],
+            'document_state' => ['nullable', 'string'],
             'tipo_comprobante' => ['nullable', 'in:01,03'],
         ]);
         $explicitType = (string) $request->input('tipo_comprobante');
@@ -50,6 +58,15 @@ class ComprobanteController extends Controller
             ->where('status', 'final');
         $this->restrictTransactionsToUser($transactionQuery);
         $transaction = $transactionQuery->firstOrFail();
+
+        if ($request->has('document_id')) {
+            $current = Comprobante::where('business_id', $business_id)
+                ->where('transaction_id', $transactionId)->latest('id')->first();
+            if ((int) $current?->id !== $request->integer('document_id')
+                || (string) $current?->estado !== (string) $request->input('document_state')) {
+                return response()->json(['message' => 'El comprobante cambió. Actualice la lista antes de reintentar.'], 409);
+            }
+        }
 
         $business = Business::findOrFail($business_id);
         $settings = ! empty($business->facturacion_settings)

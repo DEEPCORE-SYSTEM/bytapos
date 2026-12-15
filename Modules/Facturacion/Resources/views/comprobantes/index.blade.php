@@ -75,6 +75,13 @@
                         </td>
                         <td>{{ $c->enviado_at ? $c->enviado_at->format('d/m/Y H:i') : '-' }}</td>
                         <td>
+                            @include('sell.partials.sunat_retry', [
+                                'dropdown' => false, 'user' => auth()->user(),
+                                'transactionId' => $c->transaction_id, 'owner' => $c->transaction?->created_by,
+                                'finalSale' => $c->transaction?->status === 'final' && $c->transaction?->type === 'sell',
+                                'documentId' => $c->id, 'type' => $c->tipo_doc, 'state' => $c->estado,
+                                'latest' => (int) $c->latest_document_id === (int) $c->id,
+                            ])
                             @if($c->xml_path && $canDownload)
                                 <a href="{{ route('facturacion.download.xml', $c->id) }}"
                                    class="btn btn-sm btn-outline-secondary" title="Descargar XML">
@@ -130,6 +137,7 @@
 @endsection
 
 @section('javascript')
+@include('sell.partials.sunat_retry_script')
 <script>
     $(function () {
     });

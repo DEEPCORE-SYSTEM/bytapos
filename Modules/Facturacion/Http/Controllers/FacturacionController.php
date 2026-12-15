@@ -237,7 +237,7 @@ class FacturacionController extends Controller
         }
 
         return redirect()->route('facturacion.settings')
-            ->with('status', 'Configuración guardada correctamente.');
+            ->with('status', ['success' => 1, 'msg' => 'Configuración guardada correctamente.']);
     }
 
     private function isLegacyPublicCertificate(string $path, int $businessId): bool

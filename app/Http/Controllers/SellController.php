@@ -92,22 +92,19 @@ class SellController extends Controller
                 $sells->addSelect(DB::raw('NULL AS sunat_customer_document_type'));
             }
 
-            // Expose the fiscal state in the listing without joining (and
-            // duplicating) sale rows. Once a CPE has reserved a number, the
-            // original transaction must remain immutable.
+            // Select only the latest reserved CPE, even when there are several documents per sale.
             if (Schema::hasTable('facturacion_comprobantes')) {
-                $sells->addSelect(DB::raw(
-                    "COALESCE((SELECT fc.estado FROM facturacion_comprobantes fc
-                        WHERE fc.transaction_id = transactions.id
-                          AND fc.business_id = transactions.business_id
-                        ORDER BY fc.id ASC LIMIT 1), '') AS sunat_document_status"
-                ));
-                $sells->addSelect(DB::raw(
-                    "COALESCE((SELECT fc.tipo_doc FROM facturacion_comprobantes fc
-                        WHERE fc.transaction_id = transactions.id
-                          AND fc.business_id = transactions.business_id
-                        ORDER BY fc.id ASC LIMIT 1), transactions.sunat_voucher_type, '') AS sunat_voucher_type"
-                ));
+                $sells->leftJoin('facturacion_comprobantes as sale_cpe', 'sale_cpe.id', '=', DB::raw(
+                    '(SELECT MAX(fc.id) FROM facturacion_comprobantes fc
+                      WHERE fc.transaction_id = transactions.id AND fc.business_id = transactions.business_id)'
+                ))->addSelect([
+                    'transactions.created_by as fiscal_owner',
+                    'sale_cpe.id as fiscal_id',
+                    DB::raw("COALESCE(sale_cpe.estado, '') AS sunat_document_status"),
+                    DB::raw("COALESCE(sale_cpe.tipo_doc, transactions.sunat_voucher_type, '') AS sunat_voucher_type"),
+                    DB::raw("CASE WHEN COALESCE(sale_cpe.xml_path, '') <> '' THEN 1 ELSE 0 END AS fiscal_xml"),
+                    DB::raw("CASE WHEN COALESCE(sale_cpe.cdr_path, '') <> '' THEN 1 ELSE 0 END AS fiscal_cdr"),
+                ]);
             } else {
                 $sells->addSelect(DB::raw("'' AS sunat_document_status"));
                 $sells->addSelect(DB::raw("COALESCE(transactions.sunat_voucher_type, '') AS sunat_voucher_type"));
@@ -349,39 +346,25 @@ class SellController extends Controller
                                         '<span class="caret"></span><span class="visually-hidden">Toggle Dropdown
                                         </span>
                                     </button>
-                                    <ul class="dropdown-menu dropdown-menu-start" role="menu">';
+                                    <ul class="dropdown-menu dropdown-menu-start overflow-auto" style="max-height: min(65vh, 32rem)" role="menu">';
 
                         if ($this->user->can('sell.view') || $this->user->can('direct_sell.view') || $this->user->can('view_own_sell_only')) {
                             $html .= '<li><a class="dropdown-item btn-modal" href="#" data-href="'.action('SellController@show', [$row->id]).'" data-container=".view_modal"><i class="fas fa-eye" aria-hidden="true"></i> '.__('messages.view').'</a></li>';
                         }
-                        if (! $only_shipments && ! $hasBlockingSunatDocument) {
-                            if ($row->is_direct_sale == 0) {
-                                if ($this->user->can('sell.update')) {
-                                    $html .= '<li><a class="dropdown-item" target="_blank" href="'.action('SellPosController@edit', [$row->id]).'"><i class="fas fa-edit"></i> '.__('messages.edit').'</a></li>';
-                                }
-                            } elseif ($row->type == 'sales_order') {
-                                if ($this->user->can('so.update')) {
-                                    $html .= '<li><a class="dropdown-item" target="_blank" href="'.action('SellController@edit', [$row->id]).'"><i class="fas fa-edit"></i> '.__('messages.edit').'</a></li>';
-                                }
-                            } else {
-                                if ($this->user->can('direct_sell.update')) {
-                                    $html .= '<li><a class="dropdown-item" target="_blank" href="'.action('SellController@edit', [$row->id]).'"><i class="fas fa-edit"></i> '.__('messages.edit').'</a></li>';
-                                }
+                        $lockedItem = static fn (string $label) => view('sell.partials.sunat_locked', [
+                            'label' => $label,
+                            'reason' => 'SUNAT · Numeración reservada. La venta está protegida.',
+                        ])->render();
+                        if (! $only_shipments) {
+                            $permission = $row->is_direct_sale == 0 ? 'sell' : ($row->type == 'sales_order' ? 'so' : 'direct_sell');
+                            if ($this->user->can($permission.'.update')) {
+                                $controller = $row->is_direct_sale == 0 ? 'SellPosController' : 'SellController';
+                                $html .= $hasBlockingSunatDocument ? $lockedItem(__('messages.edit'))
+                                    : '<li><a class="dropdown-item" target="_blank" href="'.action($controller.'@edit', [$row->id]).'"><i class="fas fa-edit"></i> '.__('messages.edit').'</a></li>';
                             }
-
-                            $delete_link = '<li><a class="dropdown-item delete-sale" href="'.action('SellPosController@destroy', [$row->id]).'"><i class="fas fa-trash"></i> '.__('messages.delete').'</a></li>';
-                            if ($row->is_direct_sale == 0) {
-                                if ($this->user->can('sell.delete')) {
-                                    $html .= $delete_link;
-                                }
-                            } elseif ($row->type == 'sales_order') {
-                                if ($this->user->can('so.delete')) {
-                                    $html .= $delete_link;
-                                }
-                            } else {
-                                if ($this->user->can('direct_sell.delete')) {
-                                    $html .= $delete_link;
-                                }
+                            if ($this->user->can($permission.'.delete')) {
+                                $html .= $hasBlockingSunatDocument ? $lockedItem(__('messages.delete'))
+                                    : '<li><a class="dropdown-item delete-sale" href="'.action('SellPosController@destroy', [$row->id]).'"><i class="fas fa-trash"></i> '.__('messages.delete').'</a></li>';
                             }
                         }
 
@@ -422,7 +405,9 @@ class SellController extends Controller
 
                                 if ($this->user->can('sell.create')) {
                                     $html .= '<li><a class="dropdown-item" href="'.action('SellController@duplicateSell', [$row->id]).'"><i class="fas fa-copy"></i> '.__('lang_v1.duplicate_sell').'</a></li>';
-                                    if (! $hasBlockingSunatDocument) {
+                                    if ($hasBlockingSunatDocument) {
+                                        $html .= $lockedItem(__('lang_v1.sell_return'));
+                                    } else {
                                         $html .= '<li><a class="dropdown-item" href="'.action('SellReturnController@add', [$row->id]).'"><i class="fas fa-undo"></i> '.__('lang_v1.sell_return').'</a></li>';
                                     }
                                     $html .= '<li><a class="dropdown-item view_invoice_url" href="'.action('SellPosController@showInvoiceUrl', [$row->id]).'"><i class="fas fa-eye"></i> '.__('lang_v1.view_invoice_url').'</a></li>';
@@ -436,26 +421,23 @@ class SellController extends Controller
                             $html .= '<li><a class="dropdown-item btn-modal" href="#" data-href="'.action('SellController@viewMedia', ['model_id' => $row->id, 'model_type' => \App\Models\Transaction::class, 'model_media_type' => 'shipping_document']).'" data-container=".view_modal"><i class="fas fa-paperclip" aria-hidden="true"></i>'.__('lang_v1.shipping_documents').'</a></li>';
                         }
 
-                        $retryableSunatStates = ['', 'pendiente', 'firmado', 'error', 'rechazado'];
-                        $hasFiscalIntent = in_array((string) ($row->sunat_voucher_type ?? ''), ['01', '03'], true);
-                        if ($this->moduleUtil->isModuleInstalled('Facturacion')
-                            && $row->type == 'sell'
-                            && $row->status == 'final'
-                            && ($hasFiscalIntent || $hasSunatDocument)
-                            && in_array((string) ($row->sunat_document_status ?? ''), $retryableSunatStates, true)
-                            && ($this->user->can('superadmin') || $this->user->can('facturacion.resend'))) {
-                            $html .= '<li><hr class="dropdown-divider"></li>';
-                            $sunatAction = 'Reintentar comprobante SUNAT';
-                            $customerDocumentType = (string) ($row->sunat_customer_document_type
-                                ?: Contact::inferSunatDocumentType($row->sunat_customer_document_number));
-                            $canIssueInvoice = $customerDocumentType === '6'
-                                && Contact::isValidRuc($row->sunat_customer_document_number);
-                            $html .= '<li><a href="#" class="btn-emitir-comprobante"'
-                                .' data-id="'.$row->id.'"'
-                                .' data-url="'.route('facturacion.send', $row->id).'"'
-                                .' data-can-invoice="'.($canIssueInvoice ? '1' : '0').'"'
-                                .' data-voucher-type="'.e((string) ($row->sunat_voucher_type ?? '')).'">'
-                                .'<i class="fas fa-file-invoice"></i> '.$sunatAction.'</a></li>';
+                        $fiscalEnabled = $this->moduleUtil->isModuleInstalled('Facturacion') && ! $only_shipments && $row->type == 'sell';
+                        if ($fiscalEnabled && ! empty($row->fiscal_id)) {
+                            $html .= view('sell.partials.sunat_actions', ['sale' => $row, 'user' => $this->user])->render();
+                        }
+
+                        if ($fiscalEnabled && ($hasSunatDocument || in_array($row->sunat_voucher_type, ['01', '03'], true))) {
+                            $html .= view('sell.partials.sunat_retry', [
+                                'dropdown' => true,
+                                'user' => $this->user,
+                                'transactionId' => $row->id,
+                                'owner' => $row->fiscal_owner ?? null,
+                                'finalSale' => $row->status === 'final',
+                                'documentId' => $row->fiscal_id ?? 0,
+                                'type' => $row->sunat_voucher_type,
+                                'state' => $row->sunat_document_status,
+                                'latest' => true,
+                            ])->render();
                         }
 
                         $html .= '</ul></div>';
@@ -463,7 +445,7 @@ class SellController extends Controller
                         return $html;
                     }
                 )
-                ->removeColumn('id')
+                ->removeColumn('id', 'fiscal_owner', 'fiscal_id', 'fiscal_xml', 'fiscal_cdr')
                 ->editColumn(
                     'final_total',
                     '<span class="final-total" data-orig-value="{{$final_total}}">@format_currency($final_total)</span>'
