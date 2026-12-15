@@ -17,7 +17,7 @@
 	@if(session('business.enable_rp') == 1)
 	<input type="hidden" id="reward_point_enabled">
 	@endif
-	<form action="{{ action('SellPosController@update', ['id' => $transaction->id]) }}"
+	<form action="{{ action('SellPosController@update', [$transaction->id]) }}"
 		method="POST"
 		id="edit_sell_form"
 		enctype="multipart/form-data">

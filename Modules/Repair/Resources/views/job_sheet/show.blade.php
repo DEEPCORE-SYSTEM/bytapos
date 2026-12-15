@@ -19,7 +19,7 @@
                     <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2 py-2 px-3 d-print-none">
                         <div class="card-tools">
                             @if (auth()->user()->can('job_sheet.edit'))
-                                <a href="{{ action('\Modules\Repair\Http\Controllers\JobSheetController@edit', ['id' => $job_sheet->id]) }}"
+                                <a href="{{ action('\Modules\Repair\Http\Controllers\JobSheetController@edit', [$job_sheet->id]) }}"
                                     class="btn btn-sm btn-info cursor-pointer">
                                     <i class="fa fa-edit"></i>
                                     @lang('messages.edit')
@@ -31,7 +31,7 @@
                             </button>
 
                             <a class="btn btn-sm btn-success"
-                                href="{{ action('\Modules\Repair\Http\Controllers\JobSheetController@print', ['id' => $job_sheet->id]) }}"
+                                href="{{ action('\Modules\Repair\Http\Controllers\JobSheetController@print', [$job_sheet->id]) }}"
                                 target="_blank">
                                 <i class="fas fa-file-pdf"></i>
                                 @lang('repair::lang.print_format_2')

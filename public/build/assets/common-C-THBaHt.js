@@ -858,3 +858,12 @@ $(document).on("change", ".cash_denomination", function () {
         .find("span.denomination_total")
         .text(__currency_trans_from_en(total, true));
 });
+
+// Keep dropdowns inside the modal focus trap and stacking context, including AJAX selects.
+$(document).on('select2:opening', '.modal select', function () {
+    var instance = $(this).data('select2');
+    var modal = $(this).closest('.modal');
+    if (instance && instance.dropdown && instance.dropdown.$dropdownParent) {
+        instance.dropdown.$dropdownParent = modal;
+    }
+});

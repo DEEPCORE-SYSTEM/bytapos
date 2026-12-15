@@ -42,13 +42,8 @@
                     <input type="text" name="search_product" id="search_product" class="form-control form-control-sm" placeholder="{{ __('lang_v1.search_product_placeholder') }}"> 
                     <input type="hidden" name="default_product" id="default_product" value="{{ !empty($repair_settings['default_product']) ? $repair_settings['default_product'] : '' }}">
                 </div>
-                <p class="form-text">
-                    <strong>@lang('repair::lang.selected_default_product'):</strong>
-                    <span id="selected_default_product">{{$default_product_name}}</span>
-                    <br>
-                </p>
         </div>
-    </div>-->
+    </div>
     </div>
     <div class="row">
         <div class="col-md-3">

@@ -131,7 +131,6 @@
                         $('#default_product')
                             .val(ui.item.value);
                         event.preventDefault();
-                        $('#selected_default_product').text(ui.item.label);
                         $(this).val(ui.item.label);
                     },
                     focus: function(event, ui) {
@@ -281,6 +280,10 @@
                 dataType: "json",
                 url: url,
                 data:data,
+                error: function(xhr) {
+                    var response = xhr.responseJSON || {};
+                    toastr.error(response.message || @json(__('messages.something_went_wrong')));
+                },
                 success: function(result){
                     if (result.success) {
                         window.hideBootstrapModal($('#device_model_modal'));

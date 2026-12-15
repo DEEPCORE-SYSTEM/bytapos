@@ -218,9 +218,13 @@ class RepairController extends Controller
                     ->whereDate('transactions.transaction_date', '<=', $end);
             }
 
-            // if not admin get assigned repair only
+            // if not admin get assigned or self-created repair only
             if (! $is_admin) {
-                $sells->where('transactions.res_waiter_id', auth()->user()->id);
+                $user_id = auth()->user()->id;
+                $sells->where(function ($q) use ($user_id) {
+                    $q->where('transactions.res_waiter_id', $user_id)
+                        ->orWhere('transactions.created_by', $user_id);
+                });
             }
 
             if (! empty(request()->service_staff_id)) {
@@ -230,8 +234,15 @@ class RepairController extends Controller
                 $sells->where('transactions.repair_status_id', request()->repair_status_id);
             }
 
-            // filter out mark as completed status
-            $sells->where('rs.is_completed_status', request()->get('is_completed_status'));
+            // filter out mark as completed status (las ventas sin estado van con las pendientes)
+            if (request()->get('is_completed_status') == '1') {
+                $sells->where('rs.is_completed_status', 1);
+            } else {
+                $sells->where(function ($q) {
+                    $q->where('rs.is_completed_status', 0)
+                        ->orWhereNull('rs.is_completed_status');
+                });
+            }
 
             $sells->groupBy('transactions.id');
 
@@ -395,7 +406,7 @@ class RepairController extends Controller
                 ->editColumn('job_sheet_no', function ($row) {
                     $html = $row->job_sheet_no;
                     if (auth()->user()->can('job_sheet.view_assigned') || auth()->user()->can('job_sheet.view_all') || auth()->user()->can('job_sheet.create')) {
-                        $html = '<a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@show', ['id' => $row->job_sheet_id]).'" class="cursor-pointer" target="_blank">
+                        $html = '<a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@show', [$row->job_sheet_id]).'" class="cursor-pointer" target="_blank">
                                     '.$row->job_sheet_no.'
                                 </a>';
                     }
@@ -602,6 +613,10 @@ class RepairController extends Controller
                 'device.name as repair_device'
             )
             ->first();
+
+        if (empty($sell)) {
+            abort(404);
+        }
 
         foreach ($sell->sell_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
@@ -852,7 +867,10 @@ class RepairController extends Controller
         }
 
         if (request()->ajax()) {
-            $transaction = Transaction::where('business_id', $business_id)->findOrFail($repair_id);
+            $transaction = Transaction::where('business_id', $business_id)
+                ->where('type', 'sell')
+                ->where('sub_type', 'repair')
+                ->findOrFail($repair_id);
 
             $repair_status_dropdown = RepairStatus::forDropdown($business_id, true);
             $status_template_tags = $this->repairUtil->getRepairStatusTemplateTags();
@@ -874,35 +892,52 @@ class RepairController extends Controller
             try {
                 $input = $request->only(['repair_id', 'repair_status_id_modal', 'update_note']);
 
-                $transaction = Transaction::where('business_id', $business_id)->findOrFail($input['repair_id']);
-                $transaction->repair_status_id = $input['repair_status_id_modal'];
-                $transaction->save();
-
+                // Se valida el estado ANTES de guardar nada.
                 $status = RepairStatus::where('business_id', $business_id)->findOrFail($input['repair_status_id_modal']);
 
-                // Send repair updates
-                if (! empty($request->input('send_sms'))) {
-                    $sms_body = $request->input('sms_body');
-                    $response = $this->repairUtil->sendRepairUpdateNotification($sms_body, $transaction);
-                }
+                $transaction = Transaction::where('business_id', $business_id)
+                    ->where('type', 'sell')
+                    ->where('sub_type', 'repair')
+                    ->findOrFail($input['repair_id']);
 
-                // update if notification is sent or not
-                if (! empty($response) && $response->getStatusCode() == 200) {
-                    $transaction->repair_updates_notif = 1;
-                } else {
-                    $transaction->repair_updates_notif = 0;
+                DB::beginTransaction();
+
+                $transaction->repair_status_id = $status->id;
+
+                // Al completar, la fecha de término inicia la garantía.
+                if ($status->is_completed_status == 1 && empty($transaction->repair_completed_on)) {
+                    $transaction->repair_completed_on = \Carbon\Carbon::now()->toDateTimeString();
                 }
                 $transaction->save();
 
                 activity()
                     ->performedOn($transaction)
-                    ->withProperties(['update_note' => $input['update_note'], 'updated_status' => $status->name])
+                    ->withProperties(['update_note' => $input['update_note'] ?? null, 'updated_status' => $status->name])
                     ->log('status_changed');
+
+                // Mantiene la orden de trabajo (y sus otras facturas) con el mismo estado.
+                $this->repairUtil->syncInvoiceStatusToJobSheet($transaction, $status);
+
+                DB::commit();
+
+                // Send repair updates (después del commit; solo se actualiza la marca si se intentó enviar)
+                if (! empty($request->input('send_sms'))) {
+                    $response = null;
+                    try {
+                        $response = $this->repairUtil->sendRepairUpdateNotification($request->input('sms_body'), $transaction);
+                    } catch (\Exception $e) {
+                        \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+                    }
+
+                    $transaction->repair_updates_notif = (! empty($response) && $response->getStatusCode() == 200) ? 1 : 0;
+                    $transaction->save();
+                }
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.updated_success'),
                 ];
             } catch (\Exception $e) {
+                DB::rollBack();
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
                 $output = ['success' => false,
@@ -923,7 +958,17 @@ class RepairController extends Controller
         }
 
         try {
-            Media::deleteMedia($business_id, $id);
+            // Solo archivos adjuntos a una venta de reparación del negocio.
+            $media = Media::where('business_id', $business_id)
+                ->where('model_type', (new Transaction)->getMorphClass())
+                ->findOrFail($id);
+
+            Transaction::where('business_id', $business_id)
+                ->where('type', 'sell')
+                ->where('sub_type', 'repair')
+                ->findOrFail($media->model_id);
+
+            Media::deleteMedia($business_id, $media->id);
 
             $output = ['success' => true,
                 'msg' => __('lang_v1.deleted_success'),
@@ -946,10 +991,16 @@ class RepairController extends Controller
      */
     public function printLabel($transaction_id)
     {
-        try {
-            $business_id = request()->session()->get('user.business_id');
+        $business_id = request()->session()->get('user.business_id');
 
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && (auth()->user()->can('repair.view') || auth()->user()->can('repair.create'))))) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        try {
             $transaction = Transaction::where('business_id', $business_id)
+                ->where('type', 'sell')
+                ->where('sub_type', 'repair')
                 ->with(['contact'])
                 ->findorfail($transaction_id);
 
@@ -960,7 +1011,13 @@ class RepairController extends Controller
 
             $barcode_type = ! empty($repair_settings['barcode_type']) ? $repair_settings['barcode_type'] : $default_barcode_type;
 
-            $barcode_details = Barcode::find($repair_settings['barcode_id']);
+            if (empty($repair_settings['barcode_id'])) {
+                throw new \Exception('Repair settings: barcode_id not configured');
+            }
+
+            $barcode_details = Barcode::where(function ($q) use ($business_id) {
+                $q->where('business_id', $business_id)->orWhereNull('business_id');
+            })->findOrFail($repair_settings['barcode_id']);
 
             $business_name = request()->session()->get('business.name');
 
@@ -996,6 +1053,12 @@ class RepairController extends Controller
      */
     public function printCustomerCopy(Request $request, $transaction_id)
     {
+        $business_id = $request->session()->get('user.business_id');
+
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && (auth()->user()->can('repair.view') || auth()->user()->can('direct_sell.access'))))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             try {
                 $output = [
@@ -1003,9 +1066,9 @@ class RepairController extends Controller
                     'msg' => trans('messages.something_went_wrong'),
                 ];
 
-                $business_id = $request->session()->get('user.business_id');
-
                 $transaction = Transaction::where('business_id', $business_id)
+                    ->where('type', 'sell')
+                    ->where('sub_type', 'repair')
                     ->where('id', $transaction_id)
                     ->with(['location'])
                     ->first();

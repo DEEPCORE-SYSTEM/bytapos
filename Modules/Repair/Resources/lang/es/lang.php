@@ -185,4 +185,6 @@ return [
 
     'use_for_repair_help_text' => 'Si se marca, la marca aparecerá en el desplegable del <code>módulo de reparaciones</code>.',
     'save_and_upload_docs' => 'Guardar y subir documentos',
+    'job_sheet_has_invoices' => 'No se puede eliminar: la orden de trabajo ya tiene facturas asociadas.',
+    'warranty_expired' => 'Garantía vencida',
 ];

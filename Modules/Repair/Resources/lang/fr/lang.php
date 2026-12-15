@@ -182,4 +182,6 @@ return [
     'upload_job_sheet_docs' => 'Télécharger des documents sur la feuille de travail',
     'upload_docs' => 'Importer des documents',
     'document' => 'Document',
+    'job_sheet_has_invoices' => 'Suppression impossible : la fiche de travail a déjà des factures.',
+    'warranty_expired' => 'Garantie expirée',
 ];

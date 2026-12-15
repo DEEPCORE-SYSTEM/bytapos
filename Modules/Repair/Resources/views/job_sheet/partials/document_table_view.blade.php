@@ -21,7 +21,7 @@
 					<a href="{{$media->display_url}}" download="{{$media->display_name}}" class="btn btn-success btn-sm">
 						<i class="fas fa-download"></i>
 					</a>
-					<a data-href="{{action('\Modules\Repair\Http\Controllers\JobSheetController@deleteJobSheetImage', ['id' => $media->id])}}" class="btn btn-danger btn-sm delete_media">
+					<a data-href="{{action('\Modules\Repair\Http\Controllers\JobSheetController@deleteJobSheetImage', [$media->id])}}" class="btn btn-danger btn-sm delete_media">
 						<i class="fas fa-trash-alt"></i>
 					</a>
 				</td>

@@ -24,6 +24,17 @@ class DeviceModelController extends Controller
     /**
      * Constructor
      */
+    /**
+     * Crear/editar/eliminar modelos: quien registra órdenes o ventas de reparación.
+     */
+    private function canManageModels()
+    {
+        $user = auth()->user();
+
+        return $user->can('job_sheet.create') || $user->can('job_sheet.edit')
+            || $user->can('repair.create') || $user->can('repair.update');
+    }
+
     public function __construct(ModuleUtil $moduleUtil)
     {
         $this->moduleUtil = $moduleUtil;
@@ -69,13 +80,13 @@ class DeviceModelController extends Controller
 
                     $html .= '<ul class="dropdown-menu dropdown-menu-start" role="menu">
                                 <li>
-                                    <a data-href="'.action('\Modules\Repair\Http\Controllers\DeviceModelController@edit', ['id' => $row->id]).'" class="cursor-pointer edit_device_model">
+                                    <a data-href="'.action('\Modules\Repair\Http\Controllers\DeviceModelController@edit', ['device_model' => $row->id]).'" class="cursor-pointer edit_device_model">
                                         <i class="fa fa-edit"></i>
                                         '.__('messages.edit').'
                                     </a>
                                 </li>
                                 <li>
-                                    <a data-href="'.action('\Modules\Repair\Http\Controllers\DeviceModelController@destroy', ['id' => $row->id]).'"  id="delete_a_model" class="cursor-pointer">
+                                    <a data-href="'.action('\Modules\Repair\Http\Controllers\DeviceModelController@destroy', ['device_model' => $row->id]).'"  id="delete_a_model" class="cursor-pointer">
                                         <i class="fas fa-trash"></i>
                                         '.__('messages.delete').'
                                     </a>
@@ -116,7 +127,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->canManageModels()))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -136,7 +147,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->canManageModels()))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -145,13 +156,14 @@ class DeviceModelController extends Controller
             $input['business_id'] = $business_id;
             $input['created_by'] = $request->user()->id;
 
-            DeviceModel::create($input);
+            $model = DeviceModel::create($input);
 
             $output = [
                 'success' => true,
+                'data' => $model,
                 'msg' => __('lang_v1.success'),
             ];
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
 
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
@@ -185,7 +197,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->canManageModels()))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -209,7 +221,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->canManageModels()))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -225,9 +237,7 @@ class DeviceModelController extends Controller
                 'success' => true,
                 'msg' => __('lang_v1.success'),
             ];
-        } catch (Exception $e) {
-            DB::rollBack();
-
+        } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = [
@@ -249,7 +259,7 @@ class DeviceModelController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && $this->canManageModels()))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -264,7 +274,7 @@ class DeviceModelController extends Controller
                     'success' => true,
                     'msg' => __('lang_v1.success'),
                 ];
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
                 \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
                 $output = [

@@ -43,7 +43,7 @@ class RepairSettingsController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('repair.create')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && ($this->moduleUtil->is_admin(auth()->user(), $business_id) || auth()->user()->can('edit_repair_settings'))))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -83,7 +83,7 @@ class RepairSettingsController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('repair.create')))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && ($this->moduleUtil->is_admin(auth()->user(), $business_id) || auth()->user()->can('edit_repair_settings'))))) {
             abort(403, 'Unauthorized action.');
         }
 

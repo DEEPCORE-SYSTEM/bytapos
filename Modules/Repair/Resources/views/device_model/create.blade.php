@@ -1,7 +1,7 @@
 <div class="modal-dialog" role="document">
     <div class="modal-content">
         
-        <form action="{{ url('repair/device-model/store') }}" method="POST" id="device_model">
+        <form action="{{ action('\Modules\Repair\Http\Controllers\DeviceModelController@store') }}" method="POST" id="device_model">
             @csrf
 
             <div class="modal-header">

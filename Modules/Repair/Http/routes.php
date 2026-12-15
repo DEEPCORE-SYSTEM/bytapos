@@ -48,5 +48,7 @@ Route::group(['middleware' => ['web', 'authh', 'auth', 'SetSessionData', 'subscr
     Route::get('job-sheet/add-parts/{id}', 'JobSheetController@addParts');
     Route::post('job-sheet/save-parts/{id}', 'JobSheetController@saveParts');
     Route::post('job-sheet/get-part-row', 'JobSheetController@jobsheetPartRow');
+    // Accept submissions from forms opened before the canonical store URL was fixed.
+    Route::post('job-sheet/store', 'JobSheetController@store')->name('job-sheet.store-legacy');
     Route::resource('job-sheet', 'JobSheetController');
 });

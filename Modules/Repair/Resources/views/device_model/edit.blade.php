@@ -1,7 +1,7 @@
 <div class="modal-dialog" role="document">
     <div class="modal-content">
         
-        <form action="{{ url('repair/device-model/update', $model->id) }}" method="POST" id="device_model">
+        <form action="{{ action('\Modules\Repair\Http\Controllers\DeviceModelController@update', [$model->id]) }}" method="POST" id="device_model">
             @csrf
             @method('PUT')
 

@@ -181,4 +181,6 @@ return [
     'upload_job_sheet_docs' => 'Upload job sheet docs',
     'upload_docs' => 'Upload docs',
     'document' => 'Document',
+    'job_sheet_has_invoices' => 'Cannot delete: the job sheet already has invoices.',
+    'warranty_expired' => 'Warranty expired',
 ];

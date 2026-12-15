@@ -107,9 +107,62 @@ class RepairUtil extends Util
             }
 
             $warranty = $warranty_expires_on->diffForHumans();
+            if ($warranty_expires_on->isPast()) {
+                $warranty = __('repair::lang.warranty_expired').' ('.$warranty.')';
+            }
         }
 
         return $warranty;
+    }
+
+    /**
+     * Copia el estado de la orden de trabajo a sus facturas de reparación.
+     * Si el estado es "completado", fija la fecha de término (inicio de garantía)
+     * en las facturas que aún no la tienen.
+     */
+    public function syncJobSheetStatusToInvoices($job_sheet, $status)
+    {
+        $data = ['repair_status_id' => $status->id];
+
+        $query = \App\Models\Transaction::where('business_id', $job_sheet->business_id)
+            ->where('type', 'sell')
+            ->where('sub_type', 'repair')
+            ->where('repair_job_sheet_id', $job_sheet->id);
+
+        $query->update($data);
+
+        if ($status->is_completed_status == 1) {
+            (clone $query)->whereNull('repair_completed_on')
+                ->update(['repair_completed_on' => Carbon::now()->toDateTimeString()]);
+        }
+    }
+
+    /**
+     * Copia el estado de una factura de reparación a su orden de trabajo
+     * y al resto de facturas de esa misma orden.
+     */
+    public function syncInvoiceStatusToJobSheet($transaction, $status)
+    {
+        if (empty($transaction->repair_job_sheet_id)) {
+            return;
+        }
+
+        $job_sheet = JobSheet::where('business_id', $transaction->business_id)
+            ->find($transaction->repair_job_sheet_id);
+
+        if (empty($job_sheet) || (int) $job_sheet->status_id === (int) $status->id) {
+            return;
+        }
+
+        $job_sheet->status_id = $status->id;
+        $job_sheet->save();
+
+        activity()
+            ->performedOn($job_sheet)
+            ->withProperties(['update_note' => null, 'updated_status' => $status->name])
+            ->log('status_changed');
+
+        $this->syncJobSheetStatusToInvoices($job_sheet, $status);
     }
 
     public function getRepairSettings($business_id)

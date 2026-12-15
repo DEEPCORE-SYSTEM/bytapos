@@ -2473,23 +2473,26 @@ function initialize_printer() {
     }
 }
 
+// Abre el desplegable solo si Select2 ya está inicializado en ese <select>
+// (evita "Cannot read properties of undefined (reading 'open')").
+function pos_open_select2($el) {
+    if ($el.length && $el.hasClass("select2") && $el.data("select2")) {
+        $el.select2("open");
+        return true;
+    }
+    return false;
+}
+
 $("body").on("click", "label", function (e) {
     var field_id = $(this).attr("for");
-    if (field_id) {
-        if ($("#" + field_id).hasClass("select2")) {
-            $("#" + field_id).select2("open");
-            return false;
-        }
+    if (field_id && pos_open_select2($("#" + field_id).first())) {
+        return false;
     }
 });
 
 $("body").on("focus", "select", function (e) {
-    var field_id = $(this).attr("id");
-    if (field_id) {
-        if ($("#" + field_id).hasClass("select2")) {
-            $("#" + field_id).select2("open");
-            return false;
-        }
+    if (pos_open_select2($(this))) {
+        return false;
     }
 });
 

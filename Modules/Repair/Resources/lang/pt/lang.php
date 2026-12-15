@@ -182,4 +182,6 @@ return [
     'upload_job_sheet_docs' => 'Download documents from work sheet',
     'upload_docs' => 'Upload documents',
     'document' => 'Document',
+    'job_sheet_has_invoices' => 'Não é possível excluir: a ordem de serviço já possui faturas.',
+    'warranty_expired' => 'Garantia expirada',
 ];

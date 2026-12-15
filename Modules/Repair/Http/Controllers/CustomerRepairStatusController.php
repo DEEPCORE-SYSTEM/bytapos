@@ -80,8 +80,12 @@ class CustomerRepairStatusController extends Controller
 
                 $query->where('repair_job_sheets.serial_no', trim($validated['serial_no']));
 
+                // Solo columnas que muestra la vista pública (nunca contraseñas/patrones del equipo).
                 $sells = $query->select(
-                    'repair_job_sheets.*',
+                    'repair_job_sheets.id',
+                    'repair_job_sheets.job_sheet_no',
+                    'repair_job_sheets.serial_no',
+                    'repair_job_sheets.delivery_date',
                     'rs.name as repair_status',
                     'rs.color as repair_status_color',
                     'rdm.name as repair_model',

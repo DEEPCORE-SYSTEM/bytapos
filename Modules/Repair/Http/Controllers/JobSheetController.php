@@ -9,6 +9,7 @@ use App\Models\BusinessLocation;
 use App\Models\Category;
 use App\Models\Contact;
 use App\Models\Media;
+use App\Models\Variation;
 use App\Utils\CashRegisterUtil;
 use App\Utils\ContactUtil;
 use App\Utils\ModuleUtil;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Modules\Repair\Entities\DeviceModel;
 use Modules\Repair\Entities\JobSheet;
 use Modules\Repair\Entities\RepairStatus;
@@ -54,6 +56,99 @@ class JobSheetController extends Controller
         $this->moduleUtil = $moduleUtil;
         $this->contactUtil = $contactUtil;
         $this->productUtil = $productUtil;
+    }
+
+    /**
+     * Consulta base de órdenes visibles para el usuario actual:
+     * del negocio, en sus sucursales permitidas y, si no es admin ni tiene
+     * `job_sheet.view_all`, solo las asignadas a él o creadas por él.
+     */
+    private function jobSheetQuery($business_id)
+    {
+        $user = auth()->user();
+        $query = JobSheet::where('repair_job_sheets.business_id', $business_id);
+
+        if (! ($user->can('superadmin') || $this->commonUtil->is_admin($user, $business_id) || $user->can('job_sheet.view_all'))) {
+            $user_id = $user->id;
+            $query->where(function ($q) use ($user_id) {
+                $q->where('repair_job_sheets.service_staff', $user_id)
+                    ->orWhere('repair_job_sheets.created_by', $user_id);
+            });
+        }
+
+        $permitted_locations = $user->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $query->whereIn('repair_job_sheets.location_id', $permitted_locations);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Valida que los IDs enviados pertenezcan al negocio actual.
+     */
+    private function validateJobSheetRequest(Request $request, $business_id, $is_create)
+    {
+        $exists = function ($table) use ($business_id) {
+            return Rule::exists($table, 'id')->where('business_id', $business_id);
+        };
+
+        $rules = [
+            'contact_id' => ['required', $exists('contacts')],
+            'status_id' => ['required', $exists('repair_statuses')],
+            'service_type' => ['required', Rule::in(['carry_in', 'pick_up', 'on_site'])],
+            'brand_id' => ['nullable', $exists('brands')],
+            'device_id' => ['nullable', $exists('categories')],
+            'device_model_id' => ['nullable', $exists('repair_device_models')],
+            'service_staff' => ['nullable', $exists('users')],
+        ];
+
+        if ($is_create) {
+            $rules['location_id'] = ['required', $exists('business_locations')];
+        }
+
+        $request->validate($rules);
+
+        if ($is_create) {
+            $permitted_locations = auth()->user()->permitted_locations();
+            if ($permitted_locations != 'all' && ! in_array($request->input('location_id'), $permitted_locations)) {
+                abort(403, 'Unauthorized action.');
+            }
+        }
+    }
+
+    /**
+     * Envía SMS / correo con las plantillas del estado actual de la orden.
+     * Se llama después del commit: un fallo de envío no debe deshacer la orden.
+     */
+    private function sendStatusTemplateNotifications(Request $request, $business_id, $job_sheet)
+    {
+        $channels = (array) $request->input('send_notification', []);
+        if (empty($channels)) {
+            return;
+        }
+
+        try {
+            $status = RepairStatus::where('business_id', $business_id)
+                ->find($job_sheet->status_id);
+
+            if (empty($status)) {
+                return;
+            }
+
+            if (in_array('sms', $channels) && ! empty($status->sms_template)) {
+                $this->repairUtil->sendJobSheetUpdateSmsNotification($status->sms_template, $job_sheet);
+            }
+
+            if (in_array('email', $channels) && ! empty($status->email_subject) && ! empty($status->email_body)) {
+                $this->repairUtil->sendJobSheetUpdateEmailNotification([
+                    'subject' => $status->email_subject,
+                    'body' => $status->email_body,
+                ], $job_sheet);
+            }
+        } catch (\Exception $e) {
+            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+        }
     }
 
     /**
@@ -171,7 +266,7 @@ class JobSheetController extends Controller
 
                     if (auth()->user()->can('job_sheet.view_assigned') || auth()->user()->can('job_sheet.view_all') || auth()->user()->can('job_sheet.create')) {
                         $html .= '<li>
-                                <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@show', ['id' => $row->id]).'" class="cursor-pointer"><i class="fa fa-eye"></i> '.__('messages.view').'
+                                <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@show', [$row->id]).'" class="cursor-pointer"><i class="fa fa-eye"></i> '.__('messages.view').'
                                 </a>
                                 </li>';
                     }
@@ -185,19 +280,19 @@ class JobSheetController extends Controller
 
                     if (auth()->user()->can('job_sheet.edit')) {
                         $html .= '<li>
-                                    <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@edit', ['id' => $row->id]).'" class="cursor-pointer edit_job_sheet"><i class="fa fa-edit"></i> '.__('messages.edit').'
+                                    <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@edit', [$row->id]).'" class="cursor-pointer edit_job_sheet"><i class="fa fa-edit"></i> '.__('messages.edit').'
                                     </a>
                                 </li>';
 
                         $html .= '<li>
-                                    <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@addParts', ['id' => $row->id]).'" class="cursor-pointer">
+                                    <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@addParts', [$row->id]).'" class="cursor-pointer">
                                         <i class="fas fa-toolbox"></i>
                                         '.__('repair::lang.add_parts').'
                                     </a>
                                 </li>';
 
                         $html .= '<li>
-                                    <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@getUploadDocs', ['id' => $row->id]).'" class="cursor-pointer">
+                                    <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@getUploadDocs', [$row->id]).'" class="cursor-pointer">
                                         <i class="fas fa-file-alt"></i>
                                         '.__('repair::lang.upload_docs').'
                                     </a>
@@ -205,13 +300,13 @@ class JobSheetController extends Controller
                     }
 
                     $html .= '<li>
-                                    <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@print', ['id' => $row->id]).'" target="_blank"><i class="fa fa-print"></i> '.__('messages.print').'
+                                    <a href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@print', [$row->id]).'" target="_blank"><i class="fa fa-print"></i> '.__('messages.print').'
                                     </a>
                                 </li>';
 
                     if (auth()->user()->can('job_sheet.create') || auth()->user()->can('job_sheet.edit')) {
                         $html .= '<li>
-                                    <a data-href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@editStatus', ['id' => $row->id]).'" class="cursor-pointer edit_job_sheet_status">
+                                    <a data-href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@editStatus', [$row->id]).'" class="cursor-pointer edit_job_sheet_status">
                                         <i class="fa fa-edit"></i>
                                         '.__('repair::lang.change_status').'
                                     </a>
@@ -220,7 +315,7 @@ class JobSheetController extends Controller
 
                     if (auth()->user()->can('job_sheet.delete')) {
                         $html .= '<li>
-                                    <a data-href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@destroy', ['id' => $row->id]).'"  id="delete_job_sheet" class="cursor-pointer">
+                                    <a data-href="'.action('\Modules\Repair\Http\Controllers\JobSheetController@destroy', [$row->id]).'"  id="delete_job_sheet" class="cursor-pointer">
                                         <i class="fas fa-trash"></i>
                                         '.__('messages.delete').'
                                     </a>
@@ -352,6 +447,8 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $this->validateJobSheetRequest($request, $business_id, true);
+
         try {
             $input = $request->only('contact_id', 'service_type', 'brand_id', 'device_id', 'device_model_id', 'security_pwd', 'security_pattern', 'serial_no', 'status_id', 'delivery_date', 'estimated_cost', 'product_configuration', 'defects', 'product_condition', 'service_staff', 'location_id', 'pick_up_on_site_addr', 'comment_by_ss', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4', 'custom_field_5');
 
@@ -389,27 +486,21 @@ class JobSheetController extends Controller
             // upload media
             Media::uploadMedia($business_id, $job_sheet, $request, 'images');
 
-            if (! empty($request->input('send_notification')) && in_array('sms', $request->input('send_notification'))) {
-                $status = RepairStatus::where('business_id', $business_id)
-                    ->find($job_sheet->status_id);
-                if (! empty($status->sms_template)) {
-                    $this->repairUtil->sendJobSheetUpdateSmsNotification($status->sms_template, $job_sheet);
-                }
-            }
-
-            if (! empty($request->input('send_notification')) && in_array('email', $request->input('send_notification'))) {
-                $status = RepairStatus::where('business_id', $business_id)
-                    ->find($job_sheet->status_id);
-                $notification = [
-                    'subject' => $status->email_subject,
-                    'body' => $status->email_body,
-                ];
-                if (! empty($status->email_subject) && ! empty($status->email_body)) {
-                    $this->repairUtil->sendJobSheetUpdateEmailNotification($notification, $job_sheet);
-                }
-            }
-
             DB::commit();
+
+            $this->sendStatusTemplateNotifications($request, $business_id, $job_sheet);
+
+            if ($request->expectsJson()) {
+                $destination = match ($request->input('submit_type')) {
+                    'save_and_add_parts' => 'addParts',
+                    'save_and_upload_docs' => 'getUploadDocs',
+                    default => 'show',
+                };
+                return response()->json(['success' => true, 'redirect' => action(
+                    '\\Modules\\Repair\\Http\\Controllers\\JobSheetController@'.$destination, [$job_sheet->id]
+                )]);
+            }
+
 
             if (! empty($request->input('submit_type')) && $request->input('submit_type') == 'save_and_add_parts') {
                 return redirect()
@@ -429,8 +520,12 @@ class JobSheetController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+            report($e);
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('messages.something_went_wrong')], 500);
+            }
 
-            return redirect()->back()
+            return redirect()->back()->withInput()
                 ->with('status', ['success' => false,
                     'msg' => __('messages.something_went_wrong'),
                 ]);
@@ -451,19 +546,10 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $query = JobSheet::with('customer',
-            'customer.business', 'technician',
-            'status', 'Brand', 'Device', 'deviceModel', 'businessLocation', 'invoices', 'media')
-            ->where('business_id', $business_id);
-
-        // if user is not admin or didn't have permission `job_sheet.view_all` get only assgined/created_by job sheet
-        if (! ($this->commonUtil->is_admin(auth()->user(), $business_id) || auth()->user()->can('job_sheet.view_all'))) {
-            $user_id = auth()->user()->id;
-            $query->where(function ($q) use ($user_id) {
-                $q->where('repair_job_sheets.service_staff', $user_id)
-                    ->orWhere('repair_job_sheets.created_by', $user_id);
-            });
-        }
+        $query = $this->jobSheetQuery($business_id)
+            ->with('customer',
+                'customer.business', 'technician',
+                'status', 'Brand', 'Device', 'deviceModel', 'businessLocation', 'invoices', 'media');
 
         $job_sheet = $query->findOrFail($id);
 
@@ -515,8 +601,7 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $job_sheet = JobSheet::where('business_id', $business_id)
-            ->findOrFail($id);
+        $job_sheet = $this->jobSheetQuery($business_id)->findOrFail($id);
 
         $repair_statuses = RepairStatus::getRepairSatuses($business_id);
         $device_models = DeviceModel::forDropdown($business_id);
@@ -554,15 +639,18 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $this->validateJobSheetRequest($request, $business_id, false);
+
         try {
             $input = $request->only('contact_id', 'service_type', 'brand_id', 'device_id', 'device_model_id', 'security_pwd', 'security_pattern', 'serial_no', 'status_id', 'delivery_date', 'estimated_cost', 'product_configuration', 'defects', 'product_condition', 'service_staff', 'pick_up_on_site_addr', 'comment_by_ss', 'custom_field_1', 'custom_field_2', 'custom_field_3', 'custom_field_4', 'custom_field_5');
 
-            if (! empty($input['delivery_date'])) {
-                $input['delivery_date'] = $this->commonUtil->uf_date($input['delivery_date'], true);
+            // Campos vaciados en el formulario se guardan como NULL (no como '').
+            if (array_key_exists('delivery_date', $input)) {
+                $input['delivery_date'] = ! empty($input['delivery_date']) ? $this->commonUtil->uf_date($input['delivery_date'], true) : null;
             }
 
-            if (! empty($input['estimated_cost'])) {
-                $input['estimated_cost'] = $this->commonUtil->num_uf($input['estimated_cost']);
+            if (array_key_exists('estimated_cost', $input)) {
+                $input['estimated_cost'] = (isset($input['estimated_cost']) && $input['estimated_cost'] !== '') ? $this->commonUtil->num_uf($input['estimated_cost']) : null;
             }
 
             if (! empty($request->input('repair_checklist'))) {
@@ -571,35 +659,28 @@ class JobSheetController extends Controller
 
             DB::beginTransaction();
 
-            $job_sheet = JobSheet::where('business_id', $business_id)
-                ->findOrFail($id);
+            $job_sheet = $this->jobSheetQuery($business_id)->findOrFail($id);
+            $status_before = $job_sheet->status_id;
 
             $job_sheet->update($input);
+
+            // Si el estado cambió desde el formulario de edición, se registra en el
+            // historial y se sincroniza con las facturas de la orden.
+            if ((int) $status_before !== (int) $job_sheet->status_id) {
+                $status = RepairStatus::where('business_id', $business_id)->findOrFail($job_sheet->status_id);
+                activity()
+                    ->performedOn($job_sheet)
+                    ->withProperties(['update_note' => null, 'updated_status' => $status->name])
+                    ->log('status_changed');
+                $this->repairUtil->syncJobSheetStatusToInvoices($job_sheet, $status);
+            }
 
             // upload media
             Media::uploadMedia($business_id, $job_sheet, $request, 'images');
 
-            if (! empty($request->input('send_notification')) && in_array('sms', $request->input('send_notification'))) {
-                $status = RepairStatus::where('business_id', $business_id)
-                    ->find($job_sheet->status_id);
-                if (! empty($status->sms_template)) {
-                    $this->repairUtil->sendJobSheetUpdateSmsNotification($status->sms_template, $job_sheet);
-                }
-            }
-
-            if (! empty($request->input('send_notification')) && in_array('email', $request->input('send_notification'))) {
-                $status = RepairStatus::where('business_id', $business_id)
-                    ->find($job_sheet->status_id);
-                $notification = [
-                    'subject' => $status->email_subject,
-                    'body' => $status->email_body,
-                ];
-                if (! empty($status->email_subject) && ! empty($status->email_body)) {
-                    $this->repairUtil->sendJobSheetUpdateEmailNotification($notification, $job_sheet);
-                }
-            }
-
             DB::commit();
+
+            $this->sendStatusTemplateNotifications($request, $business_id, $job_sheet);
 
             if (! empty($request->input('submit_type')) && $request->input('submit_type') == 'save_and_add_parts') {
                 return redirect()
@@ -645,16 +726,33 @@ class JobSheetController extends Controller
 
         if (request()->ajax()) {
             try {
-                $job_sheet = JobSheet::where('business_id', $business_id)
-                    ->findOrFail($id);
+                $job_sheet = $this->jobSheetQuery($business_id)->findOrFail($id);
+
+                // No se elimina una orden que ya tiene facturas: quedarían huérfanas.
+                if ($job_sheet->invoices()->exists()) {
+                    return ['success' => false,
+                        'msg' => __('repair::lang.job_sheet_has_invoices'),
+                    ];
+                }
+
+                DB::beginTransaction();
+
+                // Borra registros y archivos físicos de las imágenes/documentos.
+                foreach ($job_sheet->media()->pluck('id') as $media_id) {
+                    Media::deleteMedia($business_id, $media_id);
+                }
 
                 $job_sheet->delete();
-                $job_sheet->media()->delete();
+
+                DB::commit();
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.success'),
                 ];
             } catch (\Exception $e) {
+                DB::rollBack();
+                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
                 $output = ['success' => false,
                     'msg' => __('messages.something_went_wrong'),
                 ];
@@ -680,7 +778,7 @@ class JobSheetController extends Controller
 
         if (request()->ajax()) {
 
-            $job_sheet = JobSheet::where('business_id', $business_id)->with(['status'])->findOrFail($id);
+            $job_sheet = $this->jobSheetQuery($business_id)->with(['status'])->findOrFail($id);
 
             $status_dropdown = RepairStatus::forDropdown($business_id, true);
             $status_template_tags = $this->repairUtil->getRepairStatusTemplateTags();
@@ -692,34 +790,61 @@ class JobSheetController extends Controller
 
     private function updateJobsheetStatus($input, $jobsheet_id)
     {
-        $job_sheet = JobSheet::where('business_id', $input['business_id'])->findOrFail($jobsheet_id);
-        $job_sheet->status_id = $input['status_id'];
-        $job_sheet->save();
-
         $status = RepairStatus::where('business_id', $input['business_id'])->findOrFail($input['status_id']);
 
-        // send job sheet updates
-        if (! empty($input['send_sms'])) {
-            $sms_body = $input['sms_body'];
-            $response = $this->repairUtil->sendJobSheetUpdateSmsNotification($sms_body, $job_sheet);
-        }
+        DB::beginTransaction();
 
-        if (! empty($input['send_email'])) {
-            $subject = $input['email_subject'];
-            $body = $input['email_body'];
-            $notification = [
-                'subject' => $subject,
-                'body' => $body,
-            ];
-            if (! empty($subject) && ! empty($body)) {
-                $this->repairUtil->sendJobSheetUpdateEmailNotification($notification, $job_sheet);
-            }
-        }
+        $job_sheet = $this->jobSheetQuery($input['business_id'])->findOrFail($jobsheet_id);
+        $job_sheet->status_id = $status->id;
+        $job_sheet->save();
 
         activity()
             ->performedOn($job_sheet)
-            ->withProperties(['update_note' => $input['update_note'], 'updated_status' => $status->name])
+            ->withProperties(['update_note' => $input['update_note'] ?? null, 'updated_status' => $status->name])
             ->log('status_changed');
+
+        // Mantiene el mismo estado en las facturas de la orden.
+        $this->repairUtil->syncJobSheetStatusToInvoices($job_sheet, $status);
+
+        DB::commit();
+
+        // Las notificaciones van después del commit: si fallan no deshacen el cambio.
+        try {
+            if (! empty($input['send_sms']) && ! empty($input['sms_body'])) {
+                $this->repairUtil->sendJobSheetUpdateSmsNotification($input['sms_body'], $job_sheet);
+            }
+
+            if (! empty($input['send_email']) && ! empty($input['email_subject']) && ! empty($input['email_body'])) {
+                $this->repairUtil->sendJobSheetUpdateEmailNotification([
+                    'subject' => $input['email_subject'],
+                    'body' => $input['email_body'],
+                ], $job_sheet);
+            }
+        } catch (\Exception $e) {
+            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+        }
+    }
+
+    private function statusUpdateInput(Request $request, $business_id)
+    {
+        $input = $request->only([
+            'status_id',
+            'update_note',
+        ]);
+
+        $input['business_id'] = $business_id;
+
+        if (! empty($request->input('send_sms'))) {
+            $input['send_sms'] = true;
+            $input['sms_body'] = $request->input('sms_body');
+        }
+        if (! empty($request->input('send_email'))) {
+            $input['send_email'] = true;
+            $input['email_body'] = $request->input('email_body');
+            $input['email_subject'] = $request->input('email_subject');
+        }
+
+        return $input;
     }
 
     public function updateStatus(Request $request, $id)
@@ -732,39 +857,30 @@ class JobSheetController extends Controller
 
         if ($request->ajax()) {
             try {
-                $input = $request->only([
-                    'status_id',
-                    'update_note',
-                ]);
+                $input = $this->statusUpdateInput($request, $business_id);
 
-                $input['business_id'] = $business_id;
+                $job_sheet = $this->jobSheetQuery($business_id)->findOrFail($id);
+                $status = RepairStatus::where('business_id', $business_id)
+                    ->findOrFail($request->input('status_id'));
 
-                if (! empty($request->input('send_sms'))) {
-                    $input['send_sms'] = true;
-                    $input['sms_body'] = $request->input('sms_body');
-                }
-                if (! empty($request->input('send_email'))) {
-                    $input['send_email'] = true;
-                    $input['email_body'] = $request->input('email_body');
-                    $input['email_subject'] = $request->input('email_subject');
-                }
-                $status_id = $request->input('status_id');
-
-                $status = RepairStatus::find($status_id);
-
+                // Estado "completado": primero se registran los repuestos usados
+                // (JobSheetController@addParts) y allí se aplica el cambio.
                 if ($status->is_completed_status == 1) {
-                    $input['job_sheet_id'] = $id;
+                    $input['job_sheet_id'] = $job_sheet->id;
                     $request->session()->put('repair_status_update_data', $input);
 
-                    return $output = ['success' => true];
+                    return ['success' => true];
                 }
 
-                $this->updateJobsheetStatus($input, $id);
+                $this->updateJobsheetStatus($input, $job_sheet->id);
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.success'),
                 ];
-            } catch (Exception $e) {
+            } catch (\Exception $e) {
+                DB::rollBack();
+                \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
                 $output = ['success' => false,
                     'msg' => __('messages.something_went_wrong'),
                 ];
@@ -778,14 +894,20 @@ class JobSheetController extends Controller
     {
         $business_id = request()->session()->get('user.business_id');
 
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && (auth()->user()->can('job_sheet.view_assigned') || auth()->user()->can('job_sheet.view_all') || auth()->user()->can('job_sheet.create'))))) {
+        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && (auth()->user()->can('job_sheet.create') || auth()->user()->can('job_sheet.edit'))))) {
             abort(403, 'Unauthorized action.');
         }
 
         if (request()->ajax()) {
             try {
+                // Solo archivos que pertenecen a una orden visible para el usuario.
+                $media = Media::where('business_id', $business_id)
+                    ->where('model_type', (new JobSheet)->getMorphClass())
+                    ->findOrFail($id);
 
-                Media::deleteMedia($business_id, $id);
+                $this->jobSheetQuery($business_id)->findOrFail($media->model_id);
+
+                Media::deleteMedia($business_id, $media->id);
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.success'),
@@ -810,7 +932,7 @@ class JobSheetController extends Controller
 
         $status_update_data = request()->session()->get('repair_status_update_data');
 
-        $job_sheet = JobSheet::where('business_id', $business_id)->findOrFail($id);
+        $job_sheet = $this->jobSheetQuery($business_id)->findOrFail($id);
 
         $parts = $job_sheet->getPartsUsed();
 
@@ -821,6 +943,34 @@ class JobSheetController extends Controller
             ->with(compact('job_sheet', 'parts', 'status_update_data', 'status_dropdown', 'status_template_tags'));
     }
 
+    /**
+     * Normaliza los repuestos enviados: solo variaciones del negocio y cantidad > 0.
+     */
+    private function sanitizeParts($parts, $business_id)
+    {
+        $clean = [];
+        foreach ((array) $parts as $variation_id => $part) {
+            $quantity = $this->commonUtil->num_uf($part['quantity'] ?? 0);
+            if ((int) $variation_id > 0 && $quantity > 0) {
+                $clean[(int) $variation_id] = ['quantity' => $quantity];
+            }
+        }
+
+        if (empty($clean)) {
+            return null;
+        }
+
+        $valid_ids = Variation::join('products as p', 'variations.product_id', '=', 'p.id')
+            ->where('p.business_id', $business_id)
+            ->whereIn('variations.id', array_keys($clean))
+            ->pluck('variations.id')
+            ->all();
+
+        $clean = array_intersect_key($clean, array_flip($valid_ids));
+
+        return ! empty($clean) ? $clean : null;
+    }
+
     public function saveParts(Request $request, $id)
     {
         $business_id = request()->session()->get('user.business_id');
@@ -829,29 +979,16 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $job_sheet = $this->jobSheetQuery($business_id)->findOrFail($id);
+
         try {
-            $parts = $request->input('parts');
-            $job_sheet = JobSheet::where('business_id', $business_id)->findOrFail($id);
-            $job_sheet->parts = ! empty($parts) ? $parts : null;
+            $job_sheet->parts = $this->sanitizeParts($request->input('parts'), $business_id);
             $job_sheet->save();
 
-            if (! empty($request->session()->get('repair_status_update_data')) && ! empty($request->input('status_id'))) {
-                $input = $request->only([
-                    'status_id',
-                    'update_note',
-                ]);
-
-                $input['business_id'] = $business_id;
-
-                if (! empty($request->input('send_sms'))) {
-                    $input['send_sms'] = true;
-                    $input['sms_body'] = $request->input('sms_body');
-                }
-                if (! empty($request->input('send_email'))) {
-                    $input['send_email'] = true;
-                    $input['email_body'] = $request->input('email_body');
-                    $input['email_subject'] = $request->input('email_subject');
-                }
+            // Aplica el cambio a estado "completado" pendiente, solo si es de esta misma orden.
+            $pending = $request->session()->get('repair_status_update_data');
+            if (! empty($pending) && ($pending['job_sheet_id'] ?? null) == $job_sheet->id && ! empty($request->input('status_id'))) {
+                $input = $this->statusUpdateInput($request, $business_id);
 
                 $this->updateJobsheetStatus($input, $job_sheet->id);
 
@@ -862,23 +999,33 @@ class JobSheetController extends Controller
                 'msg' => __('lang_v1.success'),
             ];
         } catch (\Exception $e) {
-
+            DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+            $output = ['success' => false,
+                'msg' => __('messages.something_went_wrong'),
+            ];
         }
 
         return redirect()
             ->action('\Modules\Repair\Http\Controllers\JobSheetController@show', [$job_sheet->id])
-            ->with('status', ['success' => true,
-                'msg' => __('lang_v1.success')]);
+            ->with('status', $output);
     }
 
     public function jobsheetPartRow(Request $request)
     {
         if (request()->ajax()) {
-            $variation_id = $request->input('variation_id');
-
             $business_id = $request->session()->get('user.business_id');
-            $product = $this->productUtil->getDetailsFromVariation($variation_id, $business_id);
+
+            if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && (auth()->user()->can('job_sheet.create') || auth()->user()->can('job_sheet.edit'))))) {
+                abort(403, 'Unauthorized action.');
+            }
+
+            $variation_id = $request->input('variation_id');
+            $product = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, null, false);
+            if (empty($product)) {
+                abort(404);
+            }
 
             $variation_name = $product->product_name.' - '.$product->sub_sku;
             $variation_id = $product->variation_id;
@@ -904,19 +1051,10 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $query = JobSheet::with('customer',
-            'customer.business', 'technician',
-            'status', 'Brand', 'Device', 'deviceModel', 'businessLocation', 'invoices', 'media')
-            ->where('business_id', $business_id);
-
-        // if user is not admin or didn't have permission `job_sheet.view_all` get only assgined/created_by job sheet
-        if (! ($this->commonUtil->is_admin(auth()->user(), $business_id) || auth()->user()->can('job_sheet.view_all'))) {
-            $user_id = auth()->user()->id;
-            $query->where(function ($q) use ($user_id) {
-                $q->where('repair_job_sheets.service_staff', $user_id)
-                    ->orWhere('repair_job_sheets.created_by', $user_id);
-            });
-        }
+        $query = $this->jobSheetQuery($business_id)
+            ->with('customer',
+                'customer.business', 'technician',
+                'status', 'Brand', 'Device', 'deviceModel', 'businessLocation', 'invoices', 'media');
 
         $job_sheet = $query->findOrFail($id);
 
@@ -951,8 +1089,8 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $job_sheet = JobSheet::with(['media'])
-            ->where('business_id', $business_id)
+        $job_sheet = $this->jobSheetQuery($business_id)
+            ->with(['media'])
             ->findOrFail($id);
 
         return view('repair::job_sheet.upload_doc', compact('job_sheet'));
@@ -966,14 +1104,14 @@ class JobSheetController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $job_sheet = $this->jobSheetQuery($business_id)
+            ->findOrFail($request->input('job_sheet_id'));
+
         try {
 
             $images = json_decode($request->input('images'), true);
 
-            $job_sheet = JobSheet::where('business_id', $business_id)
-                ->findOrFail($request->input('job_sheet_id'));
-
-            if (! empty($images) && ! empty($job_sheet)) {
+            if (! empty($images)) {
 
                 Media::attachMediaToModel($job_sheet, $business_id, $images);
             }
@@ -991,7 +1129,6 @@ class JobSheetController extends Controller
 
         return redirect()
             ->action('\Modules\Repair\Http\Controllers\JobSheetController@show', [$job_sheet->id])
-            ->with('status', ['success' => true,
-                'msg' => __('lang_v1.success')]);
+            ->with('status', $output);
     }
 }

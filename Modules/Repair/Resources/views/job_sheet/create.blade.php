@@ -30,8 +30,9 @@
 
 
 
-<form action="{{ url('repair/job-sheet/store') }}" method="POST" id="job_sheet_form" enctype="multipart/form-data">
+<form action="{{ route('job-sheet.store') }}" method="POST" id="job_sheet_form" enctype="multipart/form-data">
     @csrf
+    <div id="job_sheet_save_errors" class="alert alert-danger d-none" role="alert" tabindex="-1"></div>
 
     
     @includeIf('repair::job_sheet.partials.scurity_modal')
@@ -119,12 +120,19 @@
                         <div class="col-sm-4">
                             <div class="mb-3">
                                 <label for="brand_id" class="form-label">@lang('product.brand'):</label>
-                                <select name="brand_id" id="brand_id" class="form-select form-select-sm select2 w-100">
+                            <div class="d-flex align-items-stretch gap-2">
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <select name="brand_id" id="brand_id" class="form-select form-select-sm select2 w-100">
                                     <option value="">{{ __('messages.please_select') }}</option>
                                     @foreach($brands as $key => $brand)
                                         <option value="{{ $key }}">{{ $brand }}</option>
                                     @endforeach
                                 </select>
+                                </div>
+                                @can("brand.create")
+<button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0 repair-quick-add" data-kind="brand" title="{{ __('messages.add') }} {{ __('product.brand') }}" aria-label="{{ __('messages.add') }} {{ __('product.brand') }}"><i class="fas fa-plus" aria-hidden="true"></i></button>
+@endcan
+                            </div>
                             </div>
                         </div>
 
@@ -132,12 +140,17 @@
                         <div class="col-sm-4">
                             <div class="mb-3">
                                 <label for="device_id" class="form-label">@lang('repair::lang.device'):</label>
-                                <select name="device_id" id="device_id" class="form-select form-select-sm select2 w-100">
+                            <div class="d-flex align-items-stretch gap-2">
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <select name="device_id" id="device_id" class="form-select form-select-sm select2 w-100">
                                     <option value="">{{ __('messages.please_select') }}</option>
                                     @foreach($devices as $key => $device)
                                         <option value="{{ $key }}">{{ $device }}</option>
                                     @endforeach
                                 </select>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0 repair-quick-add" data-kind="device" title="{{ __('messages.add') }} {{ __('repair::lang.device') }}" aria-label="{{ __('messages.add') }} {{ __('repair::lang.device') }}"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                            </div>
                             </div>
                         </div>
 
@@ -145,12 +158,17 @@
                         <div class="col-sm-4">
                             <div class="mb-3">
                                 <label for="device_model_id" class="form-label">@lang('repair::lang.device_model'):</label>
-                                <select name="device_model_id" id="device_model_id" class="form-select form-select-sm select2 w-100">
+                            <div class="d-flex align-items-stretch gap-2">
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <select name="device_model_id" id="device_model_id" class="form-select form-select-sm select2 w-100">
                                     <option value="">{{ __('messages.please_select') }}</option>
                                     @foreach($device_models as $key => $model)
                                         <option value="{{ $key }}">{{ $model }}</option>
                                     @endforeach
                                 </select>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary flex-shrink-0 repair-quick-add" data-kind="model" title="{{ __('messages.add') }} {{ __('repair::lang.device_model') }}" aria-label="{{ __('messages.add') }} {{ __('repair::lang.device_model') }}"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                            </div>
                             </div>
                         </div>
                     </div>
@@ -268,6 +286,10 @@
                         <div class="mb-3">
                             <label for="status_id" class="form-label">{{__('sale.status') . ':*'}}</label>
                             <select name="status_id" class="form-select form-select-sm status" id="status_id" required>
+                                <option value="">{{ __('messages.please_select') }}</option>
+                                @foreach($repair_statuses as $repair_status)
+                                    <option value="{{ $repair_status->id }}" data-color="{{ $repair_status->color }}" {{ old('status_id', $job_sheet->status_id ?? $default_status ?? '') == $repair_status->id ? 'selected' : '' }}>{{ $repair_status->name }}</option>
+                                @endforeach
                             </select>
                         </div>
                     </div>
@@ -415,12 +437,14 @@
     <div class="modal fade contact_modal" tabindex="-1" role="dialog" aria-labelledby="gridSystemModalLabel">
         @include('contact.create', ['quick_add' => true])
     </div>
+@include('repair::job_sheet.partials.quick_add')
 </section>
 @stop
 @section('css')
     @include('repair::job_sheet.tagify_css')
 @stop
 @section('javascript')
+    @include('repair::job_sheet.partials.quick_add_script')
     <script src="{{ frontend_asset('js/pos.js') }}"></script>
     <script type="text/javascript">
         $(document).ready( function() {
@@ -438,38 +462,49 @@
                     }
                 },
                 submitHandler: function(form) {
-                    form.submit();
+                    if ($(form).data('saving')) return false;
+                    var payload = new FormData(form);
+                    $(form).data('saving', true);
+                    var buttons = $(form).find(':submit').prop('disabled', true);
+                    var errors = $('#job_sheet_save_errors').empty().addClass('d-none');
+                    $.ajax({
+                        url: form.action, method: 'POST', data: payload,
+                        processData: false, contentType: false, dataType: 'json',
+                        headers: {Accept: 'application/json'}
+                    }).done(function (result) {
+                        if (result.success && result.redirect) {
+                            window.location.assign(result.redirect);
+                        } else {
+                            errors.text(result.message || @json(__('messages.something_went_wrong'))).removeClass('d-none').trigger('focus');
+                        }
+                    }).fail(function (xhr) {
+                        var response = xhr.responseJSON || {};
+                        var messages = response.errors ? Object.values(response.errors).flat() : [response.message || @json(__('messages.something_went_wrong'))];
+                        var list = $('<ul class="mb-0"></ul>');
+                        messages.forEach(function (message) { $('<li></li>').text(message).appendTo(list); });
+                        errors.append(list).removeClass('d-none').trigger('focus');
+                    }).always(function () {
+                        $(form).data('saving', false);
+                        buttons.prop('disabled', false);
+                    });
+                    return false;
                 }
             });
 
-            var data = [{
-              id: "",
-              text: '@lang("messages.please_select")',
-              html: '@lang("messages.please_select")',
-            }, 
-            @foreach($repair_statuses as $repair_status)
-                {
-                id: {{$repair_status->id}},
-                @if(!empty($repair_status->color))
-                    text: '<i class="fa fa-circle" aria-hidden="true" style="color: {{$repair_status->color}};"></i> {{$repair_status->name}}',
-                    title: '{{$repair_status->name}}'
-                @else
-                    text: "{{$repair_status->name}}"
-                @endif
-                },
-            @endforeach
-            ];
-
+            function renderRepairStatus(option) {
+                if (!option.id || !option.element) return option.text;
+                var color = $(option.element).attr('data-color');
+                if (!color) return option.text;
+                var label = $('<span></span>');
+                $('<i class="fa fa-circle me-1" aria-hidden="true"></i>').css('color', color).appendTo(label);
+                label.append(document.createTextNode(option.text));
+                return label;
+            }
             $("select#status_id").select2({
-              data: data,
-              escapeMarkup: function(markup) {
-                return markup;
-              }
+                templateResult: renderRepairStatus,
+                templateSelection: renderRepairStatus,
+                width: '100%'
             });
-
-            @if(!empty($default_status))
-                $("select#status_id").val({{$default_status}}).change();
-            @endif
 
             $('#delivery_date').datetimepicker({
                 format: moment_date_format + ' ' + moment_time_format,
@@ -482,7 +517,7 @@
 
             var lock = new PatternLock("#pattern_container", {
                 onDraw:function(pattern){
-                    $('input#security_pattern').val(pattern);
+                    $('input[name=security_pattern]').val(pattern);
                 },
                 enableSetPattern: true
             });

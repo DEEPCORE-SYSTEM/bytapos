@@ -128,6 +128,7 @@
                     }
                 },
                 select: function(event, ui) {
+                   event.preventDefault();
                    job_sheet_parts_row(ui.item.variation_id);
                 },
             })
@@ -195,13 +196,15 @@
 	});
 
 	function job_sheet_parts_row(variation_id) {
-		var row_index = parseInt($('#product_row_index').val());
-	    var location_id = $('select#location_id').val();
+        if (!variation_id) return;
 	    $.ajax({
 	        method: 'POST',
 	        url: "{{action('\Modules\Repair\Http\Controllers\JobSheetController@jobsheetPartRow')}}",
 	        data: { variation_id: variation_id },
 	        dataType: 'html',
+	        error: function(xhr) {
+                toastr.error((xhr.responseJSON || {}).message || @json(__('messages.something_went_wrong')));
+            },
 	        success: function(result) {
 	            $('table#job_sheet_parts_table tbody').append(result);
 	            

@@ -50,7 +50,7 @@ class DeviceModel extends Model
      */
     public function Brand()
     {
-        return $this->belongsTo(\App\Brands::class, 'brand_id');
+        return $this->belongsTo(\App\Models\Brands::class, 'brand_id');
     }
 
     public static function forDropdown($business_id)

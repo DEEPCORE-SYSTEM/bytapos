@@ -74,7 +74,7 @@
                     <i class="fa fa-calendar"></i>
                 </span>
                 <input type="text" name="repair_due_date" id="repair_due_date" class="form-control form-control-sm" readonly
-                    value="{{ !empty($repair['repair_due_date']) ? format_datetime($repair['repair_due_date']) : '' }}">
+                    value="{{ !empty($repair['repair_due_date']) ? format_date($repair['repair_due_date'], true) : '' }}">
                 <span class="input-group-text">
                     <i class="fas fa-times-circle cursor-pointer clear_repair_due_date"></i>
                 </span>
@@ -91,7 +91,7 @@
                     <i class="fa fa-calendar"></i>
                 </span>
                 <input type="text" name="repair_completed_on" id="repair_completed_on" class="form-control form-control-sm" readonly
-                    value="{{ !empty($repair['repair_completed_on']) ? format_datetime($repair['repair_completed_on']) : '' }}">
+                    value="{{ !empty($repair['repair_completed_on']) ? format_date($repair['repair_completed_on'], true) : '' }}">
                 <span class="input-group-text">
                     <i class="fas fa-times-circle cursor-pointer clear_repair_completed_on"></i>
                 </span>

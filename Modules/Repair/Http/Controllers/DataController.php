@@ -31,6 +31,20 @@ class DataController extends Controller implements AdminMenuContributor
         $input = $data['input'];
 
         $repairUtil = new RepairUtil;
+        $business_id = $transaction->business_id;
+        $status_before = $transaction->repair_status_id;
+
+        // Los IDs relacionados deben pertenecer al mismo negocio.
+        $owned = [
+            'repair_status_id' => RepairStatus::class,
+            'repair_job_sheet_id' => JobSheet::class,
+            'repair_model_id' => DeviceModel::class,
+        ];
+        foreach ($owned as $field => $class) {
+            if (! empty($input[$field]) && ! $class::where('business_id', $business_id)->whereKey($input[$field])->exists()) {
+                unset($input[$field]);
+            }
+        }
 
         $repair_module_fields = [
             'repair_brand_id',
@@ -54,10 +68,29 @@ class DataController extends Controller implements AdminMenuContributor
             $transaction->repair_checklist = json_encode($input['repair_checklist']);
         }
 
-        $transaction->repair_completed_on = ! empty($input['repair_completed_on']) ? $repairUtil->uf_date($input['repair_completed_on'], true) : null;
-        $transaction->repair_due_date = ! empty($input['repair_due_date']) ? $repairUtil->uf_date($input['repair_due_date'], true) : null;
+        // Solo se tocan las fechas si vienen en el formulario (no se borran por omisión).
+        if (array_key_exists('repair_completed_on', $input)) {
+            $transaction->repair_completed_on = ! empty($input['repair_completed_on']) ? $repairUtil->uf_date($input['repair_completed_on'], true) : null;
+        }
+        if (array_key_exists('repair_due_date', $input)) {
+            $transaction->repair_due_date = ! empty($input['repair_due_date']) ? $repairUtil->uf_date($input['repair_due_date'], true) : null;
+        }
+
+        $status = ! empty($transaction->repair_status_id)
+            ? RepairStatus::where('business_id', $business_id)->find($transaction->repair_status_id)
+            : null;
+
+        // Estado "completado" sin fecha de término: se usa ahora (inicio de garantía).
+        if (! empty($status) && $status->is_completed_status == 1 && empty($transaction->repair_completed_on)) {
+            $transaction->repair_completed_on = \Carbon\Carbon::now()->toDateTimeString();
+        }
 
         $transaction->save();
+
+        // Si el estado de la factura cambió, se refleja en la orden de trabajo.
+        if (! empty($status) && (int) $status_before !== (int) $status->id) {
+            $repairUtil->syncInvoiceStatusToJobSheet($transaction, $status);
+        }
 
         return $transaction;
     }
@@ -123,6 +156,11 @@ class DataController extends Controller implements AdminMenuContributor
             [
                 'value' => 'job_sheet.view_all',
                 'label' => __('repair::lang.view_all_job_sheet'),
+                'default' => false,
+            ],
+            [
+                'value' => 'edit_repair_settings',
+                'label' => __('repair::lang.repair_settings'),
                 'default' => false,
             ],
 
@@ -212,11 +250,17 @@ class DataController extends Controller implements AdminMenuContributor
 
             $job_sheet = [];
             $parts = [];
-            if (isset($params['job_sheet_id'])) {
+            if (! empty($params['job_sheet_id'])) {
                 $job_sheet = JobSheet::where('business_id', $business_id)
                     ->find($params['job_sheet_id']);
 
-                $parts = $job_sheet->getPartsUsed();
+                // Los repuestos solo se precargan en la PRIMERA factura de la orden,
+                // para no cobrarlos ni descontar stock dos veces.
+                if (! empty($job_sheet) && ! $job_sheet->invoices()->where('type', 'sell')->exists()) {
+                    $parts = $job_sheet->getPartsUsed();
+                }
+
+                $job_sheet = $job_sheet ?? [];
             }
 
             return [

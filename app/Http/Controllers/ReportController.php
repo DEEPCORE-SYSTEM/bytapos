@@ -3318,6 +3318,15 @@ class ReportController extends Controller
                         ->where('activity_log.subject_type', Transaction::class);
                 })
                 ->where('activity_log.business_id', $business_id)
+                // La empresa solo ve acciones de sus propios usuarios y del sistema;
+                // las de superadmin/soporte (usuarios de otra empresa) se ocultan.
+                ->when(! request()->user()->can('superadmin'), function ($query) use ($business_id) {
+                    $query->where(function ($q) use ($business_id) {
+                        $q->whereNull('activity_log.causer_id')
+                            ->orWhereNull('u.id') // usuario borrado permanentemente: se mantiene visible
+                            ->orWhere('u.business_id', $business_id);
+                    });
+                })
                 ->select(
                     'activity_log.created_at',
                     'activity_log.description',
