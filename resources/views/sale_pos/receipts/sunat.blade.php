@@ -46,7 +46,7 @@
             .totals { width: 100%; }
         }
         @if($thermal)
-        body { font-size: 12px; line-height: 1.35; color: #000; }
+        body { font-size: 11px; line-height: 1.35; color: #000; }
         .cpe { width: {{ $thermal_width - 6 }}mm; max-width: 100%; margin: 0 auto; padding: 0; }
         .header, .header tbody, .header tr, .issuer, .document { display: block; width: 100%; }
         .issuer { padding: 0 0 6px; }
@@ -70,16 +70,19 @@
         .words, .footer { font-size: 12px; }
         .logo { max-width: 40mm; max-height: 18mm; }
         @page { size: auto; margin: 3mm; }
+        .cpe, .cpe table, .cpe td, .cpe th, .cpe p, .cpe div { font-size: 11px; }
+        .cpe .sunat-printed-representation { margin-top: 6px !important; }
+        .cpe .sunat-printed-representation img { width: 2.8cm !important; height: 2.8cm !important; }
         .t-center { text-align: center; }
         .t-right { text-align: right; }
         .t-sep { border-top: 1px dashed #000; margin: 5px 0; }
-        .t-issuer-name { font-size: 13px; font-weight: 700; }
+        .t-issuer-name { font-size: 11px; font-weight: 700; }
         .t-small { font-size: 11px; }
         .t-doc { font-weight: 700; }
-        .t-doc-number { font-size: 14px; font-weight: 700; }
+        .t-doc-number { font-size: 11px; font-weight: 700; }
         .t-kv { width: 100%; border-collapse: collapse; }
         .t-kv td { padding: 1px 0; vertical-align: top; overflow-wrap: anywhere; }
-        .t-kv .t-k { width: 30%; white-space: nowrap; padding-right: 4px; }
+        .t-kv .t-k { width: 1%; white-space: nowrap; padding-right: 6px; }
         .t-items { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
         .t-items th { font-weight: 700; text-align: right; border-bottom: 1px dashed #000; padding: 2px 0; }
         .t-items th:first-child, .t-items td:first-child { text-align: left; }
@@ -88,7 +91,7 @@
         .t-totals { width: 100%; border-collapse: collapse; }
         .t-totals td { padding: 1px 0; }
         .t-totals td:last-child { text-align: right; white-space: nowrap; }
-        .t-totals .t-grand td { font-size: 14px; font-weight: 700; }
+        .t-totals .t-grand td { font-size: 11px; font-weight: 700; }
         @endif
     </style>
 </head>

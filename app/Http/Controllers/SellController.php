@@ -73,6 +73,7 @@ class SellController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
         $is_crm = $this->moduleUtil->isModuleInstalled('Crm');
+        $fiscal_badges = $this->moduleUtil->isModuleInstalled('Facturacion');
         $is_tables_enabled = $this->transactionUtil->isModuleEnabled('tables');
         $is_service_staff_enabled = $this->transactionUtil->isModuleEnabled('service_staff');
         $is_types_service_enabled = $this->moduleUtil->isModuleEnabled('types_of_service');
@@ -104,6 +105,8 @@ class SellController extends Controller
                     DB::raw("COALESCE(sale_cpe.tipo_doc, transactions.sunat_voucher_type, '') AS sunat_voucher_type"),
                     DB::raw("CASE WHEN COALESCE(sale_cpe.xml_path, '') <> '' THEN 1 ELSE 0 END AS fiscal_xml"),
                     DB::raw("CASE WHEN COALESCE(sale_cpe.cdr_path, '') <> '' THEN 1 ELSE 0 END AS fiscal_cdr"),
+                    'sale_cpe.serie as fiscal_serie',
+                    'sale_cpe.correlativo as fiscal_correlativo',
                 ]);
             } else {
                 $sells->addSelect(DB::raw("'' AS sunat_document_status"));
@@ -442,7 +445,7 @@ class SellController extends Controller
                         return $html;
                     }
                 )
-                ->removeColumn('id', 'fiscal_owner', 'fiscal_id', 'fiscal_xml', 'fiscal_cdr')
+                ->removeColumn('id', 'fiscal_owner', 'fiscal_id', 'fiscal_xml', 'fiscal_cdr', 'fiscal_serie', 'fiscal_correlativo')
                 ->editColumn(
                     'final_total',
                     '<span class="final-total" data-orig-value="{{$final_total}}">@format_currency($final_total)</span>'
@@ -499,8 +502,11 @@ class SellController extends Controller
 
                     return $return_due_html;
                 })
-                ->editColumn('invoice_no', function ($row) use ($is_crm) {
+                ->editColumn('invoice_no', function ($row) use ($is_crm, $fiscal_badges) {
                     $invoice_no = $row->invoice_no;
+                    if ($fiscal_badges && ($row->type ?? 'sell') === 'sell') {
+                        $invoice_no .= '<br>'.$this->fiscalDocumentBadge($row);
+                    }
                     if (! empty($row->return_exists)) {
                         $invoice_no .= ' &nbsp;<small class="badge bg-danger text-white rounded-pill d-print-none" title="'.__('lang_v1.some_qty_returned_from_sell').'"><i class="fas fa-undo"></i></small>';
                     }
@@ -1523,5 +1529,46 @@ class SellController extends Controller
 
             return view('sell.view_media')->with(compact('medias', 'title'));
         }
+    }
+
+    /**
+     * Etiqueta visual del tipo de comprobante (Factura / Boleta / Ticket) y su estado SUNAT.
+     */
+    private function fiscalDocumentBadge($row): string
+    {
+        $type = (string) ($row->sunat_voucher_type ?? '');
+        $types = [
+            '01' => ['FACTURA', 'bg-primary text-white'],
+            '03' => ['BOLETA', 'bg-success text-white'],
+            '07' => ['NOTA CRÉDITO', 'bg-warning text-dark'],
+            '08' => ['NOTA DÉBITO', 'bg-warning text-dark'],
+        ];
+        [$label, $class] = $types[$type] ?? ['TICKET', 'bg-secondary text-white'];
+
+        if (! empty($row->fiscal_serie) && (string) ($row->fiscal_correlativo ?? '') !== '') {
+            $label .= ' '.$row->fiscal_serie.'-'.$row->fiscal_correlativo;
+        }
+
+        $html = '<small class="badge '.$class.' d-print-none">'.e($label).'</small>';
+
+        if (isset($types[$type])) {
+            $state = (string) ($row->sunat_document_status ?? '');
+            $states = [
+                'aceptado' => ['Aceptado', 'text-success', 'fa-check-circle'],
+                'aceptado_observado' => ['Aceptado c/ obs.', 'text-success', 'fa-check-circle'],
+                'anulado' => ['Anulado', 'text-secondary', 'fa-ban'],
+                'rechazado' => ['Rechazado', 'text-danger', 'fa-times-circle'],
+                'error' => ['Error', 'text-danger', 'fa-exclamation-circle'],
+                'envio_incierto' => ['Envío incierto', 'text-warning', 'fa-exclamation-triangle'],
+                'enviando' => ['Enviando', 'text-warning', 'fa-clock'],
+                'firmado' => ['Firmado, sin enviar', 'text-warning', 'fa-clock'],
+                'pendiente' => ['Pendiente', 'text-warning', 'fa-clock'],
+                '' => ['Sin enviar', 'text-warning', 'fa-clock'],
+            ];
+            [$text, $color, $icon] = $states[$state] ?? [ucfirst($state), 'text-muted', 'fa-info-circle'];
+            $html .= ' <small class="'.$color.' fw-semibold d-print-none text-nowrap"><i class="fas '.$icon.'"></i> '.e($text).'</small>';
+        }
+
+        return $html;
     }
 }

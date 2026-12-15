@@ -47,7 +47,7 @@
 "amount" => "Cantidad",
 "payment_mode" => "Método de pago", /* modified */
 "payment_note" => "Nota de pago",
-"sell_note" => "Nota de venta", /* modified */
+"sell_note" => "Observación", /* modified */
 "staff_note" => "Nota del personal",
 "draft_updated" => "Borrador actualizado con éxito",
 "pos_sale_updated" => "Venta actualizada con éxito",
