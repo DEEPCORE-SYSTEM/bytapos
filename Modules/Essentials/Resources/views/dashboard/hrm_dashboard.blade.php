@@ -23,7 +23,7 @@
                     					- {{@format_date($user_leave->end_date)}}
                     				</td>
                     				<td>
-                    					{{$user_leave->leave_type->leave_type}}
+                                        {{$user_leave->leave_type->leave_type ?? '—'}}
                     				</td>
                     			</tr>
                     		@empty
@@ -102,7 +102,7 @@
                 					- {{@format_date($leave->end_date)}}
                 				</td>
                 				<td>
-                					{{$leave->leave_type->leave_type}}
+                                    {{$leave->leave_type->leave_type ?? '—'}}
                 				</td>
                 			</tr>
                 		@empty
@@ -125,7 +125,7 @@
                 					- {{@format_date($leave->end_date)}}
                 				</td>
                 				<td>
-                					{{$leave->leave_type->leave_type}}
+                                    {{$leave->leave_type->leave_type ?? '—'}}
                 				</td>
                 			</tr>
                 		@empty
@@ -170,7 +170,7 @@
 	                        <tbody>
 		                        @forelse($todays_attendances as $attendance)
 	                                <tr>
-	                                    <td>{{$attendance->employee->user_full_name}}</td>
+	                                    <td>{{$attendance->employee->user_full_name ?? '—'}}</td>
 	                                    <td>
 	                                    	{{@format_datetime($attendance->clock_in_time)}}
 
