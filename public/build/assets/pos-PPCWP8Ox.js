@@ -206,6 +206,7 @@ $(document).ready(function () {
                             term: request.term,
                             not_for_selling: 0,
                             search_fields: search_fields,
+                            with_other_locations_stock: 1,
                         },
                         response
                     );
@@ -277,6 +278,15 @@ $(document).ready(function () {
                 detail += outOfStock ? " · Sin stock" : " · " + __currency_trans_from_en(item.qty_available, false, false, __currency_precision, true) + " " + item.unit;
             }
             $("<div>").addClass(outOfStock ? "text-muted" : "").text(detail).appendTo(content);
+            var otherStock = Array.isArray(item.other_locations_stock) ? item.other_locations_stock : [];
+            if (otherStock.length) {
+                $("<div>")
+                    .addClass("small text-info pos-search-other-stock")
+                    .text("Otras sucursales: " + otherStock.map(function (s) {
+                        return s.name + ": " + __currency_trans_from_en(s.qty, false, false, __currency_precision, true);
+                    }).join(" · "))
+                    .appendTo(content);
+            }
             if (equivalents) {
                 $("<button type='button'>")
                     .addClass("btn btn-sm btn-outline-primary mt-1 pos-search-equivalents")

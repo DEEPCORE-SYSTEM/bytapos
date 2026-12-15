@@ -164,6 +164,7 @@
                                 </div>
                             @endforeach
                         </div>
+@include('manage_user.partials.stock_view_permissions')
                     @endcomponent
                 </div>
 

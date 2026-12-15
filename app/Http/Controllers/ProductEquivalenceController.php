@@ -63,6 +63,7 @@ class ProductEquivalenceController extends Controller
                 ? $item->variation_group_price : (float) $item->selling_price * (1 + $percent / 100);
             $item->qty_available = (float) ($item->qty_available ?? 0);
         }
+        app(\App\Services\OtherLocationStockService::class)->annotate($request->user(), $businessId, $location->id, $items);
         return response()->json(['items' => $items, 'members' => $members, 'selected_product_id' => $product]);
     }
 }

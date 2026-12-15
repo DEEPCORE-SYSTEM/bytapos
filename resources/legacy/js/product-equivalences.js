@@ -75,7 +75,10 @@
                         var row = $('<tr>').appendTo(body);
                         var name = item.name + (item.type === 'variable' ? ' · ' + item.variation : '');
                         $('<td>').append($('<div>').text(name)).append($('<small>').text(item.sub_sku + (Number(item.product_id) === Number(id) ? ' · Seleccionado' : ' · Equivalente'))).appendTo(row);
-                        $('<td>').text(Number(item.enable_stock) === 1 ? item.qty_available + ' ' + item.unit : 'Sin control').appendTo(row);
+                        var stockCell = $('<td>').text(Number(item.enable_stock) === 1 ? item.qty_available + ' ' + item.unit : 'Sin control').appendTo(row);
+                        if (Array.isArray(item.other_locations_stock) && item.other_locations_stock.length) {
+                            $('<small>').addClass('d-block text-info').text('Otras: ' + item.other_locations_stock.map(function (s) { return s.name + ': ' + s.qty; }).join(' · ')).appendTo(stockCell);
+                        }
                         $('<td>').text(__currency_trans_from_en(item.selling_price, true)).appendTo(row);
                         var allowed = Number(item.enable_stock) !== 1 || Number(item.qty_available) > 0 || $('input#is_overselling_allowed').length > 0;
                         var button = $('<button type="button">').addClass('btn btn-sm btn-primary').text(allowed ? 'Agregar' : 'Sin stock').prop('disabled', !allowed);

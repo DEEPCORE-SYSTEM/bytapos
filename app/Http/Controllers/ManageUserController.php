@@ -121,7 +121,15 @@ class ManageUserController extends Controller
 
             $request['max_sales_discount_percent'] = ! is_null($request->input('max_sales_discount_percent')) ? $this->moduleUtil->num_uf($request->input('max_sales_discount_percent')) : null;
 
-            $user = DB::transaction(fn () => $this->moduleUtil->createUser($request));
+            $user = DB::transaction(function () use ($request) {
+                $user = $this->moduleUtil->createUser($request);
+                if ($user instanceof User) {
+                    app(\App\Services\OtherLocationStockService::class)
+                        ->syncFromRequest($user, $request, (int) $request->session()->get('user.business_id'));
+                }
+
+                return $user;
+            });
             if ($user instanceof \Symfony\Component\HttpFoundation\Response) {
                 return $user;
             }
@@ -281,6 +289,7 @@ class ManageUserController extends Controller
             }
 
             $this->moduleUtil->giveLocationPermissions($user, $request);
+            app(\App\Services\OtherLocationStockService::class)->syncFromRequest($user, $request, (int) $business_id);
 
             if ($user_data['selected_contacts'] == 1) {
                 $contact_ids = $request->get('selected_contact_ids');

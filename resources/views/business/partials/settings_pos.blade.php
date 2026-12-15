@@ -1,6 +1,14 @@
 
 <div class="pos-tab-content">
-    
+    <div class="form-check mb-3">
+        <input type="hidden" name="common_settings[pos_show_other_locations_stock]" value="0">
+        <input type="checkbox" class="form-check-input" id="pos_show_other_locations_stock"
+            name="common_settings[pos_show_other_locations_stock]" value="1"
+            {{ !empty($common_settings['pos_show_other_locations_stock']) ? 'checked' : '' }}>
+        <label class="form-check-label" for="pos_show_other_locations_stock">Mostrar stock de otras sucursales en el POS</label>
+        <div class="form-text">Solo consulta. Cada usuario ve las sucursales a las que tiene acceso o permiso de "ver stock" (Usuarios → Editar). La venta descuenta solo de la sucursal actual.</div>
+    </div>
+
     <h4 class="fs-6 fw-semibold">@lang('business.add_keyboard_shortcuts'):</h4>
     <p class="form-text">@lang('lang_v1.shortcut_help'); @lang('lang_v1.example'): <b>ctrl+shift+b</b>, <b>ctrl+h</b></p>
     <p class="form-text">

@@ -1111,6 +1111,11 @@ class ProductController extends Controller
 
             app(\App\Services\ProductEquivalenceService::class)->annotateSearchResults((int) $business_id, $result);
 
+            // Solo el POS lo pide; las demás pantallas que usan este endpoint no cambian.
+            if (request()->boolean('with_other_locations_stock') && ! empty($location_id)) {
+                app(\App\Services\OtherLocationStockService::class)->annotate(auth()->user(), (int) $business_id, $location_id, $result);
+            }
+
             return json_encode($result);
         }
     }

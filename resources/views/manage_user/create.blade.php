@@ -129,6 +129,7 @@ value="location.{{ $location->id }}" class="input-icheck form-check-input">
 </div>
 @endforeach
 </div>
+@include('manage_user.partials.stock_view_permissions')
 @endcomponent
 </div>
 <div class="col-md-12">
