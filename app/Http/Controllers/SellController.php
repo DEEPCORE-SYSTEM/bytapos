@@ -392,7 +392,7 @@ class SellController extends Controller
 
                         if ($row->type == 'sell') {
                             if ($this->user->can('print_invoice')) {
-                                $html .= '<li><a href="#" class="dropdown-item print-invoice" data-href="'.route('sell.printInvoice', [$row->id]).'"><i class="fas fa-print" aria-hidden="true"></i> '.__('lang_v1.print_invoice').'</a></li>
+                                $html .= '<li><a href="#" class="dropdown-item print-invoice" data-href="'.route('sell.printInvoice', [$row->id]).'"><i class="fas fa-print" aria-hidden="true"></i> '.$this->printDocumentLabel($row).'</a></li>
                                     <li><a href="#" class="dropdown-item print-invoice" data-href="'.route('sell.printInvoice', [$row->id]).'?package_slip=true"><i class="fas fa-file-alt" aria-hidden="true"></i> '.__('lang_v1.packing_slip').'</a></li>';
                             }
                             $html .= '<li><hr class="dropdown-divider"></li>';
@@ -1529,6 +1529,24 @@ class SellController extends Controller
 
             return view('sell.view_media')->with(compact('medias', 'title'));
         }
+    }
+
+    /**
+     * Texto del menú de impresión según lo que realmente se imprime: factura o boleta aceptada por SUNAT; si no, ticket.
+     */
+    private function printDocumentLabel($row): string
+    {
+        $accepted = in_array((string) ($row->sunat_document_status ?? ''), ['aceptado', 'aceptado_observado'], true);
+        $type = (string) ($row->sunat_voucher_type ?? '');
+
+        if ($accepted && $type === '01') {
+            return 'Imprimir factura';
+        }
+        if ($accepted && $type === '03') {
+            return 'Imprimir boleta';
+        }
+
+        return 'Imprimir ticket';
     }
 
     /**

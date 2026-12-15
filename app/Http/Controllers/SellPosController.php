@@ -2604,9 +2604,10 @@ class SellPosController extends Controller
         $mpdf->useSubstitutions = true;
         $mpdf->SetWatermarkText($receipt_details->business_name, 0.1);
         $mpdf->showWatermarkText = true;
-        $mpdf->SetTitle('INVOICE-'.$receipt_details->invoice_no.'.pdf');
+        $pdf_name = $this->transactionUtil->receiptPdfName($receipt_details);
+        $mpdf->SetTitle($pdf_name);
         $mpdf->WriteHTML($body);
-        $mpdf->Output('INVOICE-'.$receipt_details->invoice_no.'.pdf', 'I');
+        $mpdf->Output($pdf_name, 'I');
     }
 
     public function downloadQuotationPdf($id)

@@ -231,12 +231,12 @@ class NotificationController extends Controller
                     && $request->boolean('attach_pdf')
                     && ! empty($transaction)
                 ) {
-                    $data['pdf_name'] = 'INVOICE-'.$transaction->invoice_no.'.pdf';
                     $data['pdf'] = $this->transactionUtil->getEmailAttachmentForGivenTransaction(
                         $businessId,
                         $transaction->id,
                         true
                     );
+                    $data['pdf_name'] = $data['pdf']->title ?: 'INVOICE-'.$transaction->invoice_no.'.pdf';
                 }
 
                 Notification::route('mail', $emails)->notify(new $notificationClass($data));

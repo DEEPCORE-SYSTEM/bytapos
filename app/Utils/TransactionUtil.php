@@ -4945,6 +4945,31 @@ class TransactionUtil extends Util
         ];
     }
 
+    /**
+     * Nombre del PDF según el comprobante: "FACTURA F001-2 - CLIENTE.pdf", "BOLETA B001-1 - CLIENTE.pdf"
+     * o "TICKET 0021 - CLIENTE.pdf" para ventas sin comprobante SUNAT.
+     */
+    public function receiptPdfName($receipt_details): string
+    {
+        $types = ['01' => 'FACTURA', '03' => 'BOLETA', '07' => 'NOTA DE CREDITO', '08' => 'NOTA DE DEBITO'];
+        $number = (string) ($receipt_details->invoice_no ?? '');
+        $type = (string) ($receipt_details->sunat_document_type ?? '');
+
+        if (isset($types[$type])) {
+            $label = $types[$type];
+        } elseif (! empty($receipt_details->sunat_is_cpe) && preg_match('/^([FB])[A-Z0-9]{3}-/i', $number, $m)) {
+            $label = strtoupper($m[1]) === 'F' ? 'FACTURA' : 'BOLETA';
+        } else {
+            $label = 'TICKET';
+        }
+
+        $customer = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($receipt_details->customer_name ?? ''))));
+        $name = trim($label.' '.$number.($customer !== '' ? ' - '.Str::limit($customer, 60, '') : ''));
+        $name = preg_replace('#[\\\\/:*?"<>|]+#', ' ', Str::ascii($name));
+
+        return trim(preg_replace('/\s+/', ' ', $name)).'.pdf';
+    }
+
     public function getEmailAttachmentForGivenTransaction($business_id, $transaction_id, $is_email_attachment)
     {
         $receipt_contents = $this->getPdfContentsForGivenTransaction($business_id, $transaction_id);
@@ -4973,7 +4998,7 @@ class TransactionUtil extends Util
         $mpdf->useSubstitutions = true;
         $mpdf->SetWatermarkText($receipt_details->business_name, 0.1);
         $mpdf->showWatermarkText = true;
-        $mpdf->SetTitle('INVOICE-'.$receipt_details->invoice_no.'.pdf');
+        $mpdf->SetTitle($this->receiptPdfName($receipt_details));
         $mpdf->WriteHTML($body);
 
         return $mpdf;
