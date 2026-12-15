@@ -118,6 +118,26 @@ class LicenseIntegrationTest extends TestCase
         ], $extra));
     }
 
+    public function test_daily_refresh_is_shared_and_retries_after_failure(): void
+    {
+        config(['app.timezone' => 'America/Lima']);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 23:59:00', 'America/Lima'));
+        $this->fakeActivation();
+        $this->manager()->activate('BYTA-AAAAA-BBBBB-CCCCC-DDDDD-EEEEE');
+        $this->manager()->refresh(oncePerDay: true);
+        Http::assertSentCount(1);
+
+        $this->travel(2)->minutes();
+        $this->assertNotNull($this->manager()->refresh(oncePerDay: true));
+        $this->responses['refresh'] = Http::response(['token' => $this->token()]);
+        $this->assertNull($this->manager()->refresh(oncePerDay: true));
+        $this->manager()->refresh(oncePerDay: true);
+        Http::assertSentCount(3);
+        $this->responses['refresh'] = Http::response(['token' => $this->token()]);
+        $this->manager()->refresh();
+        Http::assertSentCount(4);
+    }
+
     public function test_without_license_reads_and_writes_are_blocked(): void
     {
         $this->assertSame(LicenseStatus::MISSING, $this->manager()->status()->state);

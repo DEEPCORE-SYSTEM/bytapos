@@ -101,6 +101,8 @@ class LoginController extends Controller
                     ['success' => 0, 'msg' => __('lang_v1.business_dont_have_crm_subscription')]
                 );
         }
+        app(\App\Services\Licensing\LicenseManager::class)->refresh(oncePerDay: true);
+
         if (class_exists(\Modules\SecurityAlerts\Services\SecurityEventRecorder::class)) {
             try {
                 app(\Modules\SecurityAlerts\Services\SecurityEventRecorder::class)->record(

@@ -8,18 +8,6 @@ use DateTimeZone;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
-/**
- * Punto único de verdad sobre la licencia Bytahex de esta instalación.
- *
- * - El dominio se toma de APP_URL (configuración propia), nunca de la petición.
- * - Todo token recibido del servidor se verifica localmente ANTES de guardarse.
- * - Modo SaaS: requiere BYTAHEX_LICENSE_MODE=saas Y una licencia firmada con
- *   plan "saas" (emitida por Bytahex para su propia infraestructura). Sin esa
- *   licencia, la instalación se comporta como local.
- * - Las negaciones explícitas del servidor (revocada, suspendida, vencida,
- *   activación liberada) se aplican de inmediato como modo restringido.
- * - Un fallo de red o del servidor conserva el token hasta su offline_until.
- */
 class LicenseManager
 {
     public const SAAS_PLAN = 'saas';
@@ -37,7 +25,8 @@ class LicenseManager
         private readonly string $appUrl,
         private readonly int $highWaterInterval = 3600,
         private readonly ?LicenseKeyRing $keyRing = null,
-    ) {}
+    ) {
+    }
 
     public function isSaas(): bool
     {
@@ -136,13 +125,17 @@ class LicenseManager
         return $this->status(true);
     }
 
-    /**
-     * Renovación (tarea diaria). Devuelve el error o null si renovó.
-     */
-    public function refresh(): ?string
+    public function refresh(bool $oncePerDay = false): ?string
     {
-        $result = $this->store->lockOperation(function () {
+        $result = $this->store->lockOperation(function () use ($oncePerDay) {
             $state = $this->store->read();
+            if ($oncePerDay && $state['last_refresh_error'] === null && $state['server_denial'] === null) {
+                $zone = new DateTimeZone(config('app.timezone'));
+                $last = $this->parseTime($state['last_refresh_at']);
+                if ($last?->setTimezone($zone)->format('Y-m-d') === $this->now()->setTimezone($zone)->format('Y-m-d')) {
+                    return null;
+                }
+            }
             if ($state['activation_id'] === null) {
                 return 'not_activated';
             }
