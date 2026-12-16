@@ -25,7 +25,10 @@ $(document).ready(function () {
     var popoverHoverTimeout = null;
 
     $("body").on("mouseenter", '[data-bs-toggle="popover"]', function () {
-        if ($(this).hasClass("popover-default") || $(this).data("bs-trigger") === "click") {
+        if (
+            $(this).hasClass("popover-default") ||
+            $(this).data("bs-trigger") === "click"
+        ) {
             return;
         }
         clearTimeout(popoverHoverTimeout);
@@ -33,13 +36,16 @@ $(document).ready(function () {
         var inst = window.bootstrap.Popover.getOrCreateInstance(self, {
             container: "body",
             html: true,
-            sanitize: false
+            sanitize: false,
         });
         inst.show();
     });
 
     $("body").on("mouseleave", '[data-bs-toggle="popover"]', function () {
-        if ($(this).hasClass("popover-default") || $(this).data("bs-trigger") === "click") {
+        if (
+            $(this).hasClass("popover-default") ||
+            $(this).data("bs-trigger") === "click"
+        ) {
             return;
         }
         var self = this;
@@ -53,10 +59,18 @@ $(document).ready(function () {
 
     $(document).on("mouseleave", ".popover", function () {
         popoverHoverTimeout = setTimeout(function () {
-            var popovers = document.querySelectorAll('[data-bs-toggle="popover"]');
+            var popovers = document.querySelectorAll(
+                '[data-bs-toggle="popover"]',
+            );
             popovers.forEach(function (el) {
-                if (!$(el).hasClass("popover-default") && $(el).data("bs-trigger") !== "click") {
-                    var inst = window.bootstrap && window.bootstrap.Popover ? window.bootstrap.Popover.getInstance(el) : null;
+                if (
+                    !$(el).hasClass("popover-default") &&
+                    $(el).data("bs-trigger") !== "click"
+                ) {
+                    var inst =
+                        window.bootstrap && window.bootstrap.Popover
+                            ? window.bootstrap.Popover.getInstance(el)
+                            : null;
                     if (inst) inst.hide();
                 }
             });
@@ -96,7 +110,7 @@ $(document).ready(function () {
                 if ($container.length === 0) {
                     console.error(
                         "btn-modal: contenedor no encontrado:",
-                        container
+                        container,
                     );
                     return;
                 }
@@ -140,9 +154,11 @@ $(document).ready(function () {
                 }
             },
             error: function (xhr) {
-                toastr.error(xhr.responseJSON && xhr.responseJSON.message
-                    ? xhr.responseJSON.message
-                    : "No se pudo guardar la unidad.");
+                toastr.error(
+                    xhr.responseJSON && xhr.responseJSON.message
+                        ? xhr.responseJSON.message
+                        : "No se pudo guardar la unidad.",
+                );
             },
             complete: function () {
                 form.find('button[type="submit"]').prop("disabled", false);
@@ -180,7 +196,7 @@ $(document).ready(function () {
                     data: data,
                     beforeSend: function (xhr) {
                         __disable_submit_button(
-                            form.find('button[type="submit"]')
+                            form.find('button[type="submit"]'),
                         );
                     },
                     success: function (result) {
@@ -193,12 +209,17 @@ $(document).ready(function () {
                         }
                     },
                     error: function (xhr) {
-                        toastr.error(xhr.responseJSON && xhr.responseJSON.message
-                            ? xhr.responseJSON.message
-                            : "No se pudo actualizar la unidad.");
+                        toastr.error(
+                            xhr.responseJSON && xhr.responseJSON.message
+                                ? xhr.responseJSON.message
+                                : "No se pudo actualizar la unidad.",
+                        );
                     },
                     complete: function () {
-                        form.find('button[type="submit"]').prop("disabled", false);
+                        form.find('button[type="submit"]').prop(
+                            "disabled",
+                            false,
+                        );
                     },
                 });
             });
@@ -292,7 +313,7 @@ $(document).ready(function () {
                     data: data,
                     beforeSend: function (xhr) {
                         __disable_submit_button(
-                            form.find('button[type="submit"]')
+                            form.find('button[type="submit"]'),
                         );
                     },
                     success: function (result) {
@@ -405,7 +426,7 @@ $(document).ready(function () {
                     data: data,
                     beforeSend: function (xhr) {
                         __disable_submit_button(
-                            form.find('button[type="submit"]')
+                            form.find('button[type="submit"]'),
                         );
                     },
                     success: function (result) {
@@ -611,7 +632,7 @@ $(document).ready(function () {
             }
             $(".footer_contact_due").html(__currency_trans_from_en(total_due));
             $(".footer_contact_return_due").html(
-                __currency_trans_from_en(total_return_due)
+                __currency_trans_from_en(total_return_due),
             );
         },
     });
@@ -622,14 +643,14 @@ $(document).ready(function () {
     #has_purchase_due, #has_purchase_return, #has_advance_balance, #has_opening_balance",
         function () {
             contact_table.ajax.reload();
-        }
+        },
     );
 
     //On display of add contact modal
     $(".contact_modal").on("shown.bs.modal", function (e) {
-        $('input[type=radio][name="contact_type_radio"]').off("change.contactModal").on(
-            "change.contactModal",
-            function () {
+        $('input[type=radio][name="contact_type_radio"]')
+            .off("change.contactModal")
+            .on("change.contactModal", function () {
                 if (this.value == "individual") {
                     $("div.individual").show();
                     $("div.business").hide();
@@ -637,18 +658,19 @@ $(document).ready(function () {
                     $("div.individual").hide();
                     $("div.business").show();
                 }
-            }
-        );
+            });
         if ($("#is_customer_export").is(":checked")) {
             $("div.export_div").show();
         }
-        $("#is_customer_export").off("change.contactModal").on("change.contactModal", function () {
-            if ($(this).is(":checked")) {
-                $("div.export_div").show();
-            } else {
-                $("div.export_div").hide();
-            }
-        });
+        $("#is_customer_export")
+            .off("change.contactModal")
+            .on("change.contactModal", function () {
+                if ($(this).is(":checked")) {
+                    $("div.export_div").show();
+                } else {
+                    $("div.export_div").hide();
+                }
+            });
 
         $("div.lead_additional_div").hide();
 
@@ -667,27 +689,29 @@ $(document).ready(function () {
             $("div.shipping_addr_div").hide();
         }
 
-        $("select#contact_type").off("change.contactModal").on("change.contactModal", function () {
-            var t = $(this).val();
+        $("select#contact_type")
+            .off("change.contactModal")
+            .on("change.contactModal", function () {
+                var t = $(this).val();
 
-            if (t == "supplier") {
-                $("div.supplier_fields").fadeIn();
-                $("div.customer_fields").fadeOut();
-            } else if (t == "both") {
-                $("div.supplier_fields").fadeIn();
-                $("div.customer_fields").fadeIn();
-            } else if (t == "customer") {
-                $("div.customer_fields").fadeIn();
-                $("div.supplier_fields").fadeOut();
-            } else if (t == "lead") {
-                $("div.customer_fields").fadeOut();
-                $("div.supplier_fields").fadeOut();
-                $("div.opening_balance").fadeOut();
-                $("div.pay_term").fadeOut();
-                $("div.lead_additional_div").fadeIn();
-                $("div.shipping_addr_div").hide();
-            }
-        });
+                if (t == "supplier") {
+                    $("div.supplier_fields").fadeIn();
+                    $("div.customer_fields").fadeOut();
+                } else if (t == "both") {
+                    $("div.supplier_fields").fadeIn();
+                    $("div.customer_fields").fadeIn();
+                } else if (t == "customer") {
+                    $("div.customer_fields").fadeIn();
+                    $("div.supplier_fields").fadeOut();
+                } else if (t == "lead") {
+                    $("div.customer_fields").fadeOut();
+                    $("div.supplier_fields").fadeOut();
+                    $("div.opening_balance").fadeOut();
+                    $("div.pay_term").fadeOut();
+                    $("div.lead_additional_div").fadeIn();
+                    $("div.shipping_addr_div").hide();
+                }
+            });
 
         $(".contact_modal")
             .find(".select2")
@@ -736,12 +760,14 @@ $(document).ready(function () {
                         data: data,
                         beforeSend: function (xhr) {
                             __disable_submit_button(
-                                $(form).find('button[type="submit"]')
+                                $(form).find('button[type="submit"]'),
                             );
                         },
                         success: function (result) {
                             if (result.success == true) {
-                                window.hideBootstrapModal($("div.contact_modal"));
+                                window.hideBootstrapModal(
+                                    $("div.contact_modal"),
+                                );
                                 toastr.success(result.msg);
 
                                 if (typeof contact_table != "undefined") {
@@ -869,7 +895,7 @@ $(document).ready(function () {
                     data: data,
                     beforeSend: function (xhr) {
                         __disable_submit_button(
-                            form.find('button[type="submit"]')
+                            form.find('button[type="submit"]'),
                         );
                     },
                     success: function (result) {
@@ -1000,9 +1026,12 @@ $(document).ready(function () {
         $("input#purchase_in_diff_currency").on("change", function () {
             var is_enabled = this.checked;
             $(
-                "div#settings_purchase_currency_div, div#settings_currency_exchange_div"
+                "div#settings_purchase_currency_div, div#settings_currency_exchange_div",
             ).toggleClass("d-none", !is_enabled);
-            $("#purchase_currency_id, #p_exchange_rate").prop("disabled", !is_enabled);
+            $("#purchase_currency_id, #p_exchange_rate").prop(
+                "disabled",
+                !is_enabled,
+            );
         });
 
         //Product expiry
@@ -1012,7 +1041,8 @@ $(document).ready(function () {
             $("div#on_expiry_div").toggleClass("d-none", !is_enabled);
 
             var should_stop =
-                is_enabled && $("select#on_product_expiry").val() == "stop_selling";
+                is_enabled &&
+                $("select#on_product_expiry").val() == "stop_selling";
             $("input#stop_selling_before").prop("disabled", !should_stop);
         });
 
@@ -1031,7 +1061,11 @@ $(document).ready(function () {
             $("div.enable_sub_category").toggleClass("d-none", !this.checked);
             $("input#enable_sub_category")
                 .prop("disabled", !this.checked)
-                .prop("checked", this.checked && $("input#enable_sub_category").is(":checked"));
+                .prop(
+                    "checked",
+                    this.checked &&
+                        $("input#enable_sub_category").is(":checked"),
+                );
         });
     }
     //bussiness settings end
@@ -1181,7 +1215,7 @@ $(document).ready(function () {
         function () {
             $("#invoice_format_settings").removeClass("d-none");
             show_invoice_preview();
-        }
+        },
     );
     $(document).on("change", "#prefix", function () {
         show_invoice_preview();
@@ -1299,7 +1333,7 @@ $(document).ready(function () {
 
     //initialize modern checkboxes (replacement for iCheck)
     $(
-        'input[type="checkbox"].input-icheck, input[type="radio"].input-icheck'
+        'input[type="checkbox"].input-icheck, input[type="radio"].input-icheck',
     ).each(function () {
         // Add modern styling classes
         $(this).addClass("form-check-input");
@@ -1417,13 +1451,17 @@ $(document).ready(function () {
                             data: data,
                             beforeSend: function (xhr) {
                                 __disable_submit_button(
-                                    $(form).find('button[type="submit"]')
+                                    $(form).find('button[type="submit"]'),
                                 );
                             },
                             success: function (result) {
                                 if (result.success == true) {
-                                    window.hideBootstrapModal($("div.location_add_modal"));
-                                    window.hideBootstrapModal($("div.location_edit_modal"));
+                                    window.hideBootstrapModal(
+                                        $("div.location_add_modal"),
+                                    );
+                                    window.hideBootstrapModal(
+                                        $("div.location_edit_modal"),
+                                    );
                                     toastr.success(result.msg);
                                     business_locations.ajax.reload();
                                 } else {
@@ -1468,7 +1506,7 @@ $(document).ready(function () {
                         },
                     },
                 });
-        }
+        },
     );
 
     if ($("#header_text").length) {
@@ -1551,10 +1589,10 @@ $(document).ready(function () {
                 $("#expense_date_range").val(
                     start.format(moment_date_format) +
                         " ~ " +
-                        end.format(moment_date_format)
+                        end.format(moment_date_format),
                 );
                 expense_table.ajax.reload();
-            }
+            },
         );
 
         $("#expense_date_range").on(
@@ -1562,7 +1600,7 @@ $(document).ready(function () {
             function (ev, picker) {
                 $("#product_sr_date_filter").val("");
                 expense_table.ajax.reload();
-            }
+            },
         );
     }
 
@@ -1620,17 +1658,17 @@ $(document).ready(function () {
         fnDrawCallback: function (row, data, start, end, display) {
             var expense_total = sum_table_col(
                 $("#expense_table"),
-                "final-total"
+                "final-total",
             );
             var total_due = sum_table_col($("#expense_table"), "payment_due");
 
             $(".footer_expense_total").html(
-                __currency_trans_from_en(expense_total)
+                __currency_trans_from_en(expense_total),
             );
             $(".footer_total_due").html(__currency_trans_from_en(total_due));
 
             $(".footer_payment_status_count").html(
-                __sum_status_html($("#expense_table"), "payment-status")
+                __sum_status_html($("#expense_table"), "payment-status"),
             );
         },
         createdRow: function (row, data, dataIndex) {
@@ -1639,7 +1677,7 @@ $(document).ready(function () {
     });
 
     $(
-        "select#location_id, select#expense_for, select#expense_contact_filter, select#expense_category_id, select#expense_payment_status"
+        "select#location_id, select#expense_for, select#expense_contact_filter, select#expense_category_id, select#expense_payment_status",
     ).on("change", function () {
         expense_table.ajax.reload();
     });
@@ -1743,7 +1781,9 @@ $(document).ready(function () {
             url: $(this).attr("href"),
             dataType: "html",
             success: function (result) {
-                window.showBootstrapModal($(".pay_contact_due_modal").html(result));
+                window.showBootstrapModal(
+                    $(".pay_contact_due_modal").html(result),
+                );
                 __currency_convert_recursively($(".pay_contact_due_modal"));
                 $("#paid_on").datetimepicker({
                     format: moment_date_format + " " + moment_time_format,
@@ -1806,7 +1846,7 @@ $(document).ready(function () {
 
     //Sales commission agent
     var sales_commission_agent_table = $(
-        "#sales_commission_agent_table"
+        "#sales_commission_agent_table",
     ).DataTable({
         processing: true,
         serverSide: true,
@@ -1844,7 +1884,9 @@ $(document).ready(function () {
                         data: data,
                         success: function (result) {
                             if (result.success == true) {
-                                window.hideBootstrapModal($("div.commission_agent_modal"));
+                                window.hideBootstrapModal(
+                                    $("div.commission_agent_modal"),
+                                );
                                 toastr.success(result.msg);
                                 sales_commission_agent_table.ajax.reload();
                             } else {
@@ -1951,7 +1993,9 @@ $(document).ready(function () {
                     data: data,
                     success: function (result) {
                         if (result.success == true) {
-                            window.hideBootstrapModal($("div.customer_groups_modal"));
+                            window.hideBootstrapModal(
+                                $("div.customer_groups_modal"),
+                            );
                             toastr.success(result.msg);
                             customer_groups_table.ajax.reload();
                         } else {
@@ -2024,11 +2068,11 @@ $(document).ready(function () {
                             ) {
                                 get_recent_transactions(
                                     "final",
-                                    $("div#tab_final")
+                                    $("div#tab_final"),
                                 );
                                 get_recent_transactions(
                                     "draft",
-                                    $("div#tab_draft")
+                                    $("div#tab_draft"),
                                 );
                             }
                             if (is_suspended) {
@@ -2062,14 +2106,14 @@ $(document).ready(function () {
         "form#unit_add_form input#actual_name",
         function () {
             $("form#unit_add_form span#unit_name").text($(this).val());
-        }
+        },
     );
     $(document).on(
         "keyup",
         "form#unit_edit_form input#actual_name",
         function () {
             $("form#unit_edit_form span#unit_name").text($(this).val());
-        }
+        },
     );
 
     $("#user_dob").datepicker({
@@ -2188,7 +2232,7 @@ $(document).ready(function () {
             {
                 scrollTop: label.offset().top - 100,
             },
-            500
+            500,
         );
         label.css("background-color", "yellow");
         setTimeout(function () {
@@ -2412,16 +2456,13 @@ function show_product_type_form() {
 
 $(document).on("click", "table.ajax_view tbody tr", function (e) {
     if (
-        !$(e.target).is("td.selectable_td input[type=checkbox]") &&
-        !$(e.target).is("td.selectable_td") &&
-        !$(e.target).is("td.clickable_td") &&
-        !$(e.target).is("a") &&
-        !$(e.target).is("button") &&
-        !$(e.target).hasClass("label") &&
-        !$(e.target).is("li") &&
-        $(this).data("href") &&
-        !$(e.target).is("i")
+        $(e.target).closest(
+            "a, button, input, select, textarea, label, li, i, .badge, .label, .dropdown-menu, td.clickable_td, td.selectable_td",
+        ).length
     ) {
+        return;
+    }
+    if ($(this).data("href")) {
         $.ajax({
             url: $(this).data("href"),
             dataType: "html",
@@ -2674,7 +2715,7 @@ $(document).on("shown.bs.modal", ".view_modal", function (e) {
                         },
                         headers: {
                             "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr(
-                                "content"
+                                "content",
                             ),
                         },
                         success: function (file, response) {
@@ -2690,7 +2731,7 @@ $(document).on("shown.bs.modal", ".view_modal", function (e) {
             .catch((error) => {
                 console.error(
                     "Unable to initialize shipping document upload",
-                    error
+                    error,
                 );
             });
     }
@@ -2716,13 +2757,16 @@ $(document).on("submit", "form#edit_shipping_form", function (e) {
                 ) {
                     try {
                         var myDropzone = Dropzone.forElement(
-                            "#shipping_documents_dropzone"
+                            "#shipping_documents_dropzone",
                         );
                         if (myDropzone) {
                             myDropzone.processQueue();
                         }
                     } catch (error) {
-                        console.warn("Unable to process shipping dropzone", error);
+                        console.warn(
+                            "Unable to process shipping dropzone",
+                            error,
+                        );
                     }
                 }
                 if (typeof sell_table != "undefined") {
@@ -2746,14 +2790,14 @@ $(document).on(
     ".register_details_modal, .close_register_modal",
     function () {
         __currency_convert_recursively($(this));
-    }
+    },
 );
 
 function updateProfitLoss(
     start = null,
     end = null,
     location_id = null,
-    selector = null
+    selector = null,
 ) {
     if (start == null) {
         var profitLossDateFilter = $("#profit_loss_date_filter");
@@ -2794,7 +2838,9 @@ function updateProfitLoss(
         },
     });
 
-    $('.nav-tabs .nav-link.active[data-bs-toggle="tab"]').trigger("shown.bs.tab");
+    $('.nav-tabs .nav-link.active[data-bs-toggle="tab"]').trigger(
+        "shown.bs.tab",
+    );
 }
 
 function updateStockBySellingPrice(data) {
@@ -2807,11 +2853,11 @@ function updateStockBySellingPrice(data) {
             success: function (result) {
                 $("#closing_stock_by_sp").html(
                     __currency_trans_from_en(result.closing_stock_by_sp),
-                    true
+                    true,
                 );
                 $("#opening_stock_by_sp").html(
                     __currency_trans_from_en(result.opening_stock_by_sp),
-                    true
+                    true,
                 );
             },
         });
@@ -2900,7 +2946,7 @@ $(function () {
     $(".scroll").click(function () {
         $("html,body").animate(
             { scrollTop: $(".thetop").offset().top },
-            "1000"
+            "1000",
         );
         return false;
     });
@@ -3001,7 +3047,7 @@ $(document).on("click", "a.convert-draft", function (e) {
                         type: "hidden",
                         name: "_method",
                         value: "PATCH",
-                    })
+                    }),
                 )
                 .appendTo("body")
                 .trigger("submit");
@@ -3047,17 +3093,17 @@ $(document).on(
     "input#expense_final_total, #add_expense_modal_form .payment-amount",
     function () {
         calculateExpensePaymentDue();
-    }
+    },
 );
 
 function calculateExpensePaymentDue() {
     var final_total = __read_number($("input#expense_final_total"));
     var payment_amount = __read_number(
-        $("#add_expense_modal_form input.payment-amount")
+        $("#add_expense_modal_form input.payment-amount"),
     );
     var payment_due = final_total - payment_amount;
     $("#expense_payment_due").text(
-        __currency_trans_from_en(payment_due, true, false)
+        __currency_trans_from_en(payment_due, true, false),
     );
 }
 
