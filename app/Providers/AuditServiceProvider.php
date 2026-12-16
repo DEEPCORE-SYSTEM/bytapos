@@ -66,7 +66,10 @@ class AuditServiceProvider extends ServiceProvider
             }
         }
         foreach ($this->optionalModels as $model) {
-            if (class_exists($model)) {
+            // Revisar el archivo antes que class_exists: si el módulo se borró pero el
+            // classmap de Composer quedó viejo, class_exists intentaría incluir un archivo inexistente.
+            $file = base_path(str_replace('\\', '/', $model).'.php');
+            if (is_file($file) && class_exists($model)) {
                 $model::observe(AuditObserver::class);
             }
         }

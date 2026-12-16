@@ -17,7 +17,9 @@ class Kernel extends ConsoleKernel
             ->everyMinute()
             ->name(\App\Services\Monitoring\ScheduledTaskMonitor::HEARTBEAT_TASK);
 
-        $schedule->command('ecommerce:release-expired-reservations')->everyFifteenMinutes()->withoutOverlapping();
+        if (is_file(base_path('Modules/Ecommerce/Services/EcommerceOrderWorkflow.php'))) {
+            $schedule->command('ecommerce:release-expired-reservations')->everyFifteenMinutes()->withoutOverlapping();
+        }
         $schedule->command('facturacion:check-certificates --days=30')->dailyAt('08:00')->withoutOverlapping();
         if (class_exists(\Modules\SecurityAlerts\Console\SendAlerts::class)) {
             $schedule->command('security-alerts:send')->everyMinute()->withoutOverlapping();
