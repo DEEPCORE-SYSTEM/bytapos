@@ -190,6 +190,8 @@ class PurchaseController extends Controller
                 )
                 ->addColumn('payment_due', function ($row) {
                     $due = $row->final_total - $row->amount_paid;
+                    // Residuos de conversión de moneda menores a un céntimo se muestran como 0.
+                    $due = abs($due) < 0.01 ? 0 : round($due, 2);
                     $due_html = '<strong>'.__('lang_v1.purchase').':</strong> <span class="payment_due" data-orig-value="'.$due.'">'.$this->transactionUtil->num_f($due, true).'</span>';
 
                     if (! empty($row->return_exists)) {
@@ -303,19 +305,19 @@ class PurchaseController extends Controller
 
             $currency_details = $this->transactionUtil->purchaseCurrencyDetails($business_id);
 
-            $transaction_data['total_before_tax'] = $this->productUtil->num_uf($transaction_data['total_before_tax'], $currency_details) * $exchange_rate;
+            $transaction_data['total_before_tax'] = round($this->productUtil->num_uf($transaction_data['total_before_tax'], $currency_details) * $exchange_rate, 2);
 
             if ($transaction_data['discount_type'] == 'fixed') {
-                $transaction_data['discount_amount'] = $this->productUtil->num_uf($transaction_data['discount_amount'], $currency_details) * $exchange_rate;
+                $transaction_data['discount_amount'] = round($this->productUtil->num_uf($transaction_data['discount_amount'], $currency_details) * $exchange_rate, 2);
             } elseif ($transaction_data['discount_type'] == 'percentage') {
                 $transaction_data['discount_amount'] = $this->productUtil->num_uf($transaction_data['discount_amount'], $currency_details);
             } else {
                 $transaction_data['discount_amount'] = 0;
             }
 
-            $transaction_data['tax_amount'] = $this->productUtil->num_uf($transaction_data['tax_amount'], $currency_details) * $exchange_rate;
-            $transaction_data['shipping_charges'] = $this->productUtil->num_uf($transaction_data['shipping_charges'], $currency_details) * $exchange_rate;
-            $transaction_data['final_total'] = $this->productUtil->num_uf($transaction_data['final_total'], $currency_details) * $exchange_rate;
+            $transaction_data['tax_amount'] = round($this->productUtil->num_uf($transaction_data['tax_amount'], $currency_details) * $exchange_rate, 2);
+            $transaction_data['shipping_charges'] = round($this->productUtil->num_uf($transaction_data['shipping_charges'], $currency_details) * $exchange_rate, 2);
+            $transaction_data['final_total'] = round($this->productUtil->num_uf($transaction_data['final_total'], $currency_details) * $exchange_rate, 2);
 
             $transaction_data['business_id'] = $business_id;
             $transaction_data['created_by'] = $user_id;
@@ -338,22 +340,22 @@ class PurchaseController extends Controller
 
             if ($request->input('additional_expense_value_1') != '') {
                 $transaction_data['additional_expense_key_1'] = $request->input('additional_expense_key_1');
-                $transaction_data['additional_expense_value_1'] = $this->productUtil->num_uf($request->input('additional_expense_value_1'), $currency_details) * $exchange_rate;
+                $transaction_data['additional_expense_value_1'] = round($this->productUtil->num_uf($request->input('additional_expense_value_1'), $currency_details) * $exchange_rate, 2);
             }
 
             if ($request->input('additional_expense_value_2') != '') {
                 $transaction_data['additional_expense_key_2'] = $request->input('additional_expense_key_2');
-                $transaction_data['additional_expense_value_2'] = $this->productUtil->num_uf($request->input('additional_expense_value_2'), $currency_details) * $exchange_rate;
+                $transaction_data['additional_expense_value_2'] = round($this->productUtil->num_uf($request->input('additional_expense_value_2'), $currency_details) * $exchange_rate, 2);
             }
 
             if ($request->input('additional_expense_value_3') != '') {
                 $transaction_data['additional_expense_key_3'] = $request->input('additional_expense_key_3');
-                $transaction_data['additional_expense_value_3'] = $this->productUtil->num_uf($request->input('additional_expense_value_3'), $currency_details) * $exchange_rate;
+                $transaction_data['additional_expense_value_3'] = round($this->productUtil->num_uf($request->input('additional_expense_value_3'), $currency_details) * $exchange_rate, 2);
             }
 
             if ($request->input('additional_expense_value_4') != '') {
                 $transaction_data['additional_expense_key_4'] = $request->input('additional_expense_key_4');
-                $transaction_data['additional_expense_value_4'] = $this->productUtil->num_uf($request->input('additional_expense_value_4'), $currency_details) * $exchange_rate;
+                $transaction_data['additional_expense_value_4'] = round($this->productUtil->num_uf($request->input('additional_expense_value_4'), $currency_details) * $exchange_rate, 2);
             }
 
             DB::transaction(function () use (
@@ -375,7 +377,7 @@ class PurchaseController extends Controller
                 // se convierte a la moneda base con la misma tasa antes de guardarlo.
                 $payments = [];
                 foreach ((array) $request->input('payment', []) as $key => $payment) {
-                    $payment['amount'] = $this->productUtil->num_uf($payment['amount'] ?? 0, $currency_details) * $exchange_rate;
+                    $payment['amount'] = round($this->productUtil->num_uf($payment['amount'] ?? 0, $currency_details) * $exchange_rate, 2);
                     if (! empty($payment['paid_on'])) {
                         $payment['paid_on'] = $this->productUtil->uf_date($payment['paid_on'], true);
                     }
@@ -621,19 +623,19 @@ class PurchaseController extends Controller
 
             $update_data['transaction_date'] = $this->productUtil->uf_date($update_data['transaction_date'], true);
 
-            $update_data['total_before_tax'] = $this->productUtil->num_uf($update_data['total_before_tax'], $currency_details) * $exchange_rate;
+            $update_data['total_before_tax'] = round($this->productUtil->num_uf($update_data['total_before_tax'], $currency_details) * $exchange_rate, 2);
 
             if ($update_data['discount_type'] == 'fixed') {
-                $update_data['discount_amount'] = $this->productUtil->num_uf($update_data['discount_amount'], $currency_details) * $exchange_rate;
+                $update_data['discount_amount'] = round($this->productUtil->num_uf($update_data['discount_amount'], $currency_details) * $exchange_rate, 2);
             } elseif ($update_data['discount_type'] == 'percentage') {
                 $update_data['discount_amount'] = $this->productUtil->num_uf($update_data['discount_amount'], $currency_details);
             } else {
                 $update_data['discount_amount'] = 0;
             }
 
-            $update_data['tax_amount'] = $this->productUtil->num_uf($update_data['tax_amount'], $currency_details) * $exchange_rate;
-            $update_data['shipping_charges'] = $this->productUtil->num_uf($update_data['shipping_charges'], $currency_details) * $exchange_rate;
-            $update_data['final_total'] = $this->productUtil->num_uf($update_data['final_total'], $currency_details) * $exchange_rate;
+            $update_data['tax_amount'] = round($this->productUtil->num_uf($update_data['tax_amount'], $currency_details) * $exchange_rate, 2);
+            $update_data['shipping_charges'] = round($this->productUtil->num_uf($update_data['shipping_charges'], $currency_details) * $exchange_rate, 2);
+            $update_data['final_total'] = round($this->productUtil->num_uf($update_data['final_total'], $currency_details) * $exchange_rate, 2);
 
             $update_data['custom_field_1'] = $request->input('custom_field_1', null);
             $update_data['custom_field_2'] = $request->input('custom_field_2', null);
@@ -658,10 +660,10 @@ class PurchaseController extends Controller
             $update_data['additional_expense_key_3'] = $request->input('additional_expense_key_3');
             $update_data['additional_expense_key_4'] = $request->input('additional_expense_key_4');
 
-            $update_data['additional_expense_value_1'] = $request->input('additional_expense_value_1') != '' ? $this->productUtil->num_uf($request->input('additional_expense_value_1'), $currency_details) * $exchange_rate : 0;
-            $update_data['additional_expense_value_2'] = $request->input('additional_expense_value_2') != '' ? $this->productUtil->num_uf($request->input('additional_expense_value_2'), $currency_details) * $exchange_rate : 0;
-            $update_data['additional_expense_value_3'] = $request->input('additional_expense_value_3') != '' ? $this->productUtil->num_uf($request->input('additional_expense_value_3'), $currency_details) * $exchange_rate : 0;
-            $update_data['additional_expense_value_4'] = $request->input('additional_expense_value_4') != '' ? $this->productUtil->num_uf($request->input('additional_expense_value_4'), $currency_details) * $exchange_rate : 0;
+            $update_data['additional_expense_value_1'] = $request->input('additional_expense_value_1') != '' ? round($this->productUtil->num_uf($request->input('additional_expense_value_1'), $currency_details) * $exchange_rate, 2) : 0;
+            $update_data['additional_expense_value_2'] = $request->input('additional_expense_value_2') != '' ? round($this->productUtil->num_uf($request->input('additional_expense_value_2'), $currency_details) * $exchange_rate, 2) : 0;
+            $update_data['additional_expense_value_3'] = $request->input('additional_expense_value_3') != '' ? round($this->productUtil->num_uf($request->input('additional_expense_value_3'), $currency_details) * $exchange_rate, 2) : 0;
+            $update_data['additional_expense_value_4'] = $request->input('additional_expense_value_4') != '' ? round($this->productUtil->num_uf($request->input('additional_expense_value_4'), $currency_details) * $exchange_rate, 2) : 0;
 
             DB::beginTransaction();
 

@@ -2367,10 +2367,12 @@ class TransactionUtil extends Util
             $final_amount = Transaction::find($transaction_id)->final_total;
         }
 
+        // Saldos menores a 0.01 (residuos de
+        // conversión de moneda o redondeo) cuentan como pagados.
         $status = 'due';
-        if ($final_amount <= $total_paid) {
+        if (round($final_amount - $total_paid, 4) < 0.01) {
             $status = 'paid';
-        } elseif ($total_paid > 0 && $final_amount > $total_paid) {
+        } elseif ($total_paid > 0) {
             $status = 'partial';
         }
 
