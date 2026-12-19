@@ -71,7 +71,7 @@ class EnsureValidLicense
             return $next($request);
         }
 
-        return $this->deny($request, 'license_restricted', $this->restrictedMessage($status), false);
+        return $this->deny($request, 'license_restricted', self::restrictedMessage($status->reason), false);
     }
 
     private function anyBusinessExists(): bool
@@ -97,9 +97,10 @@ class EnsureValidLicense
         return response()->view('licensing.restricted', ['message' => $message], 403);
     }
 
-    private function restrictedMessage(LicenseStatus $status): string
+    /** Mensaje para el usuario según el motivo de la restricción (también lo usa el aviso del layout). */
+    public static function restrictedMessage(?string $reason): string
     {
-        return match ($status->reason) {
+        return match ($reason) {
             'expired', 'license_expired' => __('La licencia Bytahex venció. Puede consultar e imprimir, pero no registrar operaciones nuevas.'),
             'offline_grace_expired' => __('La licencia no se renueva hace demasiado tiempo (sin conexión). Conecte el servidor a internet o renueve desde Licencia.'),
             'clock_invalid' => __('La fecha del servidor es inconsistente. Corrija el reloj y renueve la licencia.'),

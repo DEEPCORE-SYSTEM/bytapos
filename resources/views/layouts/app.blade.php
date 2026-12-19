@@ -71,6 +71,7 @@
                     <input type="hidden" id="status_span" data-status="{{ session('status.success') }}"
                         data-msg="{{ session('status.msg') }}">
                 @endif
+                @include('layouts.partials.license-banner')
                 @yield('content')
                 <div class='scrolltop d-print-none'>
                     <div class='scroll icon'><i class="fas fa-angle-up"></i></div>

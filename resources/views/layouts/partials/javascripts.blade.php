@@ -199,6 +199,34 @@
             }
         });
         
+        // Si la licencia bloquea una petición AJAX (403 license_*), avisar al usuario
+        // en vez de fallar en silencio. Se limita a un aviso cada 15 s.
+        var __lastLicenseNotice = 0;
+        $(document).ajaxError(function (event, jqXHR) {
+            if (jqXHR.status !== 403) {
+                return;
+            }
+            var data = jqXHR.responseJSON;
+            if (!data && jqXHR.responseText) {
+                try { data = JSON.parse(jqXHR.responseText); } catch (e) { data = null; }
+            }
+            if (!data || typeof data.error !== 'string' || data.error.indexOf('license_') !== 0) {
+                return;
+            }
+            var now = Date.now();
+            if (now - __lastLicenseNotice < 15000) {
+                return;
+            }
+            __lastLicenseNotice = now;
+            var msg = data.message || 'La licencia Bytahex no permite esta operación.';
+            if (typeof window.toastr !== 'undefined') {
+                toastr.error(msg + ' <a href="{{ route('license.show') }}" style="text-decoration:underline">Ver licencia</a>',
+                    'Licencia restringida', { timeOut: 10000, extendedTimeOut: 5000, escapeHtml: false });
+            } else {
+                alert(msg);
+            }
+        });
+
         // Mostrar un error útil sin reemplazar la pantalla con la alerta técnica de DataTables.
         if (typeof $.fn.dataTable !== 'undefined') {
             $.fn.dataTable.ext.errMode = function (settings, techNote, message) {

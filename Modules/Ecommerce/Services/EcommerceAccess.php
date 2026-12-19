@@ -37,7 +37,9 @@ class EcommerceAccess
             'default_order_status', 'default_location_id', 'enabled_location_ids',
         ],
         self::SETTINGS_DESIGN => [
-            'hero_title', 'store_tagline', 'hero_subtitle', 'store_notice', 'hero_banners',
+            'hero_title', 'store_tagline', 'hero_subtitle', 'store_notice', 'hero_banners', 'hero_style',
+            'landing_theme_preset', 'landing_bg_color', 'landing_accent_color', 'landing_accent_secondary',
+            'landing_sections', 'landing_content',
         ],
         self::SETTINGS_COMMERCIAL => [
             'enable_free_shipping_bar', 'free_shipping_threshold', 'enable_whatsapp_buy_button',

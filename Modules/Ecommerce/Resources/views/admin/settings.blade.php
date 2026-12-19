@@ -104,6 +104,11 @@
                             <i class="fas fa-headset me-1"></i> 5. Contacto & Redes
                         </button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold text-nowrap px-3 py-2 text-primary" id="tab-landing-btn" data-bs-toggle="pill" data-bs-target="#tab-landing" type="button" role="tab" aria-controls="tab-landing" aria-selected="false">
+                            <i class="fas fa-palette me-1"></i> 6. Landing & Colores
+                        </button>
+                    </li>
                 </ul>
 
                 {{-- TABS CONTENT CONTAINER --}}
@@ -281,6 +286,52 @@
                                             placeholder="Ejemplo: Horario de atención extendido por temporada de fin de mes. Envíos programados en 24 horas.">{{ old('store_notice', $settings['store_notice']) }}</textarea>
                                         <small class="text-muted">Mensaje informativo o de promociones especiales para los compradores.</small>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Estilo visual del Hero de la Portada --}}
+                        @php
+                            $selectedHeroStyle = old('hero_style', $settings['hero_style'] ?? 'orbital');
+                            $heroStyleCards = $heroStyleOptions ?? [
+                                'orbital' => ['label' => 'Horizonte Vivo', 'badge' => 'Recomendado', 'description' => 'Arco planetario luminoso, constelación interactiva, titular monumental y lente panorámica curva de tus especialidades.'],
+                                'eclipse' => ['label' => 'Eclipse Cinemático', 'badge' => 'Alto impacto', 'description' => 'Gran arco curvo luminoso con halo dinámico y selector en cápsulas de los pilares tecnológicos de tu empresa.'],
+                                'aurora' => ['label' => 'Aurora Fluida', 'badge' => 'Vanguardia', 'description' => 'Composición escultórica de doble óvalo con auroras animadas, ondas topográficas y parallax suave al cursor.'],
+                            ];
+                        @endphp
+                        <div class="card border-0 shadow-sm mb-3">
+                            <div class="card-header bg-white py-3">
+                                <h3 class="card-title fs-6 fw-bold mb-0 text-dark">
+                                    <i class="fas fa-bolt text-info me-2"></i> Diseño del Hero Principal
+                                </h3>
+                                <p class="text-muted small mb-0">
+                                    Elige entre los 3 estilos orgánicos y corporativos para la portada de tu empresa o previsualízalos en vivo antes de guardar.
+                                </p>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3">
+                                    @foreach ($heroStyleCards as $styleKey => $styleMeta)
+                                        @php $isChecked = $selectedHeroStyle === $styleKey; @endphp
+                                        <div class="col-md-4">
+                                            <label for="hero_style_{{ $styleKey }}" class="d-block h-100 border rounded-3 p-3 cursor-pointer {{ $isChecked ? 'border-primary bg-primary bg-opacity-10' : 'bg-light' }}" style="cursor: pointer;">
+                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                    <div class="form-check mb-0">
+                                                        <input class="form-check-input" type="radio" name="hero_style" id="hero_style_{{ $styleKey }}" value="{{ $styleKey }}" {{ $isChecked ? 'checked' : '' }}>
+                                                        <span class="form-check-label fw-bold text-dark">{{ $styleMeta['label'] }}</span>
+                                                    </div>
+                                                    <span class="badge {{ $styleKey === 'orbital' ? 'bg-info text-dark' : ($styleKey === 'eclipse' ? 'bg-dark' : 'bg-primary') }} rounded-pill">
+                                                        {{ $styleMeta['badge'] }}
+                                                    </span>
+                                                </div>
+                                                <p class="small text-muted mb-2">{{ $styleMeta['description'] }}</p>
+                                                @if(!empty($primaryStoreUrl))
+                                                    <a href="{{ $primaryStoreUrl }}?hero={{ $styleKey }}" target="_blank" rel="noopener" class="small fw-semibold text-decoration-none">
+                                                        <i class="fas fa-eye me-1"></i> Previsualizar en vivo
+                                                    </a>
+                                                @endif
+                                            </label>
+                                        </div>
+                                    @endforeach
                                 </div>
                             </div>
                         </div>
@@ -597,6 +648,11 @@
                         </div>
                         </fieldset>
                     </div>
+
+                    {{-- ═══════════════════════════════════════════════════
+                         TAB 6: LANDING & COLORES (100% EDITABLE)
+                    ════════════════════════════════════════════════════ --}}
+                    @include('ecommerce::admin.partials.landing-settings-tab')
 
                 </div>
 

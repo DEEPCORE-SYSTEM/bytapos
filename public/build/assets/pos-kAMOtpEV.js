@@ -301,6 +301,22 @@ $(document).ready(function () {
             }
             return row.appendTo(ul);
         };
+
+        // Mantener la lista de resultados alineada con el cuadro de búsqueda:
+        // jQuery UI la ensancha según el texto más largo y se sale por la derecha.
+        var posSearchGroup = $("#search_product").closest(".input-group");
+        var posSearchAnchor = posSearchGroup.length ? posSearchGroup : $("#search_product");
+        $("#search_product").autocomplete("option", "position", {
+            my: "left top",
+            at: "left bottom",
+            of: posSearchAnchor,
+            collision: "none",
+        });
+        $("#search_product").autocomplete("instance")._resizeMenu = function () {
+            this.menu.element
+                .addClass("pos-search-menu")
+                .outerWidth(posSearchAnchor.outerWidth());
+        };
     }
 
     //Update line total and check for quantity not greater than max quantity

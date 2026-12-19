@@ -186,7 +186,7 @@
     ]
   },
   "resources/legacy/css/app.css": {
-    "file": "assets/app-Cnvk-9vh.css",
+    "file": "assets/app-BEaoEg1V.css",
     "src": "resources/legacy/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -263,7 +263,7 @@
     "src": "resources/legacy/js/payment.js"
   },
   "resources/legacy/js/pos.js": {
-    "file": "assets/pos-DRJu5TPr.js",
+    "file": "assets/pos-kAMOtpEV.js",
     "src": "resources/legacy/js/pos.js"
   },
   "resources/legacy/js/printer.js": {

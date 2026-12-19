@@ -25,7 +25,4 @@
         @include('ecommerce::storefront.partials.ai-section')
     @endif
 
-    {{-- 6. Pilares de Confianza y Garantía (Justo antes del footer) --}}
-    @include('ecommerce::storefront.partials.benefits')
-
 @endsection

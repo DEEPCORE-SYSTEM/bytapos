@@ -127,6 +127,106 @@ class StorefrontController extends Controller
         ]);
     }
 
+    public function landing(Request $request, $business_id)
+    {
+        [$business, $location, $settings] = $this->resolveStorefront($business_id);
+        $allowOverselling = $this->ecommerceUtil->allowsOverselling($business);
+        $automation = $this->buildAutomationMeta((int) $business->id, $settings, $allowOverselling);
+        $cart = $this->getCart($business_id);
+
+        $heroStyleOptions = $this->ecommerceUtil->heroStyleOptions();
+        $allowedStyles = array_keys($heroStyleOptions);
+        $requestedHero = strtolower(trim((string) $request->query('hero', '')));
+        $isHeroPreview = in_array($requestedHero, $allowedStyles, true);
+        $configuredStyle = (string) ($settings['hero_style'] ?? 'orbital');
+        $heroStyle = $isHeroPreview
+            ? $requestedHero
+            : (in_array($configuredStyle, $allowedStyles, true) ? $configuredStyle : 'orbital');
+
+        $themePresets = $this->ecommerceUtil->landingThemePresets();
+        $requestedTheme = strtolower(trim((string) $request->query('theme', '')));
+        if (array_key_exists($requestedTheme, $themePresets)) {
+            $bgHex = $themePresets[$requestedTheme]['bg'];
+            $accentHex = $themePresets[$requestedTheme]['accent'];
+            $secondaryHex = $themePresets[$requestedTheme]['secondary'];
+            $activePreset = $requestedTheme;
+        } else {
+            $bgHex = $settings['landing_bg_color'] ?? '#040711';
+            $accentHex = $settings['landing_accent_color'] ?? '#22d3ee';
+            $secondaryHex = $settings['landing_accent_secondary'] ?? '#2563eb';
+            $activePreset = $settings['landing_theme_preset'] ?? 'cyan';
+        }
+
+        $landingTheme = [
+            'preset' => $activePreset,
+            'bg' => $bgHex,
+            'bgRgb' => $this->ecommerceUtil->hexToRgbString($bgHex),
+            'accent' => $accentHex,
+            'accentRgb' => $this->ecommerceUtil->hexToRgbString($accentHex),
+            'accentInk' => $this->ecommerceUtil->readableInkForHex($accentHex),
+            'secondary' => $secondaryHex,
+            'secondaryRgb' => $this->ecommerceUtil->hexToRgbString($secondaryHex),
+        ];
+
+        $landingContent = $this->ecommerceUtil->resolveLandingContent($settings);
+        foreach ($landingContent['hero']['scenes'] as &$scene) {
+            $scene['imageUrl'] = $this->ecommerceUtil->resolveLandingImageUrl($scene['image'] ?? null);
+        }
+        unset($scene);
+        foreach ($landingContent['portfolio']['items'] as &$pItem) {
+            $pItem['imageUrl'] = $this->ecommerceUtil->resolveLandingImageUrl($pItem['image'] ?? null);
+        }
+        unset($pItem);
+        $landingContent['showroom']['imageUrls'] = array_map(
+            fn ($img) => $this->ecommerceUtil->resolveLandingImageUrl($img),
+            $landingContent['showroom']['images'] ?? []
+        );
+        $landingContent['about']['imageUrl'] = $this->ecommerceUtil->resolveLandingImageUrl($landingContent['about']['image'] ?? null);
+        foreach ($landingContent['location']['items'] as &$lItem) {
+            $lItem['imageUrl'] = $this->ecommerceUtil->resolveLandingImageUrl($lItem['image'] ?? null);
+        }
+        unset($lItem);
+        $landingContent['interactive']['beforeImageUrl'] = $this->ecommerceUtil->resolveLandingImageUrl($landingContent['interactive']['before_image'] ?? null);
+        $landingContent['interactive']['afterImageUrl'] = $this->ecommerceUtil->resolveLandingImageUrl($landingContent['interactive']['after_image'] ?? null);
+
+        $frontendData = array_merge(
+            $this->buildCommonFrontendPayload(
+                $business,
+                $location,
+                $settings,
+                $automation,
+                $cart,
+                'landing'
+            ),
+            [
+                'heroStyle' => $heroStyle,
+                'heroStylePreview' => $isHeroPreview,
+                'heroStyles' => $heroStyleOptions,
+                'landingTheme' => $landingTheme,
+                'landingThemePresets' => $themePresets,
+                'landingSections' => $settings['landing_sections'] ?? $this->ecommerceUtil->defaultSettings()['landing_sections'],
+                'landingContent' => $landingContent,
+                'hero' => [
+                    'title' => $settings['hero_title'] ?: null,
+                    'subtitle' => $settings['hero_subtitle'] ?: null,
+                ],
+                'heroBanners' => collect($settings['hero_banners'] ?? [])
+                    ->map(fn ($banner) => [
+                        'url' => asset($banner['image']),
+                        'link' => $banner['link'] ?? null,
+                        'alt' => $banner['alt'] ?: $business->name,
+                    ])
+                    ->values()
+                    ->all(),
+            ]
+        );
+
+        return view('ecommerce::storefront.landing.index', [
+            'pageTitle' => $business->name.' | Landing',
+            'frontendData' => $frontendData,
+        ]);
+    }
+
     public function show($business_id, $product_id)
     {
         [$business, $location, $settings] = $this->resolveStorefront($business_id);

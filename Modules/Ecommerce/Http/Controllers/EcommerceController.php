@@ -145,6 +145,9 @@ class EcommerceController extends Controller
             ->orderBy('name')
             ->get();
         $statusOptions = $this->ecommerceUtil->orderStatusOptions();
+        $heroStyleOptions = $this->ecommerceUtil->heroStyleOptions();
+        $landingThemePresets = $this->ecommerceUtil->landingThemePresets();
+        $landingContent = $this->ecommerceUtil->resolveLandingContent($settings);
 
         $user = auth()->user();
         $settingsAccess = [];
@@ -152,7 +155,16 @@ class EcommerceController extends Controller
             $settingsAccess[$permission] = EcommerceAccess::can($user, $permission);
         }
 
-        return view('ecommerce::admin.settings', compact('business', 'settings', 'locations', 'statusOptions', 'settingsAccess'));
+        return view('ecommerce::admin.settings', compact(
+            'business',
+            'settings',
+            'locations',
+            'statusOptions',
+            'heroStyleOptions',
+            'landingThemePresets',
+            'landingContent',
+            'settingsAccess'
+        ));
     }
 
     public function updateSettings(Request $request)
@@ -182,6 +194,15 @@ class EcommerceController extends Controller
         $validated = $request->validate([
             'hero_title' => 'nullable|string|max:120',
             'hero_subtitle' => 'nullable|string|max:300',
+            'hero_style' => ['nullable', Rule::in(array_keys($this->ecommerceUtil->heroStyleOptions()))],
+            'landing_theme_preset' => ['nullable', Rule::in(array_merge(array_keys($this->ecommerceUtil->landingThemePresets()), ['custom']))],
+            'landing_bg_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'landing_accent_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'landing_accent_secondary' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'landing_sections' => 'nullable|array',
+            'landing_content' => 'nullable|array',
+            'landing_uploads' => 'nullable|array',
+            'landing_uploads.*' => 'nullable',
             'store_tagline' => 'nullable|string|max:160',
             'store_notice' => 'nullable|string|max:1000',
             'facebook_url' => 'nullable|url|max:255',
@@ -225,18 +246,34 @@ class EcommerceController extends Controller
             $defaultLocationId = null;
         }
 
+        $canEditDesign = in_array(EcommerceAccess::SETTINGS_DESIGN, $allowedSettings, true);
+        $landingSectionsInput = (array) $request->input('landing_sections', []);
+        $landingSections = [];
+        foreach (array_keys($this->ecommerceUtil->defaultSettings()['landing_sections']) as $sectionKey) {
+            $landingSections[$sectionKey] = ! empty($landingSectionsInput[$sectionKey]);
+        }
+
         $newSettings = [
             'enabled' => $request->boolean('enabled'),
             'show_out_of_stock_products' => $request->boolean('show_out_of_stock_products'),
             'hero_title' => $validated['hero_title'] ?? null,
             'hero_subtitle' => $validated['hero_subtitle'] ?? null,
+            'hero_style' => $validated['hero_style'] ?? ($this->ecommerceUtil->defaultSettings()['hero_style']),
+            'landing_theme_preset' => $validated['landing_theme_preset'] ?? 'cyan',
+            'landing_bg_color' => $validated['landing_bg_color'] ?? '#040711',
+            'landing_accent_color' => $validated['landing_accent_color'] ?? '#22d3ee',
+            'landing_accent_secondary' => $validated['landing_accent_secondary'] ?? '#2563eb',
+            'landing_sections' => $landingSections,
+            'landing_content' => $canEditDesign
+                ? $this->saveLandingContent($request, $businessId)
+                : null,
             'store_tagline' => $validated['store_tagline'] ?? null,
             'store_notice' => $validated['store_notice'] ?? null,
             'facebook_url' => $validated['facebook_url'] ?? null,
             'contact_phone' => $validated['contact_phone'] ?? null,
             'contact_email' => $validated['contact_email'] ?? null,
             'whatsapp_number' => $validated['whatsapp_number'] ?? null,
-            'hero_banners' => in_array(EcommerceAccess::SETTINGS_DESIGN, $allowedSettings, true)
+            'hero_banners' => $canEditDesign
                 ? $this->saveHeroBanners($request, $businessId)
                 : null,
             'order_prefix' => $validated['order_prefix'] ?? null,
@@ -325,6 +362,127 @@ class EcommerceController extends Controller
         if (str_starts_with($image, $directory.'/') && ! str_contains($image, '..') && is_file(public_path($image))) {
             @unlink(public_path($image));
         }
+    }
+
+    /**
+     * Guarda textos, listas e imágenes editables del landing en ecom_settings.landing_content.
+     * Las imágenes subidas se almacenan en public/uploads/ecommerce_landing/{businessId}.
+     */
+    private function saveLandingContent(Request $request, int $businessId): array
+    {
+        $currentSettings = $this->ecommerceUtil->getSettings($businessId);
+        $current = $this->ecommerceUtil->resolveLandingContent($currentSettings);
+        $input = (array) $request->input('landing_content', []);
+        $directory = 'uploads/ecommerce_landing/'.$businessId;
+
+        // Procesar texto de viñetas/opciones ingresadas por líneas en textarea
+        if (isset($input['showroom']['bullets_text']) && is_string($input['showroom']['bullets_text'])) {
+            $input['showroom']['bullets'] = preg_split('/\r\n|\r|\n/', $input['showroom']['bullets_text']);
+            unset($input['showroom']['bullets_text']);
+        }
+        if (isset($input['about']['bullets_text']) && is_string($input['about']['bullets_text'])) {
+            $input['about']['bullets'] = preg_split('/\r\n|\r|\n/', $input['about']['bullets_text']);
+            unset($input['about']['bullets_text']);
+        }
+        if (isset($input['interactive']['quote_options_text']) && is_string($input['interactive']['quote_options_text'])) {
+            $input['interactive']['quote_options'] = preg_split('/\r\n|\r|\n/', $input['interactive']['quote_options_text']);
+            unset($input['interactive']['quote_options_text']);
+        }
+
+        // Subida de imágenes del Hero (4 escenas)
+        foreach ($current['hero']['scenes'] as $i => $scene) {
+            $existing = $scene['image'] ?? null;
+            $uploaded = $this->storeLandingUploadedImage($request->file("landing_uploads.hero_scenes.$i"), $directory, $existing);
+            if ($uploaded) {
+                $input['hero']['scenes'][$i]['image'] = $uploaded;
+            } elseif (empty($input['hero']['scenes'][$i]['image'])) {
+                $input['hero']['scenes'][$i]['image'] = $existing;
+            }
+        }
+
+        // Subida de imágenes de Portafolio (5 proyectos)
+        foreach ($current['portfolio']['items'] as $i => $item) {
+            $existing = $item['image'] ?? null;
+            $uploaded = $this->storeLandingUploadedImage($request->file("landing_uploads.portfolio.$i"), $directory, $existing);
+            if ($uploaded) {
+                $input['portfolio']['items'][$i]['image'] = $uploaded;
+            } elseif (empty($input['portfolio']['items'][$i]['image'])) {
+                $input['portfolio']['items'][$i]['image'] = $existing;
+            }
+        }
+
+        // Subida de imágenes de Showroom (2 imágenes)
+        foreach ($current['showroom']['images'] as $i => $img) {
+            $uploaded = $this->storeLandingUploadedImage($request->file("landing_uploads.showroom.$i"), $directory, $img);
+            if ($uploaded) {
+                $input['showroom']['images'][$i] = $uploaded;
+            } elseif (empty($input['showroom']['images'][$i])) {
+                $input['showroom']['images'][$i] = $img;
+            }
+        }
+
+        // Imagen de Nosotros
+        $aboutExisting = $current['about']['image'] ?? null;
+        $aboutUploaded = $this->storeLandingUploadedImage($request->file('landing_uploads.about'), $directory, $aboutExisting);
+        if ($aboutUploaded) {
+            $input['about']['image'] = $aboutUploaded;
+        } elseif (empty($input['about']['image'])) {
+            $input['about']['image'] = $aboutExisting;
+        }
+
+        // Imágenes de Ubicación (3 instalaciones)
+        foreach ($current['location']['items'] as $i => $item) {
+            $existing = $item['image'] ?? null;
+            $uploaded = $this->storeLandingUploadedImage($request->file("landing_uploads.location.$i"), $directory, $existing);
+            if ($uploaded) {
+                $input['location']['items'][$i]['image'] = $uploaded;
+            } elseif (empty($input['location']['items'][$i]['image'])) {
+                $input['location']['items'][$i]['image'] = $existing;
+            }
+        }
+
+        // Imágenes de Antes y Después
+        foreach (['before_image' => 'before', 'after_image' => 'after'] as $field => $uploadKey) {
+            $existing = $current['interactive'][$field] ?? null;
+            $uploaded = $this->storeLandingUploadedImage($request->file("landing_uploads.$uploadKey"), $directory, $existing);
+            if ($uploaded) {
+                $input['interactive'][$field] = $uploaded;
+            } elseif (empty($input['interactive'][$field])) {
+                $input['interactive'][$field] = $existing;
+            }
+        }
+
+        return $this->ecommerceUtil->resolveLandingContent(['landing_content' => $input]);
+    }
+
+    private function storeLandingUploadedImage($file, string $directory, ?string $previousImage): ?string
+    {
+        if (! $file || ! $file->isValid()) {
+            return null;
+        }
+
+        $extension = strtolower((string) ($file->guessExtension() ?: $file->getClientOriginalExtension()));
+        $extension = $extension === 'jpeg' ? 'jpg' : $extension;
+        if (! in_array($extension, ['jpg', 'png', 'webp'], true)) {
+            return null;
+        }
+        if ($file->getSize() > 4 * 1024 * 1024) {
+            return null;
+        }
+
+        $dest = public_path($directory);
+        if (! is_dir($dest)) {
+            @mkdir($dest, 0755, true);
+        }
+
+        $name = Str::uuid().'.'.$extension;
+        $file->move($dest, $name);
+
+        if ($previousImage) {
+            $this->deleteBannerFile($previousImage, $directory);
+        }
+
+        return $directory.'/'.$name;
     }
 
     private function authorizeAccess(array $abilities = [])

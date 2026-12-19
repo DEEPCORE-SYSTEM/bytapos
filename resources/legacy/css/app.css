@@ -210,6 +210,17 @@
     overflow-x: hidden;
 }
 
+/* Resultados del buscador del POS: mismo ancho que el cuadro, el texto largo baja de línea. */
+.ui-autocomplete.pos-search-menu {
+    box-sizing: border-box;
+    max-width: calc(100vw - 16px);
+}
+
+.ui-autocomplete.pos-search-menu .ui-menu-item div {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .auth-modern-page {
     position: relative;
     min-height: 100vh;

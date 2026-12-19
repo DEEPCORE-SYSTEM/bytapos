@@ -12,7 +12,7 @@ Route::group([
     'middleware' => ['module.installed:Ecommerce', 'subscription.module:ecommerce_module,business_id', 'license.module:ecommerce'],
     'namespace' => '\Modules\Ecommerce\Http\Controllers',
 ], function () {
-    Route::get('/shop/{business_id}', 'StorefrontController@index')->name('ecommerce.storefront');
+    Route::get('/shop/{business_id}', 'StorefrontController@landing')->name('ecommerce.storefront');
     Route::get('/shop/{business_id}/ingresar', 'StorefrontController@loginPage')->name('ecommerce.storefront.login');
     Route::get('/shop/{business_id}/registro', 'StorefrontController@registerPage')->name('ecommerce.storefront.register');
     Route::get('/shop/{business_id}/product/{product_id}', 'StorefrontController@show')->name('ecommerce.product.show');
