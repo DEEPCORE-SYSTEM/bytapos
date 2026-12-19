@@ -290,7 +290,6 @@
                                 <img src="{{ $pillar['image'] }}" alt="{{ $pillar['label'] }} - {{ $brandName }}" @if ($idx === 0) fetchpriority="high" @else loading="lazy" @endif>
                             </div>
                         @endforeach
-                        <span class="he-dome-tag" data-ec-tag>{{ $heroBadgeText }}</span>
                     </div>
                 </div>
             </div>

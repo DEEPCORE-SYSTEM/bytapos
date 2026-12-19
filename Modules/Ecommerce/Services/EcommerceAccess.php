@@ -50,7 +50,7 @@ class EcommerceAccess
             'payment_bank_details', 'payment_instructions',
         ],
         self::SETTINGS_CONTACT => [
-            'whatsapp_number', 'contact_phone', 'contact_email', 'facebook_url',
+            'whatsapp_number', 'contact_phone', 'contact_email', 'store_hours', 'facebook_url',
         ],
     ];
 

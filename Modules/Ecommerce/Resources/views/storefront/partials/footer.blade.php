@@ -199,10 +199,12 @@
                             </a>
                         </li>
                     @endif
-                    <li style="display: flex; gap: 10px; align-items: center;">
-                        <i data-lucide="clock" style="width: 16px; height: 16px; color: #0284c7; flex-shrink: 0;"></i>
-                        <span style="color: #9ca3af;">Lunes a Sábado: 8:00 AM - 7:00 PM</span>
-                    </li>
+                    @if(!empty($biz['hours']))
+                        <li style="display: flex; gap: 10px; align-items: center;">
+                            <i data-lucide="clock" style="width: 16px; height: 16px; color: #0284c7; flex-shrink: 0;"></i>
+                            <span style="color: #9ca3af;">{{ $biz['hours'] }}</span>
+                        </li>
+                    @endif
                 </ul>
             </div>
 
@@ -212,19 +214,19 @@
         <div style="border-top: 1px solid #1f2937; margin-top: 40px; padding-top: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 0.75rem; color: #6b7280;">
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span>
-                    © {{ date('Y') }} <strong style="color: #d1d5db; font-weight: 700;">{{ $brandName }}</strong>. Todos los derechos reservados. Tienda Oficial Online.
+                    © {{ date('Y') }} <strong style="color: #d1d5db; font-weight: 700;">{{ $brandName }}</strong>. Todos los derechos reservados.
                 </span>
             </div>
 
-            {{-- Payment Badges --}}
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <span style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: #9ca3af; margin-right: 2px;">Medios de Pago:</span>
-                <span style="padding: 3px 10px; border-radius: 4px; background: #1f2937; border: 1px solid #374151; color: #ffffff; font-weight: 700; font-size: 0.7rem;">Visa / MC</span>
-                <span style="padding: 3px 10px; border-radius: 4px; background: #1f2937; border: 1px solid #374151; color: #ffffff; font-weight: 700; font-size: 0.7rem;">Yape</span>
-                <span style="padding: 3px 10px; border-radius: 4px; background: #1f2937; border: 1px solid #374151; color: #ffffff; font-weight: 700; font-size: 0.7rem;">Plin</span>
-                <span style="padding: 3px 10px; border-radius: 4px; background: #1f2937; border: 1px solid #374151; color: #ffffff; font-weight: 700; font-size: 0.7rem;">Transferencia</span>
-                <span style="padding: 3px 10px; border-radius: 4px; background: #1f2937; border: 1px solid #374151; color: #ffffff; font-weight: 700; font-size: 0.7rem;">Contraentrega</span>
-            </div>
+            {{-- Medios de pago: solo los configurados en Ecommerce → Configuración → Pagos --}}
+            @if(!empty($biz['paymentMethods']))
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <span style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: #9ca3af; margin-right: 2px;">Medios de Pago:</span>
+                    @foreach($biz['paymentMethods'] as $methodLabel)
+                        <span style="padding: 3px 10px; border-radius: 4px; background: #1f2937; border: 1px solid #374151; color: #ffffff; font-weight: 700; font-size: 0.7rem;">{{ $methodLabel }}</span>
+                    @endforeach
+                </div>
+            @endif
 
             <div style="display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap;">
                 <a href="{{ url('/libro-de-reclamaciones') }}" style="display: inline-flex; align-items: center; gap: 6px; color: #9ca3af; text-decoration: none; font-weight: 600;" onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#9ca3af'">

@@ -129,8 +129,8 @@
                     <div class="accordion-body">
                         <div class="row g-3 mb-3">
                             <div class="col-md-12">
-                                <label class="form-label fw-bold small">Etiqueta Superior (Eyebrow)</label>
-                                <input type="text" class="form-control form-control-sm" name="landing_content[hero][eyebrow]" value="{{ $lc['hero']['eyebrow'] ?? '' }}" placeholder="Ej: {{ $business->name }} · Soluciones Tecnológicas · Perú (vacío = automático)">
+                                <label class="form-label fw-bold small">Etiqueta Superior (opcional)</label>
+                                <input type="text" class="form-control form-control-sm" name="landing_content[hero][eyebrow]" value="{{ $lc['hero']['eyebrow'] ?? '' }}" placeholder="Opcional (si lo dejas vacío no se muestra)">
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label fw-bold small">Botón Principal (Texto)</label>

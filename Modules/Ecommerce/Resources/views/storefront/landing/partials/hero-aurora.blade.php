@@ -67,12 +67,13 @@
         box-shadow: 0 0 14px var(--accent);
     }
     .ha-title {
-        margin-top: 22px;
+        margin-top: 0;
         font-family: "Space Grotesk", sans-serif;
         font-size: clamp(42px, 5.6vw, 74px);
         line-height: 1.04;
         letter-spacing: -.045em;
     }
+    .ha-badge + .ha-title { margin-top: 20px; }
     .ha-title span {
         background: linear-gradient(95deg, var(--accent) 0%, #ffffff 70%);
         -webkit-background-clip: text;
@@ -258,7 +259,9 @@
 
     <div class="container ha-grid">
         <div>
-            <span class="ha-badge"><i></i>{{ $heroBadgeText }}</span>
+            @if ($heroBadgeText !== '')
+                <span class="ha-badge"><i></i>{{ $heroBadgeText }}</span>
+            @endif
             <h1 class="ha-title">
                 @if ($heroTitle)
                     {{ $heroTitle }}

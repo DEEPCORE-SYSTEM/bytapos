@@ -644,6 +644,25 @@ class StorefrontController extends Controller
             $priceFilter = '';
         }
 
+        // Rango de precios libre (mínimo / máximo escritos por el cliente).
+        $parsePrice = function ($value): ?float {
+            $value = str_replace(',', '.', trim((string) $value));
+
+            return is_numeric($value) && (float) $value >= 0 ? (float) $value : null;
+        };
+        $priceMinInput = $parsePrice($request->input('price_min'));
+        $priceMaxInput = $parsePrice($request->input('price_max'));
+        if ($priceMinInput !== null && $priceMaxInput !== null && $priceMinInput > $priceMaxInput) {
+            [$priceMinInput, $priceMaxInput] = [$priceMaxInput, $priceMinInput];
+        }
+        if ($priceMinInput !== null || $priceMaxInput !== null) {
+            $products = $products->filter(function ($p) use ($productPrice, $priceMinInput, $priceMaxInput) {
+                $price = $productPrice($p);
+
+                return ($priceMinInput === null || $price >= $priceMinInput) && ($priceMaxInput === null || $price <= $priceMaxInput);
+            })->values();
+        }
+
         $sort = (string) $request->input('sort', 'default');
         if (! empty($settings['enable_catalog_sorting'])) {
             if ($sort === 'newest') {
@@ -702,6 +721,8 @@ class StorefrontController extends Controller
                         'categoryId' => $request->filled('category_id') ? (int) $request->input('category_id') : null,
                         'brandId' => $brandId,
                         'price' => $priceFilter,
+                        'priceMin' => $priceMinInput,
+                        'priceMax' => $priceMaxInput,
                         'sort' => $sort,
                     ],
                     'brands' => $brandOptions->map(fn ($name, $id) => ['id' => (int) $id, 'name' => $name])->values()->all(),
@@ -1670,6 +1691,21 @@ class StorefrontController extends Controller
         return $ranges;
     }
 
+    /**
+     * Dirección de la sucursal para la tienda: "Referencia, Ciudad, Departamento, País, CP",
+     * sin campos vacíos y sin valores que no son dirección (p. ej. un correo en Referencia).
+     */
+    private function storefrontAddress($location): string
+    {
+        $parts = collect([$location->landmark, $location->city, $location->state, $location->country, $location->zip_code])
+            ->map(fn ($part) => trim(preg_replace('/\s+/', ' ', strip_tags((string) $part))))
+            ->filter(fn ($part) => $part !== '' && ! str_contains($part, '@'))
+            ->unique()
+            ->values();
+
+        return $parts->isNotEmpty() ? $parts->implode(', ') : (string) $location->name;
+    }
+
     private function productHasAvailableStock(Product $product, bool $allowOverselling = false): bool
     {
         if ($allowOverselling || empty($product->enable_stock)) {
@@ -2077,12 +2113,17 @@ class StorefrontController extends Controller
                 'logo' => ! empty($business->logo) ? asset('uploads/business_logos/'.$business->logo) : null,
                 'locationName' => $location->name,
                 'subtitle' => ! empty($settings['store_tagline']) ? $settings['store_tagline'] : __('ecommerce::lang.brand_description'),
-                'address' => ! empty($location->location_address)
-                    ? trim(preg_replace('/\s+/', ' ', strip_tags($location->location_address)))
-                    : $location->name,
+                'address' => $this->storefrontAddress($location),
                 'contactPhone' => $contactPhone,
                 'contactPhoneUrl' => $contactPhoneUrl,
                 'contactEmail' => $settings['contact_email'] ?? null,
+                'hours' => $settings['store_hours'] ?? null,
+                // Solo los medios que el checkout acepta de verdad (sin "coordinar con el vendedor").
+                'paymentMethods' => collect($this->ecommerceUtil->availablePaymentMethods($settings))
+                    ->except('coordinate')
+                    ->pluck('label')
+                    ->values()
+                    ->all(),
                 'whatsAppUrl' => ! empty($whatsAppNumber) ? 'https://wa.me/'.$whatsAppNumber : null,
                 'whatsAppLabel' => $settings['whatsapp_number'] ?? null,
                 'facebookUrl' => ! empty($settings['facebook_url']) ? $settings['facebook_url'] : null,

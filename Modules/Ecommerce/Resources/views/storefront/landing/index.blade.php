@@ -42,15 +42,7 @@
 
     $heroTitle = $hero['title'] ?? null;
     $heroSubtitle = $hero['subtitle'] ?? null;
-    $customEyebrow = trim((string) ($heroContent['eyebrow'] ?? ''));
-    $cleanLocationName = trim((string) ($business['locationName'] ?? ''));
-    if ($customEyebrow !== '') {
-        $heroBadgeText = $customEyebrow;
-    } elseif ($cleanLocationName !== '' && !str_contains($cleanLocationName, '@') && mb_strlen($cleanLocationName) <= 42) {
-        $heroBadgeText = $brandName.' · '.$cleanLocationName.' · Soluciones Tecnológicas';
-    } else {
-        $heroBadgeText = $brandName.' · Soluciones Tecnológicas';
-    }
+    $heroBadgeText = trim((string) ($heroContent['eyebrow'] ?? ''));
     $heroCtaPrimaryLabel = $heroContent['cta_primary_label'] ?? 'Ver Nuestros Trabajos';
     $heroCtaPrimaryUrl = $heroContent['cta_primary_url'] ?? '#portafolio';
     $heroCtaSecondaryLabel = $heroContent['cta_secondary_label'] ?? 'Conocer Servicios';

@@ -18,7 +18,7 @@
 <span class="input-group-text">
 <i class="fa fa-calendar"></i>
 </span>
-<input type="text" name="transaction_date" id="transaction_date" class="form-control form-control-sm" value="{{ format_datetime($sell_transfer->transaction_date) }}" readonly required>
+<input type="text" name="transaction_date" id="transaction_date" class="form-control form-control-sm" value="{{ format_date($sell_transfer->transaction_date, true) }}" readonly required>
 </div>
 </div>
 </div>

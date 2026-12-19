@@ -208,6 +208,7 @@ class EcommerceController extends Controller
             'facebook_url' => 'nullable|url|max:255',
             'contact_phone' => 'nullable|string|max:50',
             'contact_email' => 'nullable|email|max:255',
+            'store_hours' => 'nullable|string|max:120',
             'whatsapp_number' => 'nullable|string|max:50',
             'banners' => 'nullable|array|max:'.EcommerceUtil::MAX_HERO_BANNERS,
             'banners.*.link' => 'nullable|string|max:500',
@@ -272,6 +273,7 @@ class EcommerceController extends Controller
             'facebook_url' => $validated['facebook_url'] ?? null,
             'contact_phone' => $validated['contact_phone'] ?? null,
             'contact_email' => $validated['contact_email'] ?? null,
+            'store_hours' => $validated['store_hours'] ?? null,
             'whatsapp_number' => $validated['whatsapp_number'] ?? null,
             'hero_banners' => $canEditDesign
                 ? $this->saveHeroBanners($request, $businessId)

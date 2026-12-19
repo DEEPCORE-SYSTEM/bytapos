@@ -106,7 +106,7 @@
         100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); }
     }
     .hh-title {
-        margin-top: 22px;
+        margin-top: 0;
         max-width: 960px;
         font-family: "Space Grotesk", sans-serif;
         font-size: clamp(42px, 6.2vw, 84px);
@@ -116,6 +116,7 @@
         color: #f8fafc;
         text-shadow: 0 16px 48px rgba(0, 0, 0, .55);
     }
+    .hh-eyebrow + .hh-title { margin-top: 20px; }
     .hh-title-fluid {
         background: linear-gradient(100deg, #ffffff 0%, var(--accent) 45%, var(--secondary) 80%, #ffffff 100%);
         background-size: 200% auto;
@@ -402,10 +403,12 @@
     <div class="hh-planet-arc" aria-hidden="true"></div>
 
     <div class="container hh-content">
-        <span class="hh-eyebrow">
-            <i></i>
-            {{ $heroBadgeText }}
-        </span>
+        @if ($heroBadgeText !== '')
+            <span class="hh-eyebrow">
+                <i></i>
+                {{ $heroBadgeText }}
+            </span>
+        @endif
 
         <h1 class="hh-title">
             @if ($heroTitle)

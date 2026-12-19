@@ -635,6 +635,16 @@
                                     </div>
 
                                     <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold small" for="store_hours">
+                                            <i class="fas fa-clock text-info me-1"></i> Horario de Atención
+                                        </label>
+                                        <input type="text" class="form-control" id="store_hours" name="store_hours" maxlength="120"
+                                            placeholder="Lunes a Sábado: 8:00 AM - 7:00 PM"
+                                            value="{{ old('store_hours', $settings['store_hours'] ?? '') }}">
+                                        <small class="text-muted">Se muestra en el pie de la tienda. Si lo dejas vacío, no aparece.</small>
+                                    </div>
+
+                                    <div class="col-md-6 mb-3">
                                         <label class="form-label fw-bold small" for="facebook_url">
                                             <i class="fab fa-facebook text-primary me-1"></i> Página de Facebook (URL)
                                         </label>
