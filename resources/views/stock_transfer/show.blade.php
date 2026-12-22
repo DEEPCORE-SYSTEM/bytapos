@@ -51,7 +51,7 @@
 </div>
 <div class="col-sm-4 invoice-col">
 <b>@lang('purchase.ref_no'):</b> #{{ $sell_transfer->ref_no }}<br/>
-<b>@lang('messages.date'):</b> {{ @format_date($sell_transfer->transaction_date) }}<br/>
+<b>@lang('messages.date'):</b> {{ @format_datetime($sell_transfer->transaction_date) }}<br/>
 <b>@lang('sale.status'):</b> {{$statuses[$sell_transfer->status] ?? ''}}
 </div>
 </div>

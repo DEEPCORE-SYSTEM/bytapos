@@ -1,79 +1,47 @@
-<div class="payment_details_div @if ($payment_line['method'] !== 'card') d-none @endif" data-type="card">
-    <div class="col-md-4">
-        <div class="mb-3">
-            <label for="card_number_{{ $row_index }}" class="form-label">{{ __('lang_v1.card_no') }}</label>
-            <input type="text" name="payment[{{ $row_index }}][card_number]" id="card_number_{{ $row_index }}"
-                class="form-control form-control-sm" placeholder="{{ __('lang_v1.card_no') }}"
-                value="{{ !empty($payment_line['card_number']) ? $payment_line['card_number'] : '' }}">
+{{-- Tarjeta: solo lo que da el datáfono (voucher). No se piden mes, año ni
+     código de seguridad: el POS no procesa la tarjeta y no deben guardarse. --}}
+<div class="payment_details_div col-12 @if ($payment_line['method'] !== 'card') d-none @endif" data-type="card">
+    <div class="row g-2">
+        <div class="col-md-6">
+            <div class="mb-2">
+                <label for="card_type_{{ $row_index }}" class="form-label">{{ __('lang_v1.card_type') }}</label>
+                <select name="payment[{{ $row_index }}][card_type]" id="card_type_{{ $row_index }}"
+                    class="form-select form-select-sm">
+                    @foreach (['credit' => __('lang_v1.card_credit'), 'debit' => __('lang_v1.card_debit'), 'visa' => 'Visa', 'master' => 'MasterCard'] as $card_key => $card_label)
+                        <option value="{{ $card_key }}" @selected(($payment_line['card_type'] ?? '') === $card_key)>{{ $card_label }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="mb-2">
+                <label for="card_transaction_number_{{ $row_index }}" class="form-label">{{ __('lang_v1.card_voucher_no') }}</label>
+                <input type="text" name="payment[{{ $row_index }}][card_transaction_number]"
+                    id="card_transaction_number_{{ $row_index }}" class="form-control form-control-sm"
+                    maxlength="100" placeholder="{{ __('lang_v1.card_voucher_no') }}"
+                    value="{{ $payment_line['card_transaction_number'] ?? '' }}">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="mb-2">
+                <label for="card_number_{{ $row_index }}" class="form-label">{{ __('lang_v1.card_last_digits') }}</label>
+                <input type="text" name="payment[{{ $row_index }}][card_number]" id="card_number_{{ $row_index }}"
+                    class="form-control form-control-sm" inputmode="numeric" placeholder="1234"
+                    value="{{ $payment_line['card_number'] ?? '' }}">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="mb-2">
+                <label for="card_holder_name_{{ $row_index }}" class="form-label">{{ __('lang_v1.card_holder_name') }} <small class="text-muted">({{ __('lang_v1.optional') }})</small></label>
+                <input type="text" name="payment[{{ $row_index }}][card_holder_name]"
+                    id="card_holder_name_{{ $row_index }}" class="form-control form-control-sm"
+                    placeholder="{{ __('lang_v1.card_holder_name') }}"
+                    value="{{ $payment_line['card_holder_name'] ?? '' }}">
+            </div>
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="mb-3">
-            <label for="card_holder_name_{{ $row_index }}" class="form-label">{{ __('lang_v1.card_holder_name') }}</label>
-            <input type="text" name="payment[{{ $row_index }}][card_holder_name]"
-                id="card_holder_name_{{ $row_index }}" class="form-control form-control-sm"
-                placeholder="{{ __('lang_v1.card_holder_name') }}"
-                value="{{ !empty($payment_line['card_holder_name']) ? $payment_line['card_holder_name'] : '' }}">
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="mb-3">
-            <label for="card_transaction_number_{{ $row_index }}" class="form-label">{{ __('lang_v1.card_transaction_no') }}</label>
-            <input type="text" name="payment[{{ $row_index }}][card_transaction_number]"
-                id="card_transaction_number_{{ $row_index }}" class="form-control form-control-sm"
-                placeholder="{{ __('lang_v1.card_transaction_no') }}"
-                value="{{ !empty($payment_line['card_transaction_number']) ? $payment_line['card_transaction_number'] : '' }}">
-        </div>
-    </div>
-    <div class="clearfix"></div>
-    <div class="col-md-3">
-        <div class="mb-3">
-            <label for="card_type_{{ $row_index }}" class="form-label">{{ __('lang_v1.card_type') }}</label>
-            <select name="payment[{{ $row_index }}][card_type]" id="card_type_{{ $row_index }}"
-                class="form-select form-select-sm">
-                <option value="credit"
-                    {{ !empty($payment_line['card_type']) && $payment_line['card_type'] == 'credit' ? 'selected' : '' }}>
-                    Credit Card</option>
-                <option value="debit"
-                    {{ !empty($payment_line['card_type']) && $payment_line['card_type'] == 'debit' ? 'selected' : '' }}>
-                    Debit Card</option>
-                <option value="visa"
-                    {{ !empty($payment_line['card_type']) && $payment_line['card_type'] == 'visa' ? 'selected' : '' }}>
-                    Visa</option>
-                <option value="master"
-                    {{ !empty($payment_line['card_type']) && $payment_line['card_type'] == 'master' ? 'selected' : '' }}>
-                    MasterCard</option>
-            </select>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="mb-3">
-            <label for="card_month_{{ $row_index }}" class="form-label">{{ __('lang_v1.month') }}</label>
-            <input type="text" name="payment[{{ $row_index }}][card_month]" id="card_month_{{ $row_index }}"
-                class="form-control form-control-sm" placeholder="{{ __('lang_v1.month') }}"
-                value="{{ !empty($payment_line['card_month']) ? $payment_line['card_month'] : '' }}">
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="mb-3">
-            <label for="card_year_{{ $row_index }}" class="form-label">{{ __('lang_v1.year') }}</label>
-            <input type="text" name="payment[{{ $row_index }}][card_year]" id="card_year_{{ $row_index }}"
-                class="form-control form-control-sm" placeholder="{{ __('lang_v1.year') }}"
-                value="{{ !empty($payment_line['card_year']) ? $payment_line['card_year'] : '' }}">
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="mb-3">
-            <label for="card_security_{{ $row_index }}" class="form-label">{{ __('lang_v1.security_code') }}</label>
-            <input type="text" name="payment[{{ $row_index }}][card_security]"
-                id="card_security_{{ $row_index }}" class="form-control form-control-sm"
-                placeholder="{{ __('lang_v1.security_code') }}"
-                value="{{ !empty($payment_line['card_security']) ? $payment_line['card_security'] : '' }}">
-        </div>
-    </div>
-    <div class="clearfix"></div>
 </div>
-<div class="payment_details_div @if ($payment_line['method'] !== 'cheque') d-none @endif" data-type="cheque">
+<div class="payment_details_div col-12 @if ($payment_line['method'] !== 'cheque') d-none @endif" data-type="cheque">
     <div class="col-md-12">
         <div class="mb-3">
             <label for="cheque_number_{{ $row_index }}" class="form-label">{{ __('lang_v1.cheque_no') }}</label>
@@ -84,7 +52,7 @@
         </div>
     </div>
 </div>
-<div class="payment_details_div @if ($payment_line['method'] !== 'bank_transfer') d-none @endif" data-type="bank_transfer">
+<div class="payment_details_div col-12 @if ($payment_line['method'] !== 'bank_transfer') d-none @endif" data-type="bank_transfer">
     <div class="col-md-12">
         <div class="mb-3">
             @if(!empty($isPosPayment) && count($accounts ?? []) <= 1)
@@ -115,13 +83,13 @@
         </div>
     </div>
 </div>
-<div class="payment_details_div mb-3 @if ($payment_line['method'] !== 'yape_plin') d-none @endif" data-type="yape_plin">
+<div class="payment_details_div col-12 mb-3 @if ($payment_line['method'] !== 'yape_plin') d-none @endif" data-type="yape_plin">
     <label for="wallet_operation_{{ $row_index }}" class="form-label">Número de operación</label>
     <input type="text" maxlength="100" class="form-control form-control-sm" id="wallet_operation_{{ $row_index }}"
         name="payment[{{ $row_index }}][wallet_operation]" value="{{ $payment_line['method'] === 'yape_plin' ? ($payment_line['transaction_no'] ?? '') : '' }}">
 </div>
 @for ($i = 1; $i < 8; $i++)
-    <div class="payment_details_div @if ($payment_line['method'] !== 'custom_pay_' . $i) d-none @endif"
+    <div class="payment_details_div col-12 @if ($payment_line['method'] !== 'custom_pay_' . $i) d-none @endif"
         data-type="custom_pay_{{ $i }}">
         <div class="col-md-12">
             <div class="mb-3">

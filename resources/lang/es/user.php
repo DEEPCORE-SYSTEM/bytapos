@@ -1,7 +1,7 @@
 <?php
  return [
 "edit_profile" => "Editar perfil",
-"change_password" => "Cambia la contraseña",
+"change_password" => "Cambiar contraseña",
 "current_password" => "Contraseña actual",
 "new_password" => "Nueva contraseña",
 "confirm_new_password" => "Confirmar nueva contraseña",

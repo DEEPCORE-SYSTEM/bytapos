@@ -1107,7 +1107,30 @@ class ProductController extends Controller
                 $search_fields[] = 'sub_sku';
             }
 
-            $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty);
+            // Filtro opcional por categoría/marca (lo envía el buscador del POS
+            // cuando hay una categoría o marca seleccionada). Misma regla que la
+            // grilla de productos: categoría o subcategoría.
+            $product_ids = null;
+            $category_id = request()->input('category_id');
+            $brand_id = request()->input('brand_id');
+            $has_category = ! empty($category_id) && $category_id !== 'all';
+            $has_brand = ! empty($brand_id) && $brand_id !== 'all';
+            if ($has_category || $has_brand) {
+                $product_ids = Product::where('business_id', $business_id)
+                    ->when($has_category, fn ($q) => $q->where(fn ($w) => $w->where('category_id', $category_id)->orWhere('sub_category_id', $category_id)))
+                    ->when($has_brand, fn ($q) => $q->where('brand_id', $brand_id))
+                    ->pluck('id')
+                    ->all();
+            }
+
+            $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, $search_fields, $check_qty, 'like', $product_ids);
+
+            // Con categoría seleccionada, un código escaneado de otra categoría
+            // no debe dar "no encontrado": si nada coincide, probar SKU exacto
+            // sin el filtro.
+            if ($product_ids !== null && count($result) === 0 && trim($search_term) !== '') {
+                $result = $this->productUtil->filterProduct($business_id, $search_term, $location_id, $not_for_selling, $price_group_id, $product_types, ['sku', 'sub_sku'], $check_qty, 'exact');
+            }
 
             app(\App\Services\ProductEquivalenceService::class)->annotateSearchResults((int) $business_id, $result);
 

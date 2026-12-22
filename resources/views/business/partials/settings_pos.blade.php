@@ -6,7 +6,6 @@
             name="common_settings[pos_show_other_locations_stock]" value="1"
             {{ !empty($common_settings['pos_show_other_locations_stock']) ? 'checked' : '' }}>
         <label class="form-check-label" for="pos_show_other_locations_stock">Mostrar stock de otras sucursales en el POS</label>
-        <div class="form-text">Solo consulta. Cada usuario ve las sucursales a las que tiene acceso o permiso de "ver stock" (Usuarios → Editar). La venta descuenta solo de la sucursal actual.</div>
     </div>
 
     <h4 class="fs-6 fw-semibold">@lang('business.add_keyboard_shortcuts'):</h4>
@@ -330,13 +329,13 @@
         <div class="col-sm-4">
             <div class="mb-3">
                 <div class="form-check">
-                    <input type="checkbox" 
-                               name="pos_settings[disable_credit_sale_button]" id="pos_settings_disable_credit_sale_button" 
-                               value="1" 
+                    <input type="checkbox"
+                               name="pos_settings[enable_credit_sale_button]" id="pos_settings_enable_credit_sale_button"
+                               value="1"
                                class="form-check-input input-icheck"
-                               {{ empty($pos_settings['disable_credit_sale_button']) ? '' : 'checked' }}>
-                    <label class="form-check-label" for="pos_settings_disable_credit_sale_button">{{ __('lang_v1.disable_credit_sale_button') }}</label>
-                    @show_tooltip(__('lang_v1.show_credit_sale_btn_help'))
+                               {{ empty($pos_settings['enable_credit_sale_button']) ? '' : 'checked' }}>
+                    <label class="form-check-label" for="pos_settings_enable_credit_sale_button">{{ __('lang_v1.enable_credit_sale_button') }}</label>
+                    @show_tooltip(__('lang_v1.enable_credit_sale_button_help'))
                 </div>
             </div>
         </div>

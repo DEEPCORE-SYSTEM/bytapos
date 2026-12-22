@@ -8,8 +8,8 @@
 <th>@lang('sale.unit_price')</th>
 <th>@lang('report.current_stock')</th>
 @can('view_product_stock_value')
-<th class="stock_price">@lang('lang_v1.total_stock_price') <br><small>(@lang('lang_v1.by_purchase_price'))</small></th>
-<th>@lang('lang_v1.total_stock_price') <br><small>(@lang('lang_v1.by_sale_price'))</small></th>
+<th class="stock_price" title="@lang('lang_v1.stock_value_at_cost_help')">@lang('lang_v1.stock_value_at_cost')</th>
+<th title="@lang('lang_v1.stock_value_at_sale_help')">@lang('lang_v1.stock_value_at_sale')</th>
 <th>@lang('lang_v1.potential_profit')</th>
 @endcan
 <th>@lang('report.total_unit_sold')</th>

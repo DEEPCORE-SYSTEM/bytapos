@@ -9,6 +9,7 @@
                 <input type="hidden" id="default_customer_id" value="{{ $walk_in_customer['id'] ?? '' }}">
                 <input type="hidden" id="default_customer_name" value="{{ $walk_in_customer['name'] ?? '' }}">
                 <input type="hidden" id="default_customer_balance" value="{{ $walk_in_customer['balance'] ?? '' }}">
+                <input type="hidden" id="default_customer_credit_limit" value="{{ $walk_in_customer['credit_limit'] ?? '' }}">
                 <input type="hidden" id="default_customer_tax_number" value="{{ $walk_in_customer['tax_number'] ?? '' }}">
                 <input type="hidden" id="default_customer_sunat_document_type" value="{{ $walk_in_customer['sunat_document_type'] ?? '' }}">
                 <input type="hidden" id="default_customer_address"

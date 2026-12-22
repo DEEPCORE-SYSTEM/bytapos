@@ -126,6 +126,9 @@ class StockTransferController extends Controller
                     return $status;
                 })
                 ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                // Las fechas se guardan al minuto: con dos transferencias en el
+                // mismo minuto el orden quedaba al azar. Desempatar por id.
+                ->orderColumn('transaction_date', 'transactions.transaction_date $1, transactions.id $1')
                 ->rawColumns(['final_total', 'action', 'shipping_charges', 'status'])
                 ->setRowAttr([
                     'data-href' => function ($row) {
@@ -214,13 +217,15 @@ class StockTransferController extends Controller
             $products = $request->input('products');
             $sell_lines = [];
             $purchase_lines = [];
+            $stock_enabled = [];
 
             if (! empty($products)) {
                 foreach ($products as $product) {
-                    Product::where('business_id', $business_id)
+                    $db_product = Product::where('business_id', $business_id)
                         ->whereKey($product['product_id'])
                         ->whereHas('variations', fn ($query) => $query->whereKey($product['variation_id']))
                         ->firstOrFail();
+                    $stock_enabled[$db_product->id] = (bool) $db_product->enable_stock;
                     $sell_line_arr = [
                         'product_id' => $product['product_id'],
                         'variation_id' => $product['variation_id'],
@@ -271,7 +276,7 @@ class StockTransferController extends Controller
 
             if ($status == 'completed') {
                 foreach ($products as $product) {
-                    if ($product['enable_stock']) {
+                    if (! empty($stock_enabled[$product['product_id']])) {
                         $this->productUtil->decreaseProductQuantity(
                             $product['product_id'],
                             $product['variation_id'],
@@ -580,24 +585,26 @@ class StockTransferController extends Controller
                 return $this->moduleUtil->expiredResponse(action('StockTransferController@index'));
             }
 
-            $business_id = request()->session()->get('user.business_id');
-
-            $sell_transfer = Transaction::where('business_id', $business_id)
-                ->where('type', 'sell_transfer')
-                ->findOrFail($id);
-
-            $sell_transfer_before = $sell_transfer->replicate();
-
-            $purchase_transfer = Transaction::where('business_id',
-                $business_id)
-                ->where('transfer_parent_id', $id)
-                ->where('type', 'purchase_transfer')
-                ->with(['purchase_lines'])
-                ->firstOrFail();
-
             $status = $request->input('status');
 
             DB::beginTransaction();
+
+            [$sell_transfer, $purchase_transfer] = $this->lockTransferPair($business_id, $id);
+            $purchase_transfer->load(['purchase_lines']);
+
+            // Una transferencia completada no se puede volver a editar: hacerlo
+            // movería el stock otra vez (la pantalla de edición ya la oculta,
+            // pero la petición directa no estaba protegida).
+            if ($this->isTransferCompleted($sell_transfer, $purchase_transfer)) {
+                DB::rollBack();
+
+                return redirect('stock-transfers')->with('status', [
+                    'success' => 0,
+                    'msg' => __('lang_v1.stock_transfer_already_completed'),
+                ]);
+            }
+
+            $sell_transfer_before = $sell_transfer->replicate();
 
             $input_data = $request->only(['transaction_date', 'additional_notes', 'shipping_charges', 'final_total']);
             $status = $request->input('status');
@@ -612,13 +619,15 @@ class StockTransferController extends Controller
             $products = $request->input('products');
             $sell_lines = [];
             $purchase_lines = [];
+            $stock_enabled = [];
             $edited_purchase_lines = [];
             if (! empty($products)) {
                 foreach ($products as $product) {
-                    Product::where('business_id', $business_id)
+                    $db_product = Product::where('business_id', $business_id)
                         ->whereKey($product['product_id'])
                         ->whereHas('variations', fn ($query) => $query->whereKey($product['variation_id']))
                         ->firstOrFail();
+                    $stock_enabled[$db_product->id] = (bool) $db_product->enable_stock;
                     $sell_line_arr = [
                         'product_id' => $product['product_id'],
                         'variation_id' => $product['variation_id'],
@@ -690,7 +699,7 @@ class StockTransferController extends Controller
 
             if ($status == 'completed') {
                 foreach ($products as $product) {
-                    if ($product['enable_stock']) {
+                    if (! empty($stock_enabled[$product['product_id']])) {
                         $this->productUtil->decreaseProductQuantity(
                             $product['product_id'],
                             $product['variation_id'],
@@ -747,23 +756,25 @@ class StockTransferController extends Controller
 
         try {
             $business_id = request()->session()->get('user.business_id');
-
-            $sell_transfer = Transaction::where('business_id', $business_id)
-                ->where('type', 'sell_transfer')
-                ->with(['sell_lines', 'sell_lines.product'])
-                ->findOrFail($id);
-
-            $purchase_transfer = Transaction::where('business_id',
-                $business_id)
-                ->where('transfer_parent_id', $id)
-                ->where('type', 'purchase_transfer')
-                ->with(['purchase_lines'])
-                ->firstOrFail();
-
             $status = $request->input('status');
 
             DB::beginTransaction();
-            if ($status == 'completed' && $sell_transfer->status != 'completed') {
+
+            // Bloqueo de ambas transacciones (siempre en el mismo orden: origen y
+            // luego destino) para que dos recepciones simultáneas no muevan el
+            // stock dos veces.
+            [$sell_transfer, $purchase_transfer] = $this->lockTransferPair($business_id, $id);
+            $sell_transfer->load(['sell_lines', 'sell_lines.product']);
+            $purchase_transfer->load(['purchase_lines']);
+
+            $guard = $this->guardCompletedTransfer($sell_transfer, $purchase_transfer, $status);
+            if ($guard !== null) {
+                DB::rollBack();
+
+                return $guard;
+            }
+
+            if ($status == 'completed') {
 
                 foreach ($sell_transfer->sell_lines as $sell_line) {
                     if ($sell_line->product->enable_stock) {
@@ -814,5 +825,66 @@ class StockTransferController extends Controller
         }
 
         return $output;
+    }
+
+    /**
+     * Carga y bloquea (SELECT ... FOR UPDATE) el par origen/destino de una
+     * transferencia dentro de la transacción SQL en curso.
+     */
+    private function lockTransferPair($business_id, $id): array
+    {
+        $sell_transfer = Transaction::where('business_id', $business_id)
+            ->where('type', 'sell_transfer')
+            ->lockForUpdate()
+            ->findOrFail($id);
+
+        $purchase_transfer = Transaction::where('business_id', $business_id)
+            ->where('transfer_parent_id', $sell_transfer->id)
+            ->where('type', 'purchase_transfer')
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        return [$sell_transfer, $purchase_transfer];
+    }
+
+    /**
+     * Completada = origen 'final' o destino 'received'. Si solo uno de los dos
+     * lo está, el par es incoherente: se trata como completado para no volver a
+     * mover inventario y se registra para revisión manual.
+     */
+    private function isTransferCompleted(Transaction $sell_transfer, Transaction $purchase_transfer): bool
+    {
+        $sell_done = $sell_transfer->status === 'final';
+        $purchase_done = $purchase_transfer->status === 'received';
+
+        if ($sell_done !== $purchase_done) {
+            Log::warning('Transferencia con estados incoherentes', [
+                'sell_transfer_id' => $sell_transfer->id,
+                'sell_status' => $sell_transfer->status,
+                'purchase_transfer_id' => $purchase_transfer->id,
+                'purchase_status' => $purchase_transfer->status,
+            ]);
+        }
+
+        return $sell_done || $purchase_done;
+    }
+
+    /**
+     * Devuelve la respuesta a enviar si la transferencia ya está completada, o
+     * null si se puede continuar con el cambio de estado.
+     */
+    private function guardCompletedTransfer(Transaction $sell_transfer, Transaction $purchase_transfer, string $status): ?array
+    {
+        if (! $this->isTransferCompleted($sell_transfer, $purchase_transfer)) {
+            return null;
+        }
+
+        if ($status === 'completed') {
+            // Recepción repetida (doble clic, reintento): no se toca nada.
+            return ['success' => 1, 'msg' => __('lang_v1.stock_transfer_already_completed')];
+        }
+
+        // Retroceder una completada dejaría el stock movido sin revertir.
+        return ['success' => 0, 'msg' => __('lang_v1.stock_transfer_completed_cannot_change')];
     }
 }

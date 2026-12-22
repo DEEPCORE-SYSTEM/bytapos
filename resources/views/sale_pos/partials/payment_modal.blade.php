@@ -192,30 +192,6 @@
                                 </select>
                             </div>
                         </div>
-                        {{-- Mes de Expiración --}}
-                        <div class="col-md-3">
-                            <div class="mb-3">
-                                <label for="card_month" class="form-label">{{ __('lang_v1.month') }}</label>
-                                <input type="text" class="form-control form-control-sm" id="card_month"
-                                    placeholder="{{ __('lang_v1.month') }}">
-                            </div>
-                        </div>
-                        {{-- Año de Expiración --}}
-                        <div class="col-md-3">
-                            <div class="mb-3">
-                                <label for="card_year" class="form-label">{{ __('lang_v1.year') }}</label>
-                                <input type="text" class="form-control form-control-sm" id="card_year"
-                                    placeholder="{{ __('lang_v1.year') }}">
-                            </div>
-                        </div>
-                        {{-- Código de Seguridad (CVV) --}}
-                        <div class="col-md-3">
-                            <div class="mb-3">
-                                <label for="card_security" class="form-label">{{ __('lang_v1.security_code') }}</label>
-                                <input type="text" class="form-control form-control-sm" id="card_security"
-                                    placeholder="{{ __('lang_v1.security_code') }}">
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>

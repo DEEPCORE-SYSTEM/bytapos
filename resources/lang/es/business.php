@@ -1,6 +1,6 @@
 <?php
  return [
-"register_and_get_started_in_minutes" => "Registrarse y comenzar en minutos",
+"register_and_get_started_in_minutes" => "Regístrese y empiece en minutos",
 "business_name" => "Nombre de la empresa", /* modified */
 "start_date" => "Fecha de inicio",
 "currency" => "Moneda",
@@ -74,7 +74,7 @@
 "business_location_updated_success" => "Ubicación comercial actualizada con éxito",
 "location" => "Ubicación",
 "already_registered" => "¿Ya registrado?",
-"sign_in" => "Registrarse",
+"sign_in" => "Iniciar sesión",
 "not_yet_registered" => "¿Todavía no está registrado?",
 "register_now" => "Regístrate ahora",
 "system" => "Sistema",

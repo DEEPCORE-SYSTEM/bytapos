@@ -633,6 +633,24 @@ $("button#btnCalculator").on("click", function (e) {
         });
 });
 
+// Cerrar la calculadora al abrir cualquier ventana modal, al hacer clic fuera
+// de ella o con Esc (antes solo se cerraba con su propio botón y quedaba
+// encima de los modales).
+function hideCalculatorPopover() {
+    var popover = getCalculatorPopover($("button#btnCalculator"));
+    if (popover && popover.tip && popover.tip.classList.contains("show")) {
+        popover.hide();
+    }
+}
+$(document).on("show.bs.modal", hideCalculatorPopover);
+$(document).on("mousedown touchstart", function (e) {
+    if ($(e.target).closest("#btnCalculator, .popover").length) return;
+    hideCalculatorPopover();
+});
+$(document).on("keydown", function (e) {
+    if (e.key === "Escape") hideCalculatorPopover();
+});
+
 if (window.jQuery && jQuery.validator) {
     jQuery.validator.addMethod(
         "min-value",

@@ -6,7 +6,6 @@
             name="common_settings[enable_product_equivalences]" value="1"
             {{ !empty($common_settings['enable_product_equivalences']) ? 'checked' : '' }}>
         <label class="form-check-label" for="enable_product_equivalences">Habilitar equivalencias de productos</label>
-        <div class="form-text">Agrupa productos intercambiables. Cada código conserva sus precios y existencias. Al desactivar, los grupos se conservan.</div>
     </div>
     <div class="row">
         

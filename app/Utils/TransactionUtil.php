@@ -3306,9 +3306,9 @@ class TransactionUtil extends Util
 
         $credit_limit = Contact::find($input['contact_id'])->credit_limit;
 
-        if ($credit_limit == null) {
-            return false;
-        }
+        // Sin límite definido = sin crédito (antes era crédito ilimitado). Solo
+        // puede quedar debiendo un cliente con límite > 0 y hasta ese monto.
+        $credit_limit = $credit_limit === null || $credit_limit === '' ? 0 : (float) $credit_limit;
 
         $query = Contact::where('contacts.id', $input['contact_id'])
             ->join('transactions AS t', 'contacts.id', '=', 't.contact_id');

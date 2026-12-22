@@ -2,7 +2,7 @@
 <div class="col-12">
 <h2 class="page-header">
 @lang('lang_v1.stock_transfers') (<b>@lang('purchase.ref_no'):</b> #{{ $sell_transfer->ref_no }})
-<small class="float-end"><b>@lang('messages.date'):</b> {{ @format_date($sell_transfer->transaction_date) }}</small>
+<small class="float-end"><b>@lang('messages.date'):</b> {{ @format_datetime($sell_transfer->transaction_date) }}</small>
 </h2>
 </div>
 </div>
@@ -51,7 +51,7 @@
 </div>
 <div class="col-sm-4 invoice-col">
 <b>@lang('purchase.ref_no'):</b> #{{ $sell_transfer->ref_no }}<br/>
-<b>@lang('messages.date'):</b> {{ @format_date($sell_transfer->transaction_date) }}<br/>
+<b>@lang('messages.date'):</b> {{ @format_datetime($sell_transfer->transaction_date) }}<br/>
 </div>
 </div>
 <br>

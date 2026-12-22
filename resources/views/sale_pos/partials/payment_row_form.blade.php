@@ -50,9 +50,9 @@
                             : $payment_line['method'];
                 @endphp
                 <select name="payment[{{ $row_index }}][method]"
-                    class="form-select form-select-sm col-md-12 payment_types_dropdown" required
+                    class="form-select form-select-sm payment_types_dropdown" required
                     @if(!empty($payment_line['id'])) data-saved-method="{{ $payment_line['method'] }}" @endif
-                    id="{{ !$readonly ? "method_$row_index" : "method_advance_$row_index" }}" style="width:100%;"
+                    id="{{ !$readonly ? "method_$row_index" : "method_advance_$row_index" }}"
                     @if ($readonly) disabled @endif>
                     @foreach ($payment_types as $key => $value)
                         <option value="{{ $key }}" {{ $_payment_method == $key ? 'selected' : '' }}>

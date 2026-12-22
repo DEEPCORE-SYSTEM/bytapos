@@ -1,6 +1,6 @@
 <?php
  return [
-"sale" => "Vender",
+"sale" => "Venta",
 "sells" => "Ventas",
 "list_sale" => "Lista de ventas",
 "add_sale" => "Agregar venta",

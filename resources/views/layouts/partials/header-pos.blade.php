@@ -103,13 +103,6 @@
                 <i class="fa fa-pause-circle" aria-hidden="true"></i>
             </button>
 
-            @if (empty($pos_settings['hide_product_suggestion']))
-                <button type="button" title="{{ __('lang_v1.view_products') }}" class="btn btn-sm btn-success btn-modal d-lg-none px-2"
-                    onclick="document.getElementById('search_product')?.focus()">
-                    <i class="fa fa-search" aria-hidden="true"></i>
-                </button>
-            @endif
-
             @if (Module::has('Repair') && $transaction_sub_type != 'repair')
                 @include('repair::layouts.partials.pos_header')
             @endif

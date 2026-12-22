@@ -186,7 +186,7 @@
     ]
   },
   "resources/legacy/css/app.css": {
-    "file": "assets/app-BEaoEg1V.css",
+    "file": "assets/app-DgKbLRhH.css",
     "src": "resources/legacy/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -223,7 +223,7 @@
     "src": "resources/legacy/js/camera-scanner.js"
   },
   "resources/legacy/js/common.js": {
-    "file": "assets/common-C-THBaHt.js",
+    "file": "assets/common-B8M1gbBQ.js",
     "src": "resources/legacy/js/common.js"
   },
   "resources/legacy/js/documents_and_note.js": {
@@ -263,7 +263,7 @@
     "src": "resources/legacy/js/payment.js"
   },
   "resources/legacy/js/pos.js": {
-    "file": "assets/pos-kAMOtpEV.js",
+    "file": "assets/pos-DabjrVqH.js",
     "src": "resources/legacy/js/pos.js"
   },
   "resources/legacy/js/printer.js": {
@@ -323,7 +323,7 @@
     "src": "resources/legacy/js/vendor.js"
   },
   "resources/plugins/calculator/calculator.css": {
-    "file": "assets/calculator-B5au5odk.css",
+    "file": "assets/calculator-C_cByFxX.css",
     "src": "resources/plugins/calculator/calculator.css"
   },
   "resources/plugins/calculator/calculator.js": {

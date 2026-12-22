@@ -1933,13 +1933,10 @@ table.table-text-center th {
     :where(.pos-wrapper:has(.pos-content-section)) #pos_table .input-group.input-number button {
         padding: 2px 6px !important;
     }
-    :where(.pos-wrapper:has(.pos-content-section)) .pos_form_totals .flex-fill {
-        padding: 4px 6px !important;
-        font-size: 0.75rem !important;
-    }
-    :where(.pos-wrapper:has(.pos-content-section)) .pos_form_totals .pos-total-payable-box {
-        padding: 6px 12px !important;
-        width: 100% !important;
+    :where(.pos-wrapper:has(.pos-content-section)) .pos_form_totals .pos-tot-item {
+        padding: 4px 8px !important;
+        font-size: 0.8rem !important;
+        white-space: nowrap;
     }
     :where(.pos-wrapper:has(.pos-content-section)) .pos_form_totals #total_payable {
         font-size: 1.25rem !important;
@@ -1951,13 +1948,6 @@ table.table-text-center th {
         font-size: 0.75rem !important;
         padding: 5px 8px !important;
     }
-    :where(.pos-wrapper:has(.pos-content-section)) #pos-charge {
-        order: -1 !important;
-        width: 100% !important;
-        font-size: 0.95rem !important;
-        padding: 8px 16px !important;
-        font-weight: 900 !important;
-    }
 }
 
 /* Ultra small screens (< 480px) */
@@ -1968,8 +1958,22 @@ table.table-text-center th {
     :where(.pos-wrapper:has(.pos-content-section)) .pos-action-buttons-wrap .btn-text {
         display: none;
     }
-    :where(.pos-wrapper:has(.pos-content-section)) .pos-action-buttons-wrap #pos-charge .btn-text,
-    :where(.pos-wrapper:has(.pos-content-section)) .pos-action-buttons-wrap #pos-charge {
+    :where(.pos-wrapper:has(.pos-content-section)) .pos-action-buttons-wrap #pos-cash-main .btn-text,
+    :where(.pos-wrapper:has(.pos-content-section)) .pos-action-buttons-wrap #pos-cash-main {
         display: inline-flex !important;
     }
+}
+
+/* Totales del POS: conceptos (descuento/impuesto) sin estirarse; el total
+   ocupa el resto de la fila. */
+.pos_form_totals .pos-tot-item {
+    flex: 0 0 auto;
+}
+
+/* Select2 dentro de un input-group (p. ej. cuenta de pago en la ventana de
+   pago del POS): ocupar el resto de la fila junto al icono, no saltar abajo. */
+.input-group > .select2-container {
+    flex: 1 1 auto;
+    width: 1% !important;
+    min-width: 0;
 }

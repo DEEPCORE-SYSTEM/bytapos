@@ -147,6 +147,7 @@ $(document).ready(function () {
     });
     $("#customer_id").on("select2:select", function (e) {
         var data = e.params.data;
+        updateCreditSaleButton(data.credit_limit);
         if (data.pay_term_number) {
             $("input#pay_term_number").val(data.pay_term_number);
         } else {
@@ -183,6 +184,28 @@ $(document).ready(function () {
 
     set_default_customer();
 
+    // Recordar en este navegador los campos elegidos en "Buscar productos por".
+    (function () {
+        var key = "pos_search_fields";
+        var saved = null;
+        try {
+            saved = JSON.parse(localStorage.getItem(key) || "null");
+        } catch (e) {}
+        if (Array.isArray(saved) && saved.length) {
+            $(".search_fields").each(function () {
+                $(this).prop("checked", saved.indexOf($(this).val()) !== -1);
+            });
+        }
+        $(document).on("change ifChanged", ".search_fields", function () {
+            var fields = $(".search_fields:checked").map(function () {
+                return $(this).val();
+            }).get();
+            try {
+                localStorage.setItem(key, JSON.stringify(fields));
+            } catch (e) {}
+        });
+    })();
+
     if ($("#search_product").length) {
         //Add Product
         $("#search_product")
@@ -207,6 +230,8 @@ $(document).ready(function () {
                             not_for_selling: 0,
                             search_fields: search_fields,
                             with_other_locations_stock: 1,
+                            category_id: $("select#product_category").val() || "",
+                            brand_id: $("select#product_brand").val() || "",
                         },
                         response
                     );
@@ -779,9 +804,6 @@ $(document).ready(function () {
             $("#card_transaction_number").val()
         );
         $("select#card_type_0").val($("#card_type").val());
-        $("input#card_month_0").val($("#card_month").val());
-        $("input#card_year_0").val($("#card_year").val());
-        $("input#card_security_0").val($("#card_security").val());
 
         window.hideBootstrapModal($("div#card_details_modal"));
         pos_form_obj.submit();
@@ -1449,6 +1471,25 @@ $(document).ready(function () {
         $("div.pos_product_div").css("min-height", div_height + "px");
         $("div.pos_product_div").css("max-height", div_height + "px");
     });
+
+    // Alto de la lista en celular: la función está en pos_form_actions.blade.php
+    // (se ejecuta antes del primer dibujo); aquí solo se recalcula.
+    function fitPosProductList() {
+        if (typeof window.fitPosProductList === "function") window.fitPosProductList();
+    }
+    var fitTimer = null;
+    function scheduleFit() {
+        clearTimeout(fitTimer);
+        fitTimer = setTimeout(fitPosProductList, 60);
+    }
+    $(window).on("resize orientationchange load", scheduleFit);
+    if (window.ResizeObserver) {
+        ["pos-form-actions", "pos-header"].forEach(function (cls) {
+            var el = document.querySelector("." + cls);
+            if (el) new ResizeObserver(scheduleFit).observe(el);
+        });
+    }
+    scheduleFit();
 
     var onScanAssetsPromise = null;
 
@@ -2387,7 +2428,14 @@ function reset_pos_form() {
     }
 }
 
+// Venta a crédito solo para clientes con límite de crédito definido (> 0).
+function updateCreditSaleButton(creditLimit) {
+    var limit = parseFloat(creditLimit);
+    $("#pos-credit-sale").toggleClass("d-none", !(limit > 0));
+}
+
 function set_default_customer() {
+    updateCreditSaleButton($("#default_customer_credit_limit").val());
     var default_customer_id = $("#default_customer_id").val();
     var default_customer_name = $("#default_customer_name").val();
     var default_customer_balance = $("#default_customer_balance").val();

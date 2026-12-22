@@ -880,6 +880,7 @@ class ContactController extends Controller
                 'pay_term_number',
                 'pay_term_type',
                 'balance',
+                'contacts.credit_limit',
                 'supplier_business_name',
                 'cg.amount as discount_percent',
                 'cg.price_calculation_type',

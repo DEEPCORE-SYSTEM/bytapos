@@ -106,6 +106,35 @@ return [
     |
     */
 
+    'date_equals'          => ':attribute debe ser una fecha igual a :date.',
+    'ends_with'            => ':attribute debe terminar con uno de los siguientes valores: :values.',
+    'starts_with'          => ':attribute debe comenzar con uno de los siguientes valores: :values.',
+    'not_regex'            => 'El formato de :attribute no es válido.',
+    'uuid'                 => ':attribute debe ser un UUID válido.',
+    'gt'                   => [
+        'numeric' => ':attribute debe ser mayor que :value.',
+        'file'    => ':attribute debe pesar más de :value kilobytes.',
+        'string'  => ':attribute debe tener más de :value caracteres.',
+        'array'   => ':attribute debe tener más de :value elementos.',
+    ],
+    'gte'                  => [
+        'numeric' => ':attribute debe ser mayor o igual que :value.',
+        'file'    => ':attribute debe pesar :value kilobytes o más.',
+        'string'  => ':attribute debe tener :value caracteres o más.',
+        'array'   => ':attribute debe tener :value elementos o más.',
+    ],
+    'lt'                   => [
+        'numeric' => ':attribute debe ser menor que :value.',
+        'file'    => ':attribute debe pesar menos de :value kilobytes.',
+        'string'  => ':attribute debe tener menos de :value caracteres.',
+        'array'   => ':attribute debe tener menos de :value elementos.',
+    ],
+    'lte'                  => [
+        'numeric' => ':attribute debe ser menor o igual que :value.',
+        'file'    => ':attribute debe pesar :value kilobytes o menos.',
+        'string'  => ':attribute debe tener :value caracteres o menos.',
+        'array'   => ':attribute debe tener :value elementos o menos.',
+    ],
     'custom'               => [
         'password' => [
             'min' => 'La :attribute debe contener al menos :min caracteres.',

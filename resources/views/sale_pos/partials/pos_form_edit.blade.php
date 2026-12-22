@@ -9,6 +9,7 @@
 <i class="fa fa-user"></i>
 </span>
 <input type="hidden" id="default_customer_id" value="{{ $transaction->contact->id }}">
+<input type="hidden" id="default_customer_credit_limit" value="{{ $transaction->contact->credit_limit }}">
 <input type="hidden" id="default_customer_name" value="{{ $transaction->contact->name }}">
 <input type="hidden" id="default_customer_balance" value="{{ $transaction->contact->balance }}">
 <input type="hidden" id="default_customer_tax_number" value="{{ $transaction->contact->tax_number }}">

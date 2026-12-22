@@ -13,7 +13,7 @@
 "payment_deleted_success" => "Pago eliminado con éxito",
 "amount" => "Cantidad",
 "payment_method" => "Método de pago",
-"no_records_found" => "No se encontrarón archivos",
+"no_records_found" => "No se encontraron registros",
 "payment_due" => "Fecha pago", /* modified */
 "purchase_total" => "Total compra", /* modified */
 "location" => "Ubicación",
