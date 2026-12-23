@@ -184,4 +184,5 @@ return [
     'document' => 'Document',
     'job_sheet_has_invoices' => 'Não é possível excluir: a ordem de serviço já possui faturas.',
     'warranty_expired' => 'Garantia expirada',
+    'parts_after_invoice_warning' => 'Esta ordem já foi faturada (:invoices). As peças adicionadas aqui não são cobradas automaticamente: adicione-as à venda ou crie outra fatura.',
 ];

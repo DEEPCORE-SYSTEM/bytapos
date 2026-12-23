@@ -863,9 +863,11 @@ class JobSheetController extends Controller
                 $status = RepairStatus::where('business_id', $business_id)
                     ->findOrFail($request->input('status_id'));
 
-                // Estado "completado": primero se registran los repuestos usados
+                // Al pasar a "completado": primero se registran los repuestos usados
                 // (JobSheetController@addParts) y allí se aplica el cambio.
-                if ($status->is_completed_status == 1) {
+                // Entre dos estados completados el cambio se guarda directamente.
+                $was_completed = optional($job_sheet->status)->is_completed_status == 1;
+                if ($status->is_completed_status == 1 && ! $was_completed) {
                     $input['job_sheet_id'] = $job_sheet->id;
                     $request->session()->put('repair_status_update_data', $input);
 
@@ -873,6 +875,12 @@ class JobSheetController extends Controller
                 }
 
                 $this->updateJobsheetStatus($input, $job_sheet->id);
+
+                // Descarta un cambio pendiente anterior de esta misma orden.
+                $pending = $request->session()->get('repair_status_update_data');
+                if (($pending['job_sheet_id'] ?? null) == $job_sheet->id) {
+                    $request->session()->forget('repair_status_update_data');
+                }
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.success'),
@@ -935,12 +943,13 @@ class JobSheetController extends Controller
         $job_sheet = $this->jobSheetQuery($business_id)->findOrFail($id);
 
         $parts = $job_sheet->getPartsUsed();
+        $invoice_numbers = $job_sheet->finalInvoices()->pluck('invoice_no')->implode(', ');
 
         $status_dropdown = RepairStatus::forDropdown($business_id, true);
         $status_template_tags = $this->repairUtil->getRepairStatusTemplateTags();
 
         return view('repair::job_sheet.add_parts')
-            ->with(compact('job_sheet', 'parts', 'status_update_data', 'status_dropdown', 'status_template_tags'));
+            ->with(compact('job_sheet', 'parts', 'invoice_numbers', 'status_update_data', 'status_dropdown', 'status_template_tags'));
     }
 
     /**

@@ -949,7 +949,7 @@ class GreenterService
 
         $isServiceLine = $line instanceof TransactionServiceLine;
         $description = $isServiceLine
-            ? TransactionServiceLine::DESCRIPTION
+            ? $line->description
             : (string) ($line->product?->name ?? 'PRODUCTO '.$line->product_id);
         $description = strtoupper($description);
         $description = str_replace(']]>', ']] >', trim($description));

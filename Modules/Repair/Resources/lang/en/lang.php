@@ -183,4 +183,5 @@ return [
     'document' => 'Document',
     'job_sheet_has_invoices' => 'Cannot delete: the job sheet already has invoices.',
     'warranty_expired' => 'Warranty expired',
+    'parts_after_invoice_warning' => 'This job sheet has already been invoiced (:invoices). Parts added here are not charged automatically: add them to the sale or create another invoice.',
 ];

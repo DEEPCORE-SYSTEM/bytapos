@@ -184,4 +184,5 @@ return [
     'document' => 'Document',
     'job_sheet_has_invoices' => 'Suppression impossible : la fiche de travail a déjà des factures.',
     'warranty_expired' => 'Garantie expirée',
+    'parts_after_invoice_warning' => 'Cette fiche a déjà été facturée (:invoices). Les pièces ajoutées ici ne sont pas facturées automatiquement : ajoutez-les à la vente ou créez une autre facture.',
 ];

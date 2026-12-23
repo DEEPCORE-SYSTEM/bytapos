@@ -3,98 +3,95 @@
 namespace Modules\Repair\Utils;
 
 use App\Charts\CommonChart;
+use App\Models\Brands;
 use App\Models\Business;
+use App\Models\Category;
+use App\Models\Transaction;
+use App\Models\User;
 use App\Utils\Util;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Repair\Entities\DeviceModel;
 use Modules\Repair\Entities\JobSheet;
+use Modules\Repair\Entities\RepairStatus;
 use Modules\Repair\Notifications\RepairStatusUpdated;
 use Notification;
 
 class RepairUtil extends Util
 {
-    public function replaceModuleTags($business_id, $data, $job_sheet)
+    /**
+     * Reemplaza las etiquetas de las plantillas con los datos de una orden de trabajo
+     * o de una venta de reparación. Una venta sin orden usa sus propios datos:
+     * su ID nunca debe interpretarse como el ID de una orden.
+     */
+    public function replaceModuleTags($business_id, $data, $model)
     {
-        $id = empty($job_sheet->repair_job_sheet_id) ? $job_sheet->id : $job_sheet->repair_job_sheet_id;
+        if ($model instanceof Transaction && empty($model->repair_job_sheet_id)) {
+            $values = $this->repairSaleTagValues($business_id, $model);
+        } else {
+            $id = $model instanceof Transaction ? $model->repair_job_sheet_id : $model->id;
+            $values = $this->jobSheetTagValues($business_id, $id);
+        }
 
-        $job_sheet = JobSheet::with('customer', 'technician', 'Brand',
-            'Device', 'deviceModel', 'status')
-            ->where('business_id', $business_id)
-            ->findOrFail($id);
+        $values['{business_name}'] = Business::findOrFail($business_id)->name;
 
-        $business = Business::findOrFail($business_id);
+        // Una etiqueta sin dato queda vacía, no como texto literal.
+        $values = array_map(fn ($value) => (string) $value, $values);
 
         foreach ($data as $key => $value) {
-            // replace customer name
-            if (strpos($value, '{customer_name}') !== false) {
-                $customer_name = optional($job_sheet->customer)->name;
-                $data[$key] = str_replace('{customer_name}', $customer_name, $data[$key]);
-            }
-
-            // Replace job sheet number
-            if (strpos($value, '{job_sheet_no}') !== false) {
-                $job_sheet_no = $job_sheet->job_sheet_no;
-                $data[$key] = str_replace('{job_sheet_no}', $job_sheet_no, $data[$key]);
-            }
-
-            // Replace status
-            if (strpos($value, '{status}') !== false) {
-                $data[$key] = str_replace('{status}', optional($job_sheet->status)->name, $data[$key]);
-            }
-
-            // Replace serial number
-            if (strpos($value, '{serial_number}') !== false) {
-                $serial_number = $job_sheet->serial_no;
-                $data[$key] = str_replace('{serial_number}', $serial_number, $data[$key]);
-            }
-
-            // replace delivery_date
-            if (strpos($value, '{delivery_date}') !== false) {
-                $delivery_date = $job_sheet->delivery_date;
-                if (! empty($delivery_date)) {
-                    $delivery_date = $this->format_date($delivery_date, true);
-                }
-                $data[$key] = str_replace('{delivery_date}', $delivery_date, $data[$key]);
-            }
-
-            // replace service staff name
-            if (strpos($value, '{service_staff}') !== false && ! empty($job_sheet->technician)) {
-                $service_staff = optional($job_sheet->technician)->user_full_name;
-                $data[$key] = str_replace('{service_staff}', $service_staff, $data[$key]);
-            }
-
-            // replace brand name
-            if (strpos($value, '{brand}') !== false && ! empty($job_sheet->Brand)) {
-                $brand = optional($job_sheet->Brand)->name;
-                $data[$key] = str_replace('{brand}', $brand, $data[$key]);
-            }
-
-            // replace device name
-            if (strpos($value, '{device}') !== false && ! empty($job_sheet->Device)) {
-                $device = optional($job_sheet->Device)->name;
-                $data[$key] = str_replace('{device}', $device, $data[$key]);
-            }
-
-            // replace device model name
-            if (strpos($value, '{device_model}') !== false && ! empty($job_sheet->deviceModel)) {
-                $device_model = optional($job_sheet->deviceModel)->name;
-                $data[$key] = str_replace('{device_model}', $device_model, $data[$key]);
-            }
-
-            // Replace business_name
-            if (strpos($value, '{business_name}') !== false) {
-                $business_name = $business->name;
-                $data[$key] = str_replace('{business_name}', $business_name, $data[$key]);
-            }
+            $data[$key] = strtr((string) $value, $values);
         }
 
         return $data;
     }
 
+    private function jobSheetTagValues($business_id, $job_sheet_id)
+    {
+        $job_sheet = JobSheet::with('customer', 'technician', 'Brand',
+            'Device', 'deviceModel', 'status')
+            ->where('business_id', $business_id)
+            ->findOrFail($job_sheet_id);
+
+        return [
+            '{customer_name}' => optional($job_sheet->customer)->name,
+            '{job_sheet_no}' => $job_sheet->job_sheet_no,
+            '{status}' => optional($job_sheet->status)->name,
+            '{serial_number}' => $job_sheet->serial_no,
+            '{delivery_date}' => ! empty($job_sheet->delivery_date) ? $this->format_date($job_sheet->delivery_date, true) : '',
+            '{service_staff}' => optional($job_sheet->technician)->user_full_name,
+            '{brand}' => optional($job_sheet->Brand)->name,
+            '{device}' => optional($job_sheet->Device)->name,
+            '{device_model}' => optional($job_sheet->deviceModel)->name,
+        ];
+    }
+
+    private function repairSaleTagValues($business_id, $transaction)
+    {
+        $name = function ($class, $id) use ($business_id) {
+            return ! empty($id) ? $class::where('business_id', $business_id)->whereKey($id)->value('name') : '';
+        };
+        $technician = ! empty($transaction->res_waiter_id)
+            ? User::where('business_id', $business_id)->find($transaction->res_waiter_id)
+            : null;
+
+        return [
+            '{customer_name}' => optional($transaction->contact)->name,
+            '{job_sheet_no}' => '',
+            '{status}' => $name(RepairStatus::class, $transaction->repair_status_id),
+            '{serial_number}' => $transaction->repair_serial_no,
+            '{delivery_date}' => ! empty($transaction->repair_due_date) ? $this->format_date($transaction->repair_due_date, true) : '',
+            '{service_staff}' => optional($technician)->user_full_name,
+            '{brand}' => $name(Brands::class, $transaction->repair_brand_id),
+            '{device}' => $name(Category::class, $transaction->repair_device_id),
+            '{device_model}' => $name(DeviceModel::class, $transaction->repair_model_id),
+        ];
+    }
+
     public function repairWarrantyExpiresIn($repair)
     {
         $warranty = '';
-        if (! empty($repair->repair_completed_on)) {
+        // Sin garantía asignada no hay vencimiento que mostrar.
+        if (! empty($repair->repair_completed_on) && ! empty($repair->duration)) {
             $repair_completed_on = Carbon::parse($repair->repair_completed_on);
 
             $warranty_expires_on = $repair_completed_on;
@@ -118,18 +115,26 @@ class RepairUtil extends Util
     /**
      * Copia el estado de la orden de trabajo a sus facturas de reparación.
      * Si el estado es "completado", fija la fecha de término (inicio de garantía)
-     * en las facturas que aún no la tienen.
+     * en las facturas que aún no la tienen. Si se reabre una reparación completada,
+     * borra esa fecha para que la garantía empiece al volver a completarla.
      */
     public function syncJobSheetStatusToInvoices($job_sheet, $status)
     {
-        $data = ['repair_status_id' => $status->id];
-
-        $query = \App\Models\Transaction::where('business_id', $job_sheet->business_id)
+        $query = Transaction::where('business_id', $job_sheet->business_id)
             ->where('type', 'sell')
             ->where('sub_type', 'repair')
             ->where('repair_job_sheet_id', $job_sheet->id);
 
-        $query->update($data);
+        if ($status->is_completed_status != 1) {
+            $completed_ids = RepairStatus::where('business_id', $job_sheet->business_id)
+                ->where('is_completed_status', 1)
+                ->pluck('id');
+
+            (clone $query)->whereIn('repair_status_id', $completed_ids)
+                ->update(['repair_completed_on' => null]);
+        }
+
+        (clone $query)->update(['repair_status_id' => $status->id]);
 
         if ($status->is_completed_status == 1) {
             (clone $query)->whereNull('repair_completed_on')

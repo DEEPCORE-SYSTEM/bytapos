@@ -87,7 +87,9 @@ $(document).ready(function () {
         endDate: "today",
     });
     $(document).on("click", ".btn-modal", function (e) {
-        var container = $(this).data("container");
+        var container = $(this).data("replace-modal") && $(this).closest(".modal").length
+            ? $(this).closest(".modal")
+            : $(this).data("container");
         var href = $(this).data("href") || $(this).attr("href");
 
         if (!container || !href || href === "#") {

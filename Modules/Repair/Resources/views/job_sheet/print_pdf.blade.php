@@ -182,11 +182,11 @@
 		@foreach($checklists as $check)
 			<div class="w-20">
             <div class="checklist">
-                @if($job_sheet->checklist[$check] == 'yes')
+                @if(($job_sheet->checklist[$check] ?? null) == 'yes')
                 	<div class="checkbox">&#10004;</div>
-                @elseif($job_sheet->checklist[$check] == 'no')
+                @elseif(($job_sheet->checklist[$check] ?? null) == 'no')
                   	<div class="checkbox">&#10006;</div>
-                @elseif($job_sheet->checklist[$check] == 'not_applicable')
+                @elseif(($job_sheet->checklist[$check] ?? null) == 'not_applicable')
                  	<div class="checkbox">&nbsp;</div>
                 @endif
                 <div class="checkbox-text">{{$check}}</div>

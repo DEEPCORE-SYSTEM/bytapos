@@ -179,6 +179,19 @@ class CashRegisterController extends Controller
                 ->get();
         }
 
+        if (! empty($transaction_ids)) {
+            $services = \App\Models\TransactionServiceLine::whereIn('transaction_id', $transaction_ids)
+                ->selectRaw('description, SUM(quantity) as total_quantity, SUM(quantity * unit_price_inc_tax) as total_subtotal, SUM(quantity * unit_price_inc_tax) / NULLIF(SUM(quantity), 0) as avg_unit_price')
+                ->groupBy('description')
+                ->get();
+            foreach ($services as $service) {
+                $service->product_name = $service->description;
+                $service->product_type = 'service';
+                $service->unit_name = '';
+                $products_sold->push($service);
+            }
+        }
+
         $total_qty = $products_sold->sum('total_quantity');
         $total_amount = $products_sold->sum('total_subtotal');
 

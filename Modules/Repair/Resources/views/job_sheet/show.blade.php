@@ -219,11 +219,11 @@
                                     @if (!empty($job_sheet->checklist))
                                         @foreach ($checklists as $check)
                                             <div class="col-4">
-                                                @if ($job_sheet->checklist[$check] == 'yes')
+                                                @if (($job_sheet->checklist[$check] ?? null) == 'yes')
                                                     <i class="fas fa-check-square text-success fa-lg"></i>
-                                                @elseif($job_sheet->checklist[$check] == 'no')
+                                                @elseif(($job_sheet->checklist[$check] ?? null) == 'no')
                                                     <i class="fas fa-window-close text-danger fa-lg"></i>
-                                                @elseif($job_sheet->checklist[$check] == 'not_applicable')
+                                                @elseif(($job_sheet->checklist[$check] ?? null) == 'not_applicable')
                                                     <i class="fas fa-square fa-lg"></i>
                                                 @endif
                                                 {{ $check }}

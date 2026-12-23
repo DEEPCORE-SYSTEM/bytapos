@@ -45,6 +45,7 @@
 <input type="hidden" name="repair_service_managed" value="1">
 <input type="hidden" id="repair_service_existing_price"
     value="{{ (isset($transaction) && $transaction instanceof \App\Models\Transaction && !empty($transaction->service_line)) ? (float) $transaction->service_line->unit_price_inc_tax : '' }}">
+<input type="hidden" id="repair_service_existing_description" value="{{ isset($transaction) ? ($transaction->service_line->description ?? '') : '' }}">
 <div class="mb-3 d-print-none">
     <button type="button" id="add_repair_labor" class="btn btn-outline-primary btn-sm">
         <i class="fas fa-plus me-1" aria-hidden="true"></i><span id="add_repair_labor_text">Agregar servicio / mano de obra</span>
@@ -53,7 +54,7 @@
 <div class="modal fade" id="repair_labor_modal" tabindex="-1" aria-labelledby="repair_labor_modal_title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <div class="modal-header"><h5 class="modal-title" id="repair_labor_modal_title">Servicio / mano de obra</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-        <div class="modal-body"><label for="repair_labor_price" class="form-label">Precio</label><input type="number" id="repair_labor_price" class="form-control" min="0.01" step="0.01" inputmode="decimal" required><div id="repair_labor_error" class="text-danger small mt-2" role="alert" hidden></div></div>
+        <div class="modal-body"><label for="repair_labor_description" class="form-label">Descripción del trabajo realizado (opcional)</label><input type="text" id="repair_labor_description" class="form-control mb-3" maxlength="255" placeholder="Servicio"><label for="repair_labor_price" class="form-label">Precio</label><input type="number" id="repair_labor_price" class="form-control" min="0.01" step="0.01" inputmode="decimal" required><div id="repair_labor_error" class="text-danger small mt-2" role="alert" hidden></div></div>
         <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button type="button" id="confirm_repair_labor" class="btn btn-primary">Aceptar</button></div>
     </div></div>
 </div>

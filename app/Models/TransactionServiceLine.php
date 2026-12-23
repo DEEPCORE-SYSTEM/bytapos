@@ -9,7 +9,12 @@ use Illuminate\Database\Eloquent\Model;
  */
 class TransactionServiceLine extends Model
 {
-    public const DESCRIPTION = 'Servicio / mano de obra';
+    public const DESCRIPTION = 'Servicio';
+
+    public function getDescriptionAttribute($value): string
+    {
+        return trim((string) $value) ?: self::DESCRIPTION;
+    }
 
     public const SUNAT_CODE = 'SERV-MO';
 

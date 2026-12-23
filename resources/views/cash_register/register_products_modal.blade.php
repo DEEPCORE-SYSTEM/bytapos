@@ -3,7 +3,7 @@
         <div class="modal-header bg-light">
             <div>
                 <h4 class="modal-title fs-5 fw-bold text-dark mb-0">
-                    <i class="fa fa-boxes text-success me-2"></i>Productos Vendidos en el Turno
+                    <i class="fa fa-boxes text-success me-2"></i>Productos y servicios vendidos en el turno
                 </h4>
                 <small class="text-muted">
                     Cajero: <strong class="text-dark">{{ $register_details->user_name ?? '-' }}</strong> &nbsp;|&nbsp; 
@@ -24,13 +24,13 @@
                 </div>
                 <div class="col-sm-6 col-md-3">
                     <div class="p-2 border rounded bg-light text-center shadow-sm">
-                        <span class="text-muted small d-block">Total Recaudado</span>
+                        <span class="text-muted small d-block">Subtotal de artículos</span>
                         <strong class="fs-5 text-success">@format_currency($total_amount)</strong>
                     </div>
                 </div>
                 <div class="col-sm-6 col-md-3">
                     <div class="p-2 border rounded bg-light text-center shadow-sm">
-                        <span class="text-muted small d-block">Variedad de Productos</span>
+                        <span class="text-muted small d-block">Productos y servicios</span>
                         <strong class="fs-5 text-dark">{{ count($products_sold) }}</strong>
                     </div>
                 </div>
@@ -48,7 +48,7 @@
 
             <!-- Encabezado para impresión / PDF -->
             <div class="d-none d-print-block mb-3 border-bottom pb-2">
-                <h3 class="mb-1 text-center">Reporte de Productos Vendidos en Turno</h3>
+                <h3 class="mb-1 text-center">Reporte de productos y servicios vendidos en turno</h3>
                 <div class="d-flex justify-content-between small text-muted mt-2">
                     <div>
                         <strong>Cajero:</strong> {{ $register_details->user_name ?? '-' }}<br>
@@ -98,7 +98,7 @@
                         @empty
                             <tr>
                                 <td colspan="8" class="text-center text-muted py-4">
-                                    <i class="fa fa-info-circle me-1"></i> No se registraron productos vendidos en este turno.
+                                    <i class="fa fa-info-circle me-1"></i> No se registraron productos ni servicios vendidos en este turno.
                                 </td>
                             </tr>
                         @endforelse
@@ -121,7 +121,7 @@
                 </a>
             </div>
             <div class="d-print-none d-flex gap-2">
-                <button type="button" class="btn btn-sm btn-primary" onclick="$(this).closest('.modal').printThis();">
+                <button type="button" class="btn btn-sm btn-primary" onclick="$(this).closest('.modal-content').printThis();">
                     <i class="fa fa-print me-1"></i> Imprimir / Guardar PDF
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">

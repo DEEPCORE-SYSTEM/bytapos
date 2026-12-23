@@ -141,4 +141,25 @@ $brand = $sell_line->product->brand;
 @endforeach
 @endif
 @endforeach
+@if($service = $sell->service_line)
+<tr>
+<td>{{ $sell->sell_lines->count() + 1 }}</td>
+<td>{{ $service->description }}</td>
+@if($lot_enabled || $exp_enabled)
+<td>--</td>
+@endif
+@if($sell->type == 'sales_order')
+<td>--</td>
+@endif
+<td>{{ $service->quantity }}</td>
+@if(!empty($pos_settings['inline_service_staff']))
+<td>--</td>
+@endif
+<td>@format_currency($service->unit_price)</td>
+<td>@format_currency(0)</td>
+<td>@format_currency($service->item_tax) @if(!empty($taxes[$service->tax_id])) ({{ $taxes[$service->tax_id] }}) @endif</td>
+<td>@format_currency($service->unit_price_inc_tax)</td>
+<td>@format_currency($service->quantity * $service->unit_price_inc_tax)</td>
+</tr>
+@endif
 </table>

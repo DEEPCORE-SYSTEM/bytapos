@@ -298,8 +298,11 @@ class DeviceModelController extends Controller
         $device_id = $request->get('device_id');
         $brand_id = $request->get('brand_id');
 
-        $query = DeviceModel::where('business_id', $business_id)
-            ->where('device_id', $device_id);
+        $query = DeviceModel::where('business_id', $business_id);
+
+        if (! empty($device_id)) {
+            $query->where('device_id', $device_id);
+        }
 
         if (! empty($brand_id)) {
             $query->where('brand_id', $brand_id);

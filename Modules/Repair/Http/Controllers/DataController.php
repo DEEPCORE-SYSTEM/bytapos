@@ -33,6 +33,7 @@ class DataController extends Controller implements AdminMenuContributor
         $repairUtil = new RepairUtil;
         $business_id = $transaction->business_id;
         $status_before = $transaction->repair_status_id;
+        $completed_on_before = $transaction->repair_completed_on;
 
         // Los IDs relacionados deben pertenecer al mismo negocio.
         $owned = [
@@ -46,7 +47,8 @@ class DataController extends Controller implements AdminMenuContributor
             }
         }
 
-        $repair_module_fields = [
+        // Campos que el usuario puede vaciar: si vienen en el formulario, se guardan aunque estén vacíos.
+        $clearable_fields = [
             'repair_brand_id',
             'repair_device_id',
             'repair_model_id',
@@ -54,13 +56,17 @@ class DataController extends Controller implements AdminMenuContributor
             'repair_security_pwd',
             'repair_security_pattern',
             'repair_defects',
-            'repair_status_id',
             'repair_warranty_id',
-            'repair_job_sheet_id',
         ];
+        foreach ($clearable_fields as $field) {
+            if (array_key_exists($field, $input)) {
+                $transaction->$field = $input[$field] !== '' ? $input[$field] : null;
+            }
+        }
 
-        foreach ($repair_module_fields as $field) {
-            if (isset($input[$field])) {
+        // El estado y el vínculo con la orden nunca se borran por venir vacíos.
+        foreach (['repair_status_id', 'repair_job_sheet_id'] as $field) {
+            if (! empty($input[$field])) {
                 $transaction->$field = $input[$field];
             }
         }
@@ -79,6 +85,15 @@ class DataController extends Controller implements AdminMenuContributor
         $status = ! empty($transaction->repair_status_id)
             ? RepairStatus::where('business_id', $business_id)->find($transaction->repair_status_id)
             : null;
+
+        // Reparación reabierta: se borra la fecha de término anterior, salvo que el usuario la haya cambiado.
+        if (! empty($status) && $status->is_completed_status != 1
+            && ! empty($completed_on_before) && ! empty($transaction->repair_completed_on)
+            && (int) $status_before !== (int) $status->id
+            && RepairStatus::where('business_id', $business_id)->whereKey($status_before)->where('is_completed_status', 1)->exists()
+            && \Carbon\Carbon::parse($completed_on_before)->format('Y-m-d H:i') === \Carbon\Carbon::parse($transaction->repair_completed_on)->format('Y-m-d H:i')) {
+            $transaction->repair_completed_on = null;
+        }
 
         // Estado "completado" sin fecha de término: se usa ahora (inicio de garantía).
         if (! empty($status) && $status->is_completed_status == 1 && empty($transaction->repair_completed_on)) {
@@ -254,9 +269,10 @@ class DataController extends Controller implements AdminMenuContributor
                 $job_sheet = JobSheet::where('business_id', $business_id)
                     ->find($params['job_sheet_id']);
 
-                // Los repuestos solo se precargan en la PRIMERA factura de la orden,
+                // Los repuestos solo se precargan en la PRIMERA venta final de la orden
+                // (un borrador o cotización no cuenta),
                 // para no cobrarlos ni descontar stock dos veces.
-                if (! empty($job_sheet) && ! $job_sheet->invoices()->where('type', 'sell')->exists()) {
+                if (! empty($job_sheet) && ! $job_sheet->finalInvoices()->exists()) {
                     $parts = $job_sheet->getPartsUsed();
                 }
 
@@ -352,13 +368,13 @@ class DataController extends Controller implements AdminMenuContributor
         $product = $data['product'];
         $request = $data['request'];
 
-        $repair_module_fields = [
-            'repair_model_id',
-        ];
+        if ($request->has('repair_model_id')) {
+            $model_id = $request->input('repair_model_id');
 
-        foreach ($repair_module_fields as $field) {
-            if (! empty($request->get($field))) {
-                $product->$field = $request->get($field);
+            if (empty($model_id)) {
+                $product->repair_model_id = null;
+            } elseif (DeviceModel::where('business_id', $product->business_id)->whereKey($model_id)->exists()) {
+                $product->repair_model_id = $model_id;
             }
         }
 

@@ -31,6 +31,13 @@
     </div>
 
     
+    @if (!empty($invoice_numbers))
+        <div class="alert alert-warning" role="alert">
+            <i class="fas fa-exclamation-triangle me-1" aria-hidden="true"></i>
+            @lang('repair::lang.parts_after_invoice_warning', ['invoices' => $invoice_numbers])
+        </div>
+    @endif
+
     <form action="{{ url('repair/job-sheet/save-parts', $job_sheet->id) }}" method="POST">
         @csrf
 
@@ -195,8 +202,16 @@
         });
 	});
 
+	// Si el repuesto ya está en la tabla, suma 1 a su fila en vez de duplicarla.
+	function increase_job_sheet_part(variation_id) {
+        var input = $('#job_sheet_parts_table input[name="parts[' + variation_id + '][quantity]"]').first();
+        if (!input.length) return false;
+        __write_number(input, (__read_number(input) || 0) + 1);
+        return true;
+	}
+
 	function job_sheet_parts_row(variation_id) {
-        if (!variation_id) return;
+        if (!variation_id || increase_job_sheet_part(variation_id)) return;
 	    $.ajax({
 	        method: 'POST',
 	        url: "{{action('\Modules\Repair\Http\Controllers\JobSheetController@jobsheetPartRow')}}",
@@ -206,6 +221,8 @@
                 toastr.error((xhr.responseJSON || {}).message || @json(__('messages.something_went_wrong')));
             },
 	        success: function(result) {
+	            // Pudo agregarse mientras respondía el servidor.
+	            if (increase_job_sheet_part(variation_id)) return;
 	            $('table#job_sheet_parts_table tbody').append(result);
 	            
 	        },

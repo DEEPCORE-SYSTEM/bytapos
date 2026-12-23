@@ -2,19 +2,13 @@
 
 namespace Modules\Repair\Http\Controllers;
 
-use App\CustomerGroup;
 use App\Models\Barcode;
-use App\Models\Brands;
-use App\Models\Business;
 use App\Models\BusinessLocation;
 use App\Models\Contact;
 use App\Models\Media;
-use App\Models\SellingPriceGroup;
 use App\Models\TaxRate;
 use App\Models\Transaction;
-use App\Models\TransactionSellLine;
 use App\Models\User;
-use App\Models\Warranty;
 use App\Utils\BusinessUtil;
 use App\Utils\ContactUtil;
 use App\Utils\ModuleUtil;
@@ -65,6 +59,34 @@ class RepairController extends Controller
         $this->productUtil = $productUtil;
         $this->repairUtil = $repairUtil;
         $this->commonUtil = $commonUtil;
+    }
+
+    /**
+     * Limita una consulta de ventas a las reparaciones visibles para el usuario actual:
+     * de sus sucursales permitidas y, si no es admin, solo las asignadas a él o creadas por él.
+     */
+    private function visibleRepairs($query, $business_id)
+    {
+        $user = auth()->user();
+
+        $query->where('transactions.business_id', $business_id)
+            ->where('transactions.type', 'sell')
+            ->where('transactions.sub_type', 'repair');
+
+        $permitted_locations = $user->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $query->whereIn('transactions.location_id', $permitted_locations);
+        }
+
+        if (! ($user->can('superadmin') || $this->commonUtil->is_admin($user, $business_id))) {
+            $user_id = $user->id;
+            $query->where(function ($q) use ($user_id) {
+                $q->where('transactions.res_waiter_id', $user_id)
+                    ->orWhere('transactions.created_by', $user_id);
+            });
+        }
+
+        return $query;
     }
 
     /**
@@ -139,10 +161,7 @@ class RepairController extends Controller
                     '=',
                     'rjs.id'
                 )
-                ->where('transactions.business_id', $business_id)
-                ->where('transactions.type', 'sell')
                 ->where('transactions.status', 'final')
-                ->where('transactions.sub_type', 'repair')
                 ->select(
                     'transactions.id',
                     'transactions.transaction_date',
@@ -181,10 +200,7 @@ class RepairController extends Controller
                     'rjs.id as job_sheet_id'
                 );
 
-            $permitted_locations = auth()->user()->permitted_locations();
-            if ($permitted_locations != 'all') {
-                $sells->whereIn('transactions.location_id', $permitted_locations);
-            }
+            $this->visibleRepairs($sells, $business_id);
 
             // Add condition for created_by,used in sales representative sales report
             if (request()->has('created_by')) {
@@ -216,15 +232,6 @@ class RepairController extends Controller
 
                 $sells->whereDate('transactions.transaction_date', '>=', $start)
                     ->whereDate('transactions.transaction_date', '<=', $end);
-            }
-
-            // if not admin get assigned or self-created repair only
-            if (! $is_admin) {
-                $user_id = auth()->user()->id;
-                $sells->where(function ($q) use ($user_id) {
-                    $q->where('transactions.res_waiter_id', $user_id)
-                        ->orWhere('transactions.created_by', $user_id);
-                });
             }
 
             if (! empty(request()->service_staff_id)) {
@@ -450,104 +457,6 @@ class RepairController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
-     *
-     * @return Response
-     */
-    public function create()
-    {
-        $business_id = request()->session()->get('user.business_id');
-
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('repair.create')))) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        // Check if subscribed or not, then check for users quota
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse(action('HomeController@index'));
-        } elseif (! $this->moduleUtil->isQuotaAvailable('invoices', $business_id)) {
-            return $this->moduleUtil->quotaExpiredResponse('invoices', $business_id, action('SellPosController@index'));
-        }
-
-        $walk_in_customer = $this->contactUtil->getWalkInCustomer($business_id);
-
-        $business_details = $this->businessUtil->getDetails($business_id);
-        $taxes = TaxRate::forBusinessDropdown($business_id, true, true);
-
-        $business_locations = BusinessLocation::forDropdown($business_id, false, true);
-        $bl_attributes = $business_locations['attributes'];
-        $business_locations = $business_locations['locations'];
-
-        $default_location = null;
-        if (count($business_locations) == 1) {
-            foreach ($business_locations as $id => $name) {
-                $default_location = $id;
-            }
-        }
-
-        $commsn_agnt_setting = $business_details->sales_cmsn_agnt;
-        $commission_agent = [];
-        if ($commsn_agnt_setting == 'user') {
-            $commission_agent = User::forDropdown($business_id);
-        } elseif ($commsn_agnt_setting == 'cmsn_agnt') {
-            $commission_agent = User::saleCommissionAgentsDropdown($business_id);
-        }
-
-        $types = [];
-        if (auth()->user()->can('supplier.create')) {
-            $types['supplier'] = __('report.supplier');
-        }
-        if (auth()->user()->can('customer.create')) {
-            $types['customer'] = __('report.customer');
-        }
-        if (auth()->user()->can('supplier.create') && auth()->user()->can('customer.create')) {
-            $types['both'] = __('lang_v1.both_supplier_customer');
-        }
-
-        $customer_groups = CustomerGroup::forDropdown($business_id);
-
-        $default_datetime = $this->businessUtil->format_date('now', true);
-
-        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
-
-        $repair_statuses = RepairStatus::getRepairSatuses($business_id);
-        $warranties = Warranty::forDropdown($business_id);
-
-        $brands = Brands::forDropdown($business_id);
-
-        $service_staff = [];
-        if ($this->productUtil->isModuleEnabled('service_staff')) {
-            $service_staff = $this->productUtil->serviceStaffDropdown($business_id);
-        }
-
-        $checklist = Business::where('id', $business_id)->value('repair_checklist');
-        $checklist = ! empty($checklist) ? json_decode($checklist, true) : [];
-
-        $repair_settings = $this->repairUtil->getRepairSettings($business_id);
-
-        return view('repair::repair.create')
-            ->with(compact(
-                'business_details',
-                'taxes',
-                'walk_in_customer',
-                'business_locations',
-                'bl_attributes',
-                'default_location',
-                'commission_agent',
-                'customer_groups',
-                'default_datetime',
-                'pos_settings',
-                'repair_statuses',
-                'types',
-                'brands',
-                'service_staff',
-                'checklist',
-                'warranties',
-                'repair_settings'
-            ));
-    }
-
-    /**
      * Show the specified resource.
      *
      * @return Response
@@ -563,7 +472,7 @@ class RepairController extends Controller
         $taxes = TaxRate::where('business_id', $business_id)
             ->pluck('name', 'id');
 
-        $sell = Transaction::where('transactions.business_id', $business_id)
+        $sell = $this->visibleRepairs(Transaction::query(), $business_id)
             ->where('transactions.id', $id)
             ->leftJoin(
                 'repair_statuses AS rs',
@@ -664,204 +573,6 @@ class RepairController extends Controller
             ->with(compact('taxes', 'sell', 'payment_types', 'order_taxes', 'activities', 'warranty_expires_in', 'is_warranty_enabled', 'checklists'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @return Response
-     */
-    public function edit($id)
-    {
-        $business_id = request()->session()->get('user.business_id');
-
-        if (! (auth()->user()->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module') && auth()->user()->can('repair.update')))) {
-            abort(403, 'Unauthorized action.');
-        }
-
-        // Check if the transaction can be edited or not.
-        $edit_days = request()->session()->get('business.transaction_edit_days');
-        if (! $this->transactionUtil->canBeEdited($id, $edit_days)) {
-            return back()
-                ->with('status', ['success' => 0,
-                    'msg' => __('messages.transaction_edit_not_allowed', ['days' => $edit_days])]);
-        }
-
-        // Check if return exist then not allowed
-        if ($this->transactionUtil->isReturnExist($id)) {
-            return back()->with('status', ['success' => 0,
-                'msg' => __('lang_v1.return_exist')]);
-        }
-
-        $business_id = request()->session()->get('user.business_id');
-
-        $business_details = $this->businessUtil->getDetails($business_id);
-        $taxes = TaxRate::forBusinessDropdown($business_id, true, true);
-
-        $transaction = Transaction::where('business_id', $business_id)
-            ->where('type', 'sell')
-            ->where('sub_type', 'repair')
-            ->findorfail($id);
-
-        $location_id = $transaction->location_id;
-        $location_printer_type = BusinessLocation::where('business_id', $business_id)->findOrFail($location_id)->receipt_printer_type;
-
-        $sell_details = TransactionSellLine::join(
-            'products AS p',
-            'transaction_sell_lines.product_id',
-            '=',
-            'p.id'
-        )
-            ->join(
-                'variations AS variations',
-                'transaction_sell_lines.variation_id',
-                '=',
-                'variations.id'
-            )
-            ->join(
-                'product_variations AS pv',
-                'variations.product_variation_id',
-                '=',
-                'pv.id'
-            )
-            ->leftjoin('variation_location_details AS vld', function ($join) use ($location_id) {
-                $join->on('variations.id', '=', 'vld.variation_id')
-                    ->where('vld.location_id', '=', $location_id);
-            })
-            ->leftjoin('units', 'units.id', '=', 'p.unit_id')
-            ->where('transaction_sell_lines.transaction_id', $id)
-            ->select(
-                DB::raw("IF(pv.is_dummy = 0, CONCAT(p.name, ' (', pv.name, ':',variations.name, ')'), p.name) AS product_name"),
-                'p.id as product_id',
-                'p.enable_stock',
-                'p.name as product_actual_name',
-                'pv.name as product_variation_name',
-                'pv.is_dummy as is_dummy',
-                'variations.name as variation_name',
-                'variations.sub_sku',
-                'p.barcode_type',
-                'p.enable_sr_no',
-                'variations.id as variation_id',
-                'units.short_name as unit',
-                'units.allow_decimal as unit_allow_decimal',
-                'transaction_sell_lines.tax_id as tax_id',
-                'transaction_sell_lines.item_tax as item_tax',
-                'transaction_sell_lines.unit_price as default_sell_price',
-                'transaction_sell_lines.unit_price_inc_tax as sell_price_inc_tax',
-                'transaction_sell_lines.unit_price_before_discount as unit_price_before_discount',
-                'transaction_sell_lines.id as transaction_sell_lines_id',
-                'transaction_sell_lines.quantity as quantity_ordered',
-                'transaction_sell_lines.sell_line_note as sell_line_note',
-                'transaction_sell_lines.lot_no_line_id',
-                'transaction_sell_lines.line_discount_type',
-                'transaction_sell_lines.line_discount_amount',
-                'units.id as unit_id',
-                'transaction_sell_lines.sub_unit_id',
-                DB::raw('vld.qty_available + transaction_sell_lines.quantity AS qty_available')
-            )
-            ->get();
-        if (! empty($sell_details)) {
-            foreach ($sell_details as $key => $value) {
-                if ($transaction->status != 'final') {
-                    $actual_qty_avlbl = $value->qty_available - $value->quantity_ordered;
-                    $sell_details[$key]->qty_available = $actual_qty_avlbl;
-                    $value->qty_available = $actual_qty_avlbl;
-                }
-
-                $sell_details[$key]->formatted_qty_available = $this->transactionUtil->num_f($value->qty_available, false, null, true);
-                $lot_numbers = [];
-                if (request()->session()->get('business.enable_lot_number') == 1) {
-                    $lot_number_obj = $this->transactionUtil->getLotNumbersFromVariation($value->variation_id, $business_id, $location_id);
-                    foreach ($lot_number_obj as $lot_number) {
-                        // If lot number is selected added ordered quantity to lot quantity available
-                        if ($value->lot_no_line_id == $lot_number->purchase_line_id) {
-                            $lot_number->qty_available += $value->quantity_ordered;
-                        }
-
-                        $lot_number->qty_formated = $this->transactionUtil->num_f($lot_number->qty_available);
-                        $lot_numbers[] = $lot_number;
-                    }
-                }
-                $sell_details[$key]->lot_numbers = $lot_numbers;
-
-                if (! empty($value->sub_unit_id)) {
-                    $value = $this->productUtil->changeSellLineUnit($business_id, $value);
-                    $sell_details[$key] = $value;
-                }
-
-                $sell_details[$key]->formatted_qty_available = $this->transactionUtil->num_f($value->qty_available, false, null, true);
-            }
-        }
-
-        $commsn_agnt_setting = $business_details->sales_cmsn_agnt;
-        $commission_agent = [];
-        if ($commsn_agnt_setting == 'user') {
-            $commission_agent = User::forDropdown($business_id);
-        } elseif ($commsn_agnt_setting == 'cmsn_agnt') {
-            $commission_agent = User::saleCommissionAgentsDropdown($business_id);
-        }
-
-        $types = [];
-        if (auth()->user()->can('supplier.create')) {
-            $types['supplier'] = __('report.supplier');
-        }
-        if (auth()->user()->can('customer.create')) {
-            $types['customer'] = __('report.customer');
-        }
-        if (auth()->user()->can('supplier.create') && auth()->user()->can('customer.create')) {
-            $types['both'] = __('lang_v1.both_supplier_customer');
-        }
-        $customer_groups = CustomerGroup::forDropdown($business_id);
-
-        // Selling Price Group Dropdown
-        $price_groups = SellingPriceGroup::forDropdown($business_id);
-
-        $transaction->transaction_date = $this->transactionUtil->format_date($transaction->transaction_date, true);
-
-        $transaction->repair_completed_on = ! empty($transaction->repair_completed_on) ? $this->transactionUtil->format_date($transaction->repair_completed_on, true) : null;
-
-        $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
-
-        $repair_statuses = RepairStatus::getRepairSatuses($business_id);
-
-        $warranties = Warranty::forDropdown($business_id);
-
-        $brands = Brands::forDropdown($business_id);
-
-        $waiters = [];
-        if ($this->productUtil->isModuleEnabled('service_staff')) {
-            $waiters = $this->productUtil->serviceStaffDropdown($business_id);
-        }
-
-        $checklist = Business::where('id', $business_id)->value('repair_checklist');
-        $checklist = ! empty($checklist) ? json_decode($checklist, true) : [];
-
-        $redeem_details = [];
-        if (request()->session()->get('business.enable_rp') == 1) {
-            $redeem_details = $this->transactionUtil->getRewardRedeemDetails($business_id, $transaction->contact_id);
-
-            $redeem_details['points'] += $transaction->rp_redeemed;
-            $redeem_details['points'] -= $transaction->rp_earned;
-        }
-
-        return view('repair::repair.edit')
-            ->with(compact(
-                'business_details',
-                'taxes',
-                'sell_details',
-                'transaction',
-                'commission_agent',
-                'types',
-                'customer_groups',
-                'price_groups',
-                'pos_settings',
-                'repair_statuses',
-                'brands',
-                'waiters',
-                'checklist',
-                'warranties',
-                'redeem_details'
-            ));
-    }
-
     public function editRepairStatus($repair_id)
     {
         $business_id = request()->session()->get('user.business_id');
@@ -871,9 +582,7 @@ class RepairController extends Controller
         }
 
         if (request()->ajax()) {
-            $transaction = Transaction::where('business_id', $business_id)
-                ->where('type', 'sell')
-                ->where('sub_type', 'repair')
+            $transaction = $this->visibleRepairs(Transaction::query(), $business_id)
                 ->findOrFail($repair_id);
 
             $repair_status_dropdown = RepairStatus::forDropdown($business_id, true);
@@ -899,12 +608,16 @@ class RepairController extends Controller
                 // Se valida el estado ANTES de guardar nada.
                 $status = RepairStatus::where('business_id', $business_id)->findOrFail($input['repair_status_id_modal']);
 
-                $transaction = Transaction::where('business_id', $business_id)
-                    ->where('type', 'sell')
-                    ->where('sub_type', 'repair')
+                $transaction = $this->visibleRepairs(Transaction::query(), $business_id)
                     ->findOrFail($input['repair_id']);
 
                 DB::beginTransaction();
+
+                // Al reabrir una reparación completada se borra su fecha de término.
+                if ($status->is_completed_status != 1
+                    && RepairStatus::where('business_id', $business_id)->whereKey($transaction->repair_status_id)->where('is_completed_status', 1)->exists()) {
+                    $transaction->repair_completed_on = null;
+                }
 
                 $transaction->repair_status_id = $status->id;
 
@@ -967,9 +680,7 @@ class RepairController extends Controller
                 ->where('model_type', (new Transaction)->getMorphClass())
                 ->findOrFail($id);
 
-            Transaction::where('business_id', $business_id)
-                ->where('type', 'sell')
-                ->where('sub_type', 'repair')
+            $this->visibleRepairs(Transaction::query(), $business_id)
                 ->findOrFail($media->model_id);
 
             Media::deleteMedia($business_id, $media->id);
@@ -1002,9 +713,7 @@ class RepairController extends Controller
         }
 
         try {
-            $transaction = Transaction::where('business_id', $business_id)
-                ->where('type', 'sell')
-                ->where('sub_type', 'repair')
+            $transaction = $this->visibleRepairs(Transaction::query(), $business_id)
                 ->with(['contact'])
                 ->findorfail($transaction_id);
 
@@ -1070,9 +779,7 @@ class RepairController extends Controller
                     'msg' => trans('messages.something_went_wrong'),
                 ];
 
-                $transaction = Transaction::where('business_id', $business_id)
-                    ->where('type', 'sell')
-                    ->where('sub_type', 'repair')
+                $transaction = $this->visibleRepairs(Transaction::query(), $business_id)
                     ->where('id', $transaction_id)
                     ->with(['location'])
                     ->first();

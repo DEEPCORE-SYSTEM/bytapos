@@ -103,6 +103,14 @@ class JobSheet extends Model
         return $this->hasMany(\App\Models\Transaction::class, 'repair_job_sheet_id');
     }
 
+    /**
+     * Ventas finales de la orden (sin borradores ni cotizaciones).
+     */
+    public function finalInvoices()
+    {
+        return $this->invoices()->where('type', 'sell')->where('status', 'final');
+    }
+
     public function media()
     {
         return $this->morphMany(\App\Models\Media::class, 'model');

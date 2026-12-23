@@ -302,6 +302,19 @@ class CashRegisterUtil extends Util
             ->orderByRaw('CASE WHEN brand_name IS NULL THEN 2 ELSE 1 END, brand_name')
             ->get();
 
+        $service_details = Transaction::where('transactions.created_by', $user_id)
+            ->whereBetween('transactions.created_at', [$open_time, $close_time])
+            ->where('transactions.type', 'sell')
+            ->where('transactions.status', 'final')
+            ->where('transactions.is_direct_sale', 0)
+            ->join('transaction_service_lines as service', 'transactions.id', '=', 'service.transaction_id')
+            ->selectRaw('SUM(service.quantity) as total_quantity, SUM(service.quantity * service.unit_price_inc_tax) as total_amount')
+            ->first();
+        if ($service_details && $service_details->total_quantity > 0) {
+            $service_details->brand_name = \App\Models\TransactionServiceLine::DESCRIPTION;
+            $product_details->push($service_details);
+        }
+
         $types_of_service_details = null;
         if ($is_types_of_service_enabled) {
             $types_of_service_details = Transaction::where('transactions.created_by', $user_id)

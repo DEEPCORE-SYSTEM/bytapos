@@ -93,11 +93,11 @@
                     <div class="row">
                         @foreach($checklists as $check)
                             <div class="col-4">
-                                @if($selected_checklist[$check] == 'yes')
+                                @if(($selected_checklist[$check] ?? null) == 'yes')
                                     <i class="fas fa-check-square text-success"></i>
-                                @elseif($selected_checklist[$check] == 'no')
+                                @elseif(($selected_checklist[$check] ?? null) == 'no')
                                   <i class="fas fa-window-close text-danger"></i>
-                                @elseif($selected_checklist[$check] == 'not_applicable')
+                                @elseif(($selected_checklist[$check] ?? null) == 'not_applicable')
                                   <i class="fas fa-square"></i>
                                 @endif
                                 {{$check}}

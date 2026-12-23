@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Http\Controllers;
 
+use App\Utils\ModuleUtil;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
@@ -14,14 +15,17 @@ class DashboardController extends Controller
      */
     protected $repairUtil;
 
+    protected $moduleUtil;
+
     /**
      * Create a new controller instance.
      *
      * @return void
      */
-    public function __construct(RepairUtil $repairUtil)
+    public function __construct(RepairUtil $repairUtil, ModuleUtil $moduleUtil)
     {
         $this->repairUtil = $repairUtil;
+        $this->moduleUtil = $moduleUtil;
     }
 
     /**
@@ -32,6 +36,14 @@ class DashboardController extends Controller
     public function index()
     {
         $business_id = request()->session()->get('user.business_id');
+
+        // Mismos permisos que muestran el menú de reparaciones.
+        $user = auth()->user();
+        if (! ($user->can('superadmin') || ($this->moduleUtil->hasThePermissionInSubscription($business_id, 'repair_module')
+            && ($user->can('repair.view') || $user->can('job_sheet.view_assigned') || $user->can('job_sheet.view_all'))))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $job_sheets_by_status = $this->repairUtil->getRepairByStatus($business_id);
         $job_sheets_by_service_staff = $this->repairUtil->getRepairByServiceStaff($business_id);
         $trending_brand_chart = $this->repairUtil->getTrendingRepairBrands($business_id);

@@ -750,7 +750,7 @@ class SellController extends Controller
             ->pluck('name', 'id');
         $query = Transaction::where('business_id', $business_id)
             ->where('id', $id)
-            ->with(['contact', 'sell_lines' => function ($q) {
+            ->with(['contact', 'service_line', 'sell_lines' => function ($q) {
                 $q->whereNull('parent_sell_line_id');
             }, 'sell_lines.product', 'sell_lines.product.unit', 'sell_lines.variations', 'sell_lines.variations.product_variation', 'payment_lines', 'sell_lines.modifiers', 'sell_lines.lot_details', 'tax', 'sell_lines.sub_unit', 'table', 'service_staff', 'sell_lines.service_staff', 'types_of_service', 'sell_lines.warranties', 'media']);
 
@@ -779,6 +779,12 @@ class SellController extends Controller
                     $line_taxes[$taxes[$value->tax_id]] = ($value->item_tax * $value->quantity);
                 }
             }
+        }
+
+        if ($sell->service_line && ! empty($taxes[$sell->service_line->tax_id])) {
+            $tax_name = $taxes[$sell->service_line->tax_id];
+            $line_taxes[$tax_name] = ($line_taxes[$tax_name] ?? 0)
+                + $sell->service_line->item_tax * $sell->service_line->quantity;
         }
 
         $payment_types = $this->transactionUtil->payment_types($sell->location_id, true);

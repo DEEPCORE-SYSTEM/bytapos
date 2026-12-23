@@ -187,4 +187,5 @@ return [
     'save_and_upload_docs' => 'Guardar y subir documentos',
     'job_sheet_has_invoices' => 'No se puede eliminar: la orden de trabajo ya tiene facturas asociadas.',
     'warranty_expired' => 'Garantía vencida',
+    'parts_after_invoice_warning' => 'Esta orden ya fue facturada (:invoices). Los repuestos que agregues aquí no se cobran automáticamente: agrégalos a la venta o crea otra factura.',
 ];

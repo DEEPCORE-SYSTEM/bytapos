@@ -242,6 +242,13 @@ class TransactionUtil extends Util
             ]);
         }
 
+        $description = trim((string) ($input['repair_service_description'] ?? ''));
+        if (mb_strlen($description) > 255) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'repair_service_description' => 'La descripción no debe superar los 255 caracteres.',
+            ]);
+        }
+
         $tax = null;
         $default_tax_id = Business::whereKey($business_id)->value('default_sales_tax');
         if (! empty($default_tax_id)) {
@@ -252,6 +259,7 @@ class TransactionUtil extends Util
         $unit_price = $tax_percent > 0 ? round($price_inc_tax / (1 + $tax_percent / 100), 4) : $price_inc_tax;
 
         return [
+            'description' => $description ?: TransactionServiceLine::DESCRIPTION,
             'quantity' => 1,
             'unit_price_inc_tax' => $price_inc_tax,
             'unit_price' => $unit_price,
@@ -286,7 +294,7 @@ class TransactionUtil extends Util
         $quantity = (float) $line->quantity;
 
         return [
-            'name' => TransactionServiceLine::DESCRIPTION,
+            'name' => $line->description,
             'variation' => '',
             'product_variation' => '',
             'quantity' => $this->num_f($quantity, false, $business_details, true),

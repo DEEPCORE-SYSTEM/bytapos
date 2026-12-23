@@ -59,7 +59,10 @@ class RepairSettingsController extends Controller
                 ->with(['product_variation', 'product'])
                 ->first();
 
-            $default_product_name = $default_product->product->type == 'single' ? $default_product->product->name.' - '.$default_product->product->sku : $default_product->product->name.' ('.$default_product->name.') - '.$default_product->sub_sku;
+            // El producto pudo haberse eliminado después de configurarlo.
+            if (! empty($default_product) && ! empty($default_product->product)) {
+                $default_product_name = $default_product->product->type == 'single' ? $default_product->product->name.' - '.$default_product->product->sku : $default_product->product->name.' ('.$default_product->name.') - '.$default_product->sub_sku;
+            }
         }
 
         // barcode types

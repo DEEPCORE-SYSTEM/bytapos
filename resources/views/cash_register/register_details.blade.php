@@ -72,7 +72,7 @@ $total += ($key * $value);
             <i class="fa fa-list me-1"></i> Ver comprobantes vendidos en este turno ({{ count($register_sales) }})
         </button>
         <div>
-            <button type="button" data-href="{{ action('CashRegisterController@getRegisterProductsDetails', [$register_details->id ?? 0]) }}" class="btn btn-sm btn-outline-success btn-modal" data-container=".view_modal">
+            <button type="button" data-href="{{ action('CashRegisterController@getRegisterProductsDetails', [$register_details->id ?? 0]) }}" class="btn btn-sm btn-outline-success btn-modal" data-container=".view_modal" data-replace-modal="true">
                 <i class="fa fa-boxes me-1"></i> Resumen de productos
             </button>
         </div>
@@ -94,7 +94,7 @@ $total += ($key * $value);
                     @forelse($register_sales as $sale)
                         <tr>
                             <td>{{ business_local_time($sale->created_at ?? $sale->transaction_date)->format(business_time_format()) }}</td>
-                            <td><span class="fw-semibold">{{ $sale->invoice_no }}</span></td>
+                            <td><a href="{{ action('SellController@show', [$sale->id]) }}" class="fw-semibold btn-modal" data-container=".view_modal" data-replace-modal="true">{{ $sale->invoice_no }}</a></td>
                             <td>{{ $sale->contact->name ?? __('lang_v1.walk_in_customer') }}</td>
                             <td>
                                 @if($sale->payment_lines->isNotEmpty())
@@ -107,7 +107,7 @@ $total += ($key * $value);
                             </td>
                             <td class="text-end fw-bold">@format_currency($sale->final_total)</td>
                             <td class="text-center">
-                                <a href="{{ action('SellPosController@printInvoice', [$sale->id]) }}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Imprimir ticket">
+                                <a href="#" data-href="{{ action('SellPosController@printInvoice', [$sale->id]) }}" class="btn btn-xs btn-outline-secondary print-invoice" title="Imprimir ticket">
                                     <i class="fa fa-print"></i>
                                 </a>
                             </td>
@@ -126,14 +126,14 @@ $total += ($key * $value);
 </div>
 <div class="modal-footer d-flex justify-content-between align-items-center">
 <div class="d-print-none">
-    <button type="button" data-href="{{ action('CashRegisterController@getRegisterProductsDetails', [$register_details->id ?? 0]) }}" class="btn btn-sm btn-outline-success btn-modal" data-container=".view_modal">
+    <button type="button" data-href="{{ action('CashRegisterController@getRegisterProductsDetails', [$register_details->id ?? 0]) }}" class="btn btn-sm btn-outline-success btn-modal" data-container=".view_modal" data-replace-modal="true">
         <i class="fa fa-boxes me-1"></i> Ver productos vendidos (Excel / PDF)
     </button>
 </div>
 <div class="d-print-none d-flex gap-2">
 <button type="button" class="btn btn-sm btn-primary"
 aria-label="Print"
-onclick="$(this).closest('div.modal').printThis();">
+onclick="$(this).closest('.modal-content').printThis();">
 <i class="fa fa-print"></i> @lang( 'messages.print' )
 </button>
 <button type="button" class="btn btn-sm btn-outline-secondary"
