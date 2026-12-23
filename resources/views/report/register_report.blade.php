@@ -1,10 +1,10 @@
 @extends('layouts.app')
 @section('title', __('report.register_report'))
 @section('content')
-<section class="app-content-header">
+<section class="app-content-header d-print-none">
 <h1 class="mb-0 fs-3">{{ __('report.register_report')}}</h1>
 </section>
-<section class="app-content">
+<section class="app-content d-print-none">
 <div class="row">
 <div class="col-md-12">
 @component('components.filters', ['title' => __('report.filters')])
@@ -96,7 +96,13 @@
 </div>
 </div>
 </section>
-<div class="modal fade view_register" tabindex="-1" role="dialog"
+{{-- Al imprimir un ticket solo debe salir #receipt_section, no el reporte ni la ventana abierta. --}}
+<style>
+@media print {
+.modal-backdrop { display: none !important; }
+}
+</style>
+<div class="modal fade view_register d-print-none" tabindex="-1" role="dialog"
 aria-labelledby="gridSystemModalLabel">
 </div>
 @endsection

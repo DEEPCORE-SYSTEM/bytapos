@@ -935,7 +935,7 @@ class SellPosController extends Controller
         $shipping_statuses = $this->transactionUtil->shipping_statuses();
 
         $warranties = $this->__getwarranties();
-        $sub_type = request()->get('sub_type');
+        $sub_type = request()->get('sub_type') ?: $transaction->sub_type;
 
         $pos_module_data = $this->moduleUtil->getModuleData('get_pos_screen_view', [
             'sub_type' => $sub_type,

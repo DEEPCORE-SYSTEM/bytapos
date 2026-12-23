@@ -1,3 +1,6 @@
+@php
+    $ticket_width = in_array((int) ($thermal_width ?? 80), [58, 80], true) ? (int) ($thermal_width ?? 80) : 80;
+@endphp
 <!-- business information here -->
 <!DOCTYPE html>
 <html lang="en">
@@ -9,7 +12,8 @@
         <title>Receipt-{{$receipt_details->invoice_no}}</title>
     </head>
     <body>
-        <div class="ticket">
+        {{-- "cpe" + data-thermal-width: se imprime en una hoja aislada del ancho del papel, igual que la boleta. --}}
+        <div class="ticket cpe" data-thermal-width="{{ $ticket_width }}">
         	@if(!empty($receipt_details->logo))
         		<div class="text-box centered">
         			<img style="max-height: 100px; width: auto;" src="{{$receipt_details->logo}}" alt="Logo">
@@ -422,7 +426,7 @@
 			@if(empty($receipt_details->hide_price))
             <div class="flex-box">
                 <p class="left text-start">
-                	<strong>{!! $receipt_details->subtotal_label !!}</strong>
+                	<strong>{!! rtrim((string) $receipt_details->subtotal_label, ': ') !!}:</strong>
                 </p>
                 <p class="width-50 text-end">
                 	<strong>{{$receipt_details->subtotal}}</strong>
@@ -513,7 +517,7 @@
 
 			<div class="flex-box">
 				<p class="width-50 text-start">
-					<strong>{!! $receipt_details->total_label !!}</strong>
+					<strong>{!! rtrim((string) $receipt_details->total_label, ': ') !!}:</strong>
 				</p>
 				<p class="width-50 text-end">
 					<strong>{{$receipt_details->total}}</strong>
@@ -616,146 +620,49 @@
     </body>
 </html>
 
+{{-- Todo va dentro de .ticket.cpe: no depende de los estilos de la página ni los altera. --}}
 <style type="text/css">
-.f-8 {
-	font-size: 8px !important;
-}
-@media print {
-	* {
-    	font-size: 12px;
-    	font-family: 'Times New Roman';
-    	word-break: break-all;
-	}
-	.f-8 {
-		font-size: 8px !important;
-	}
+@page { margin: 3mm; }
+body:has(> .ticket.cpe) { margin: 0; }
+.ticket.cpe { box-sizing: border-box; width: {{ $ticket_width - 6 }}mm; max-width: 100%; margin: 0 auto; padding: 0; color: #000; background: #fff; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.35; }
+.ticket.cpe * { box-sizing: border-box; font-family: inherit; font-size: 11px; overflow-wrap: anywhere; }
+.ticket.cpe p { margin: 0; }
+.ticket.cpe img { max-width: 100%; }
+.ticket.cpe .text-box img { display: block; width: auto; max-width: 40mm !important; max-height: 18mm !important; margin: 0 auto 4px; }
+.ticket.cpe .d-block { display: block; }
+.ticket.cpe .mx-auto { margin-left: auto; margin-right: auto; }
+.ticket.cpe .mt-5 { margin-top: 5px !important; }
+.ticket.cpe .m-0 { margin: 0 !important; }
+.ticket.cpe .centered, .ticket.cpe .text-center { text-align: center; }
+.ticket.cpe .text-start { text-align: left; }
+.ticket.cpe .text-end { text-align: right; }
+.ticket.cpe .float-start { float: none !important; }
+.ticket.cpe .headings, .ticket.cpe .headings * { font-size: 13px; font-weight: 700; text-transform: uppercase; }
+.ticket.cpe .f-8, .ticket.cpe small { font-size: 10px !important; }
 
-.headings{
-	font-size: 16px;
-	font-weight: 700;
-	text-transform: uppercase;
-}
+/* Datos: etiqueta a la izquierda, valor a su lado */
+.ticket.cpe .textbox-info { display: flex; gap: 6px; padding: 1px 0; }
+.ticket.cpe .textbox-info > p:first-child:not(.centered) { flex: 0 0 auto; max-width: 50%; }
+.ticket.cpe .textbox-info > p:empty { display: none; }
+.ticket.cpe .textbox-info > .f-right, .ticket.cpe .textbox-info > .bw { flex: 1; min-width: 0; }
+.ticket.cpe .textbox-info > .centered { width: 100%; }
+.ticket.cpe .border-top { border: 0; border-top: 1px dashed #000 !important; margin-top: 5px; padding-top: 5px; }
 
-.sub-headings{
-	font-size: 15px;
-	font-weight: 700;
-}
+/* Detalle */
+.ticket.cpe table { width: 100%; border-collapse: collapse; }
+.ticket.cpe .mt-15 { margin: 5px 0 0; border: 0; border-top: 1px dashed #000; }
+.ticket.cpe td { padding: 1px 0; vertical-align: top; }
+.ticket.cpe td.description { width: 100%; max-width: none; padding: 3px 0; }
+.ticket.cpe tr { break-inside: avoid; }
+.ticket.cpe td.description > div:first-child p { font-weight: 700; margin: 0 !important; }
+.ticket.cpe .quantity { flex: 1; }
+.ticket.cpe .price { flex: 0 0 auto; padding-left: 6px; white-space: nowrap; }
+.ticket.cpe .border-bottom { border: 0; border-bottom: 1px dashed #000 !important; padding-bottom: 4px; margin-bottom: 5px; }
+.ticket.cpe div.border-bottom { height: 0; padding: 0; margin: 5px 0; overflow: hidden; }
 
-.border-top{
-    border-top: 1px solid #242424;
-}
-.border-bottom{
-	border-bottom: 1px solid #242424;
-}
-
-.border-bottom-dotted{
-	border-bottom: 1px dotted darkgray;
-}
-
-td.serial_number, th.serial_number{
-	width: 5%;
-    max-width: 5%;
-}
-
-td.description,
-th.description {
-    width: 35%;
-    max-width: 35%;
-}
-
-td.quantity,
-th.quantity {
-    width: 15%;
-    max-width: 15%;
-    word-break: break-all;
-}
-td.unit_price, th.unit_price{
-	width: 25%;
-    max-width: 25%;
-    word-break: break-all;
-}
-
-td.price,
-th.price {
-    width: 20%;
-    max-width: 20%;
-    word-break: break-all;
-}
-
-.centered {
-    text-align: center;
-    align-content: center;
-}
-
-.ticket {
-    width: 100%;
-    max-width: 100%;
-}
-
-img {
-    max-width: inherit;
-    width: auto;
-}
-
-    .hidden-print,
-    .hidden-print * {
-        display: none !important;
-    }
-}
-.table-info {
-	width: 100%;
-}
-.table-info tr:first-child td, .table-info tr:first-child th {
-	padding-top: 8px;
-}
-.table-info th {
-	text-align: left;
-}
-.table-info td {
-	text-align: right;
-}
-.logo {
-	float: left;
-	width:35%;
-	padding: 10px;
-}
-
-.text-with-image {
-	float: left;
-	width:65%;
-}
-.text-box {
-	width: 100%;
-	height: auto;
-}
-.m-0 {
-	margin:0;
-}
-.textbox-info {
-	clear: both;
-}
-.textbox-info p {
-	margin-bottom: 0px
-}
-.flex-box {
-	display: flex;
-	width: 100%;
-}
-.flex-box p {
-	width: 50%;
-	margin-bottom: 0px;
-	white-space: nowrap;
-}
-
-.table-f-12 th, .table-f-12 td {
-	font-size: 12px;
-	word-break: break-word;
-}
-
-.bw {
-	word-break: break-word;
-}
-.bb-lg {
-	border-bottom: 1px solid lightgray;
-}
+/* Totales */
+.ticket.cpe .flex-box { display: flex; justify-content: space-between; gap: 6px; padding: 1px 0; }
+.ticket.cpe .flex-box p:first-child { flex: 1; min-width: 0; text-align: left; }
+.ticket.cpe .flex-box p:last-child { flex: 0 0 auto; white-space: nowrap; }
+.ticket.cpe .flex-box strong { font-size: 12px; }
 </style>
