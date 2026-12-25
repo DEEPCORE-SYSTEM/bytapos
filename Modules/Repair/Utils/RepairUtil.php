@@ -19,11 +19,6 @@ use Notification;
 
 class RepairUtil extends Util
 {
-    /**
-     * Reemplaza las etiquetas de las plantillas con los datos de una orden de trabajo
-     * o de una venta de reparación. Una venta sin orden usa sus propios datos:
-     * su ID nunca debe interpretarse como el ID de una orden.
-     */
     public function replaceModuleTags($business_id, $data, $model)
     {
         if ($model instanceof Transaction && empty($model->repair_job_sheet_id)) {
@@ -35,7 +30,7 @@ class RepairUtil extends Util
 
         $values['{business_name}'] = Business::findOrFail($business_id)->name;
 
-        // Una etiqueta sin dato queda vacía, no como texto literal.
+
         $values = array_map(fn ($value) => (string) $value, $values);
 
         foreach ($data as $key => $value) {
@@ -47,8 +42,14 @@ class RepairUtil extends Util
 
     private function jobSheetTagValues($business_id, $job_sheet_id)
     {
-        $job_sheet = JobSheet::with('customer', 'technician', 'Brand',
-            'Device', 'deviceModel', 'status')
+        $job_sheet = JobSheet::with(
+            'customer',
+            'technician',
+            'Brand',
+            'Device',
+            'deviceModel',
+            'status'
+        )
             ->where('business_id', $business_id)
             ->findOrFail($job_sheet_id);
 
@@ -105,7 +106,7 @@ class RepairUtil extends Util
 
             $warranty = $warranty_expires_on->diffForHumans();
             if ($warranty_expires_on->isPast()) {
-                $warranty = __('repair::lang.warranty_expired').' ('.$warranty.')';
+                $warranty = __('repair::lang.warranty_expired') . ' (' . $warranty . ')';
             }
         }
 
@@ -297,13 +298,15 @@ class RepairUtil extends Util
     public function getRepairByServiceStaff($business_id)
     {
         $job_sheets_by_service_staff = JobSheet::leftJoin(
-            'users', 'repair_job_sheets.service_staff',
+            'users',
+            'repair_job_sheets.service_staff',
             '=',
             'users.id'
         )
             ->where('repair_job_sheets.business_id', $business_id)
             ->whereNotNull('repair_job_sheets.service_staff')
-            ->select(DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as service_staff"),
+            ->select(
+                DB::raw("CONCAT(COALESCE(surname, ''),' ',COALESCE(first_name, ''),' ',COALESCE(last_name,'')) as service_staff"),
                 DB::raw('COUNT(repair_job_sheets.id) as total_job_sheets')
             )
             ->groupBy('repair_job_sheets.service_staff')
@@ -314,13 +317,16 @@ class RepairUtil extends Util
 
     public function getTrendingRepairBrands($business_id)
     {
-        $job_sheets = JobSheet::leftJoin('brands',
+        $job_sheets = JobSheet::leftJoin(
+            'brands',
             'repair_job_sheets.brand_id',
             '=',
-            'brands.id')
+            'brands.id'
+        )
             ->where('repair_job_sheets.business_id', $business_id)
             ->whereNotNull('repair_job_sheets.brand_id')
-            ->select('brands.name as brand',
+            ->select(
+                'brands.name as brand',
                 DB::raw('COUNT(repair_job_sheets.id) as job_sheets_brands')
             )
             ->limit(5)
@@ -335,7 +341,7 @@ class RepairUtil extends Util
             $values[] = $job_sheet['job_sheets_brands'];
         }
 
-        $chart = new CommonChart;
+        $chart = new CommonChart();
         $chart->labels($labels)
             ->options($this->__chartOptions(__('repair::lang.total_unit_repaired')))
             ->dataset(__('repair::lang.total_unit_repaired'), 'column', $values);
@@ -362,13 +368,16 @@ class RepairUtil extends Util
 
     public function getTrendingDevices($business_id)
     {
-        $job_sheets = JobSheet::leftJoin('categories as CAT',
+        $job_sheets = JobSheet::leftJoin(
+            'categories as CAT',
             'repair_job_sheets.device_id',
             '=',
-            'CAT.id')
+            'CAT.id'
+        )
             ->where('repair_job_sheets.business_id', $business_id)
             ->whereNotNull('repair_job_sheets.device_id')
-            ->select('CAT.name as device',
+            ->select(
+                'CAT.name as device',
                 DB::raw('COUNT(repair_job_sheets.id) as job_sheet_devices')
             )
             ->limit(5)
@@ -383,7 +392,7 @@ class RepairUtil extends Util
             $values[] = $job_sheet['job_sheet_devices'];
         }
 
-        $chart = new CommonChart;
+        $chart = new CommonChart();
         $chart->labels($labels)
             ->options($this->__chartOptions(__('repair::lang.total_unit_repaired')))
             ->dataset(__('repair::lang.total_unit_repaired'), 'column', $values);
@@ -393,19 +402,29 @@ class RepairUtil extends Util
 
     public function getTrendingDeviceModels($business_id)
     {
-        $job_sheets = JobSheet::leftJoin('repair_device_models as RDM',
+        $job_sheets = JobSheet::leftJoin(
+            'repair_device_models as RDM',
             'repair_job_sheets.device_model_id',
             '=',
-            'RDM.id')
-            ->leftJoin('brands', 'RDM.brand_id',
-                '=', 'brands.id')
-            ->leftJoin('categories as CAT',
+            'RDM.id'
+        )
+            ->leftJoin(
+                'brands',
+                'RDM.brand_id',
+                '=',
+                'brands.id'
+            )
+            ->leftJoin(
+                'categories as CAT',
                 'RDM.device_id',
                 '=',
-                'CAT.id')
+                'CAT.id'
+            )
             ->where('repair_job_sheets.business_id', $business_id)
             ->whereNotNull('repair_job_sheets.device_model_id')
-            ->select('RDM.name as device_model', 'brands.name as brand',
+            ->select(
+                'RDM.name as device_model',
+                'brands.name as brand',
                 DB::raw('COUNT(repair_job_sheets.id) as job_sheet_models'),
                 'CAT.name as device'
             )
@@ -421,17 +440,17 @@ class RepairUtil extends Util
             $brand = $job_sheet['brand'];
             $device = $job_sheet['device'];
             if (! empty($brand) && ! empty($device)) {
-                $label = $job_sheet['device_model'].' ('.$brand.' / '.$device.')';
+                $label = $job_sheet['device_model'] . ' (' . $brand . ' / ' . $device . ')';
             } elseif (! empty($brand)) {
-                $label = $job_sheet['device_model'].' ('.$brand.')';
+                $label = $job_sheet['device_model'] . ' (' . $brand . ')';
             } elseif (! empty($device)) {
-                $label = $job_sheet['device_model'].' ('.$device.')';
+                $label = $job_sheet['device_model'] . ' (' . $device . ')';
             }
             $labels[] = $label;
             $values[] = $job_sheet['job_sheet_models'];
         }
 
-        $chart = new CommonChart;
+        $chart = new CommonChart();
         $chart->labels($labels)
             ->options($this->__chartOptions(__('repair::lang.total_unit_repaired')))
             ->dataset(__('repair::lang.total_unit_repaired'), 'column', $values);

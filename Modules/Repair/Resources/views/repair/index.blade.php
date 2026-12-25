@@ -8,13 +8,8 @@
         <h1 class="mb-0 fs-3">@lang('repair::lang.invoices')
         </h1>
     </section>
-
-
-
     <section class="app-content d-print-none">
-
         @component('components.filters', ['title' => __('report.filters'), 'closed' => false])
-
             @include('sell.partials.sell_list_filters', [
                 'only' => [
                     'sell_list_filter_location_id',
@@ -24,12 +19,11 @@
                     'created_by',
                 ],
             ])
-
-
             <div class="col-md-3">
                 <div class="mb-3">
                     <label for="repair_status_id" class="form-label">{{ __('sale.status') }}:</label>
-                    <select id="repair_status_id" name="repair_status_id" class="form-select form-select-sm select2 w-100" style="width:100%">
+                    <select id="repair_status_id" name="repair_status_id" class="form-select form-select-sm select2 w-100"
+                        style="width:100%">
                         <option value="">{{ __('lang_v1.all') }}</option>
                         @foreach ($repair_status_dropdown['statuses'] as $key => $value)
                             <option value="{{ $key }}">{{ $value }}</option>
@@ -37,13 +31,12 @@
                     </select>
                 </div>
             </div>
-
-
             @if (in_array('service_staff', $enabled_modules) && !$is_service_staff)
                 <div class="col-md-3">
                     <div class="mb-3">
                         <label for="service_staff_id" class="form-label">{{ __('repair::lang.technician') }}:</label>
-                        <select id="service_staff_id" name="service_staff_id" class="form-select form-select-sm select2 w-100" style="width:100%">
+                        <select id="service_staff_id" name="service_staff_id" class="form-select form-select-sm select2 w-100"
+                            style="width:100%">
                             <option value="">{{ __('lang_v1.all') }}</option>
                             @foreach ($service_staffs as $key => $value)
                                 <option value="{{ $key }}">{{ $value }}</option>
@@ -53,7 +46,6 @@
                 </div>
             @endif
         @endcomponent
-
         <div class="row">
             <div class="col-md-12">
                 <div class="border rounded bg-body mb-3 overflow-hidden">
@@ -84,7 +76,8 @@
                                 </div>
                             </div>
                             <div class="table-responsive">
-                                <table class="table table-sm table-striped table-hover align-middle ajax_view" id="pending_repair_table">
+                                <table class="table table-sm table-striped table-hover align-middle ajax_view"
+                                    id="pending_repair_table">
                                     <thead>
                                         <tr>
                                             <th>@lang('messages.action')</th>
@@ -153,7 +146,8 @@
                                 </div>
                             </div>
                             <div class="table-responsive">
-                                <table class="table table-sm table-striped table-hover align-middle ajax_view" id="sell_table">
+                                <table class="table table-sm table-striped table-hover align-middle ajax_view"
+                                    id="sell_table">
                                     <thead>
                                         <tr>
                                             <th>@lang('messages.action')</th>
@@ -224,11 +218,8 @@
         <div class="modal fade" id="edit_repair_status_modal" tabindex="-1" role="dialog"
             aria-labelledby="gridSystemModalLabel"></div>
     </section>
-
-
 @stop
 @section('javascript')
-
     <script type="text/javascript">
         $(document).ready(function() {
             //Date range as a button
@@ -538,7 +529,8 @@
                         url: url,
                         dataType: 'html',
                         success: function(result) {
-                            window.showBootstrapModal($('#edit_repair_status_modal').html(result));
+                            window.showBootstrapModal($('#edit_repair_status_modal').html(
+                                result));
                         }
                     });
                 });
