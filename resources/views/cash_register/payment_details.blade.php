@@ -1,269 +1,116 @@
+@php
+$method_labels = ['cash' => 'Efectivo', 'yape_plin' => 'Yape / Plin', 'card' => 'Tarjeta', 'cheque' => 'Cheque', 'bank_transfer' => 'Transferencia', 'other' => 'Otros pagos'];
+for ($i = 1; $i <= 7; $i++) {
+    $method_labels['custom_pay_'.$i] = $payment_types['custom_pay_'.$i] ?? 'Pago personalizado '.$i;
+}
+$method_labels['advance'] = 'Anticipado';
+
+$cards = [];
+$method_rows = [];
+$refunds = [];
+$expected_total = 0;
+foreach ($method_labels as $method => $label) {
+    $income = $register_details->{'total_'.$method};
+    $expense = $register_details->{'total_'.$method.'_expense'};
+    $refund = $register_details->{'total_'.$method.'_refund'};
+    $has_movement = $income != 0 || $expense != 0;
+
+    // Un método desactivado solo aparece si tiene dinero registrado.
+    if (in_array($method, ['cash', 'advance']) || array_key_exists($method, $payment_types) || $has_movement) {
+        $method_rows[$label] = [$income, $expense];
+    }
+    if ($refund != 0) {
+        $refunds[$label] = $refund;
+    }
+    // El anticipo usado no es dinero nuevo en la caja.
+    if ($method === 'advance') {
+        continue;
+    }
+
+    $expected = $income - $refund - $expense;
+    if ($method === 'cash') {
+        $expected += $register_details->cash_in_hand;
+    } else {
+        // Lo gastado de más salió del saldo anterior de esa cuenta, no del dinero de este turno.
+        $expected = max(0, $expected);
+    }
+    $expected_total += $expected;
+    if ($method === 'cash' || $has_movement || ($method === 'yape_plin' && array_key_exists($method, $payment_types))) {
+        $cards[$method === 'cash' ? 'Efectivo esperado' : $label] = $expected;
+    }
+}
+$cards['Total en caja'] = $expected_total;
+@endphp
+<div class="row g-2 mb-3">
+@foreach($cards as $label => $amount)
+<div class="col-6 col-md">
+<div class="border rounded p-2 h-100 text-center {{ $loop->last ? 'bg-success-subtle' : '' }}">
+<div class="small text-uppercase">{{ $label }}</div>
+<div class="fs-5 fw-bold text-nowrap"><span class="display_currency" data-currency_symbol="true">{{ $amount }}</span></div>
+</div>
+</div>
+@endforeach
+</div>
 <div class="row">
-<div class="col-sm-12">
+<div class="col-md-7">
+<h3 class="fs-6 fw-semibold text-uppercase">Desglose por método</h3>
 <table class="table align-middle table-sm">
+<thead>
 <tr>
-<th>@lang('lang_v1.payment_method')</th>
-<th>@lang('sale.sale')</th>
-<th>@lang('lang_v1.expense')</th>
+<th>Método</th>
+<th class="text-end">Ingresos</th>
+<th class="text-end">Gastos</th>
 </tr>
+</thead>
+<tbody>
+@if($register_details->cash_in_hand != 0)
 <tr>
-<td>
-@lang('cash_register.cash_in_hand'):
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand }}</span>
-</td>
-<td>--</td>
-</tr>
-<tr>
-<td>
-@lang('cash_register.cash_payment'):
-</th>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cash }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cash_expense }}</span>
-</td>
-</tr>
-<tr>
-<td>
-@lang('cash_register.checque_payment'):
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cheque }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cheque_expense }}</span>
-</td>
-</tr>
-<tr>
-<td>
-@lang('cash_register.card_payment'):
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card_expense }}</span>
-</td>
-</tr>
-<tr>
-<td>
-Yape / Plin:
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_yape_plin }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_yape_plin_expense }}</span>
-</td>
-</tr>
-<tr>
-<td>
-@lang('cash_register.bank_transfer'):
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer_expense }}</span>
-</td>
-</tr>
-<tr>
-<td>
-@lang('lang_v1.advance_payment'):
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_advance }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_advance_expense }}</span>
-</td>
-</tr>
-@if(array_key_exists('custom_pay_1', $payment_types))
-<tr>
-<td>
-{{$payment_types['custom_pay_1']}}:
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_1 }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_1_expense }}</span>
-</td>
+<td>Apertura de caja</td>
+<td class="text-end"><span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand }}</span></td>
+<td class="text-end">--</td>
 </tr>
 @endif
-@if(array_key_exists('custom_pay_2', $payment_types))
+@foreach($method_rows as $label => [$income, $expense])
 <tr>
-<td>
-{{$payment_types['custom_pay_2']}}:
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_2 }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_2_expense }}</span>
-</td>
+<td>{{ $label }}</td>
+<td class="text-end"><span class="display_currency" data-currency_symbol="true">{{ $income }}</span></td>
+<td class="text-end"><span class="display_currency" data-currency_symbol="true">{{ $expense }}</span></td>
 </tr>
-@endif
-@if(array_key_exists('custom_pay_3', $payment_types))
-<tr>
-<td>
-{{$payment_types['custom_pay_3']}}:
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_3 }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_3_expense }}</span>
-</td>
-</tr>
-@endif
-@if(array_key_exists('custom_pay_4', $payment_types))
-<tr>
-<td>
-{{$payment_types['custom_pay_4']}}:
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_4 }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_4_expense }}</span>
-</td>
-</tr>
-@endif
-@if(array_key_exists('custom_pay_5', $payment_types))
-<tr>
-<td>
-{{$payment_types['custom_pay_5']}}:
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_5 }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_5_expense }}</span>
-</td>
-</tr>
-@endif
-@if(array_key_exists('custom_pay_6', $payment_types))
-<tr>
-<td>
-{{$payment_types['custom_pay_6']}}:
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_6 }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_6_expense }}</span>
-</td>
-</tr>
-@endif
-@if(array_key_exists('custom_pay_7', $payment_types))
-<tr>
-<td>
-{{$payment_types['custom_pay_7']}}:
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_7 }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_7_expense }}</span>
-</td>
-</tr>
-@endif
-<tr>
-<td>
-@lang('cash_register.other_payments'):
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_other }}</span>
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_other_expense }}</span>
-</td>
-</tr>
+@endforeach
+</tbody>
 </table>
-<hr>
+</div>
+<div class="col-md-5">
+<h3 class="fs-6 fw-semibold text-uppercase">Resumen de operaciones</h3>
 <table class="table align-middle table-sm">
 <tr>
-<td>
-@lang('cash_register.total_sales'):
-</td>
-<td>
-<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sale }}</span>
-</td>
+<td>Ventas POS:</td>
+<td class="text-end"><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales - $details['transaction_details']->total_repair_sales }}</span></td>
 </tr>
-<tr class="danger">
-<th>
-@lang('cash_register.total_refund')
-</th>
-<td>
-<b><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_refund }}</span></b><br>
-<small>
-@if($register_details->total_cash_refund != 0)
-Cash: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cash_refund }}</span><br>
-@endif
-@if($register_details->total_cheque_refund != 0)
-Cheque: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cheque_refund }}</span><br>
-@endif
-@if($register_details->total_card_refund != 0)
-Card: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card_refund }}</span><br>
-@endif
-@if($register_details->total_yape_plin_refund != 0)
-Yape / Plin: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_yape_plin_refund }}</span><br>
-@endif
-@if($register_details->total_bank_transfer_refund != 0)
-Bank Transfer: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer_refund }}</span><br>
-@endif
-@if(array_key_exists('custom_pay_1', $payment_types) && $register_details->total_custom_pay_1_refund != 0)
-{{$payment_types['custom_pay_1']}}: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_1_refund }}</span>
-@endif
-@if(array_key_exists('custom_pay_2', $payment_types) && $register_details->total_custom_pay_2_refund != 0)
-{{$payment_types['custom_pay_2']}}: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_2_refund }}</span>
-@endif
-@if(array_key_exists('custom_pay_3', $payment_types) && $register_details->total_custom_pay_3_refund != 0)
-{{$payment_types['custom_pay_3']}}: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_3_refund }}</span>
-@endif
-@if($register_details->total_other_refund != 0)
-Other: <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_other_refund }}</span>
-@endif
-</small>
-</td>
+<tr>
+<td>Reparaciones:</td>
+<td class="text-end"><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_repair_sales }}</span></td>
 </tr>
-<tr class="success">
-<th>
-@lang('lang_v1.total_payment')
-</th>
-<td>
-<b><span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand + $register_details->total_cash - $register_details->total_cash_refund }}</span></b>
-</td>
+<tr>
+<th>Ventas totales:</th>
+<th class="text-end"><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales }}</span></th>
 </tr>
-<tr class="success">
-<th>
-@lang('lang_v1.credit_sales'):
-</th>
-<td>
-<b><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales - $register_details->total_sale }}</span></b>
-</td>
+<tr>
+<td>Crédito:</td>
+<td class="text-end"><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales - $register_details->total_sale }}</span></td>
 </tr>
-<tr class="success">
-<th>
-@lang('cash_register.total_sales'):
-</th>
-<td>
-<b><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales }}</span></b>
+<tr>
+<td>Reembolsos:
+@foreach($refunds as $label => $refund)
+<br><small>{{ $label }}: <span class="display_currency" data-currency_symbol="true">{{ $refund }}</span></small>
+@endforeach
 </td>
+<td class="text-end"><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_refund }}</span></td>
 </tr>
-<tr class="danger">
-<th>
-@lang('report.total_expense'):
-</th>
-<td>
-<b><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_expense }}</span></b>
-</td>
+<tr>
+<td>Gastos totales:</td>
+<td class="text-end text-nowrap">{{ $register_details->total_expense != 0 ? '-' : '' }}<span class="display_currency" data-currency_symbol="true">{{ $register_details->total_expense }}</span></td>
 </tr>
 </table>
 </div>
 </div>
-@include('cash_register.register_product_details')

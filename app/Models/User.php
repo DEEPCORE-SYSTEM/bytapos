@@ -350,4 +350,32 @@ class User extends Authenticatable implements MustVerifyEmail
 
         return $this->canAny($permissions);
     }
+
+    /**
+     * Borrar definitivamente un usuario borra en cascada todo lo que registró.
+     */
+    public function hasRecords(): bool
+    {
+        $references = [
+            'transactions' => ['created_by', 'expense_for'],
+            'cash_registers' => ['user_id'],
+            'products' => ['created_by'],
+            'contacts' => ['created_by'],
+            'categories' => ['created_by'],
+            'brands' => ['created_by'],
+            'units' => ['created_by'],
+            'tax_rates' => ['created_by'],
+            'bookings' => ['created_by'],
+            'business' => ['owner_id'],
+        ];
+        foreach ($references as $table => $columns) {
+            foreach ($columns as $column) {
+                if (\Illuminate\Support\Facades\DB::table($table)->where($column, $this->id)->exists()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Account;
 use App\Models\AccountTransaction;
 use App\Models\BusinessLocation;
+use App\Models\CashRegister;
 use App\Models\Contact;
 use App\Models\ExpenseCategory;
 use App\Models\TaxRate;
@@ -326,6 +327,13 @@ class ExpenseController extends Controller
 
             $user_id = $request->session()->get('user.id');
 
+            // El gasto hecho desde el POS sale de la caja de su sucursal.
+            if (request()->ajax()
+                && collect($request->input('payment'))->contains(fn ($payment) => $this->transactionUtil->num_uf($payment['amount'] ?? 0) != 0)
+                && $this->cashRegisterUtil->countOpenedRegister($request->input('location_id')) == 0) {
+                return ['success' => 0, 'msg' => 'No tienes una caja abierta en la sucursal de este gasto.'];
+            }
+
             DB::beginTransaction();
 
             $expense = $this->transactionUtil->createExpense($request, $business_id, $user_id);
@@ -445,14 +453,24 @@ class ExpenseController extends Controller
                     })
                     ->where('id', $id)
                     ->first();
+                DB::beginTransaction();
+
+                // La caja abierta deja de descontarlo; un cierre ya hecho no se altera.
+                $expense->cash_register_payments()
+                    ->whereIn('cash_register_id', CashRegister::where('status', 'open')->select('id'))
+                    ->delete();
+
                 $expense->delete();
 
                 AccountTransaction::where('transaction_id', $expense->id)->delete();
+
+                DB::commit();
 
                 $output = ['success' => true,
                     'msg' => __('expense.expense_delete_success'),
                 ];
             } catch (\Exception $e) {
+                DB::rollBack();
                 Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
                 $output = ['success' => false,

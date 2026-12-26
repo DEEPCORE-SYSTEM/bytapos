@@ -84,6 +84,11 @@ class Product extends Model
         return $this->belongsToMany(\App\Models\Product::class, 'res_product_modifier_sets', 'product_id', 'modifier_set_id');
     }
 
+    public function sell_lines()
+    {
+        return $this->hasMany(\App\Models\TransactionSellLine::class);
+    }
+
     public function purchase_lines()
     {
         return $this->hasMany(\App\Models\PurchaseLine::class);

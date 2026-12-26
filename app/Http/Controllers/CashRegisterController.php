@@ -32,22 +32,66 @@ class CashRegisterController extends Controller
         return view('cash_register.index');
     }
 
+    /**
+     * Cada usuario accede a sus cajas; las ajenas del mismo negocio solo con el permiso del reporte de cajas.
+     */
+    private function findRegister($id = null)
+    {
+        $business_id = request()->session()->get('user.business_id');
+
+        if (empty($id)) {
+            $location_id = request()->input('location_id');
+            $register = $this->cashRegisterUtil->getCurrentCashRegister($this->user->id, $location_id ?: request()->session()->get('pos_location_id'));
+            if (empty($register) && empty($location_id)) {
+                $register = $this->cashRegisterUtil->getCurrentCashRegister($this->user->id);
+            }
+            abort_if(empty($register), 404, 'No tienes una caja abierta en esta sucursal.');
+
+            return $register;
+        }
+
+        $register = CashRegister::where('business_id', $business_id)->findOrFail($id);
+        if ($register->user_id != $this->user->id) {
+            $permitted_locations = $this->user->permitted_locations();
+            if (! $this->user->can('register_report.view')
+                || ($permitted_locations != 'all' && ! in_array($register->location_id, $permitted_locations))) {
+                abort(403, 'Unauthorized action.');
+            }
+        }
+
+        return $register;
+    }
+
     public function create()
     {
         $sub_type = request()->get('sub_type');
 
-        if ($this->cashRegisterUtil->countOpenedRegister() != 0) {
-            return redirect()->action('SellPosController@create', ['sub_type' => $sub_type]);
+        $location_id = request()->get('location_id');
+        $job_sheet_id = request()->get('job_sheet_id');
+
+        if ($this->cashRegisterUtil->countOpenedRegister($location_id) != 0) {
+            return redirect()->action('SellPosController@create', compact('sub_type', 'location_id', 'job_sheet_id'));
         }
         $business_id = request()->session()->get('user.business_id');
         $business_locations = BusinessLocation::forDropdown($business_id);
 
-        return view('cash_register.create')->with(compact('business_locations', 'sub_type'));
+        return view('cash_register.create')->with(compact('business_locations', 'sub_type', 'location_id', 'job_sheet_id'));
     }
 
     public function store(Request $request)
     {
         $sub_type = request()->get('sub_type');
+        $job_sheet_id = $request->input('job_sheet_id');
+        $location_id = $request->input('location_id');
+
+        if (! BusinessLocation::forDropdown($request->session()->get('user.business_id'))->has($location_id)) {
+            return redirect()->action('CashRegisterController@create', compact('sub_type', 'job_sheet_id'))
+                ->with('status', ['success' => 0, 'msg' => 'Elige la sucursal de la caja.']);
+        }
+
+        if ($this->cashRegisterUtil->countOpenedRegister($location_id) != 0) {
+            return redirect()->action('SellPosController@create', compact('sub_type', 'location_id', 'job_sheet_id'));
+        }
 
         try {
             $initial_amount = 0;
@@ -61,7 +105,7 @@ class CashRegisterController extends Controller
                 'business_id' => $business_id,
                 'user_id' => $user_id,
                 'status' => 'open',
-                'location_id' => $request->input('location_id'),
+                'location_id' => $location_id,
                 'created_at' => Carbon::now()->format('Y-m-d H:i:00'),
             ]);
             if (! empty($initial_amount)) {
@@ -77,7 +121,7 @@ class CashRegisterController extends Controller
             Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
         }
 
-        return redirect()->action('SellPosController@create', ['sub_type' => $sub_type]);
+        return redirect()->action('SellPosController@create', compact('sub_type', 'location_id', 'job_sheet_id'));
     }
 
     public function show($id)
@@ -88,17 +132,18 @@ class CashRegisterController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
+        $register_details = $this->cashRegisterUtil->getRegisterDetails($this->findRegister($id)->id);
         $user_id = $register_details->user_id;
         $open_time = $register_details['open_time'];
         $close_time = ! empty($register_details['closed_at']) ? $register_details['closed_at'] : Carbon::now()->toDateTimeString();
-        $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time);
-        $register_sales = $this->cashRegisterUtil->getRegisterSales($id, $user_id, $open_time, $close_time, $business_id);
+        $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time, false, $register_details->location_id);
+        $register_sales = $this->cashRegisterUtil->getRegisterSales($id, $user_id, $open_time, $close_time, $business_id, $register_details->location_id);
 
         $payment_types = $this->cashRegisterUtil->payment_types(null, false, $business_id);
+        $location_payment_types = $this->cashRegisterUtil->payment_types($register_details->location_id, true, $business_id);
 
         return view('cash_register.register_details')
-            ->with(compact('register_details', 'details', 'payment_types', 'close_time', 'register_sales'));
+            ->with(compact('register_details', 'details', 'payment_types', 'location_payment_types', 'close_time', 'register_sales'));
     }
 
     public function getRegisterDetails()
@@ -109,7 +154,7 @@ class CashRegisterController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $register_details = $this->cashRegisterUtil->getRegisterDetails();
+        $register_details = $this->cashRegisterUtil->getRegisterDetails($this->findRegister()->id);
 
         $user_id = $this->user->id;
         $open_time = $register_details['open_time'];
@@ -117,8 +162,8 @@ class CashRegisterController extends Controller
 
         $is_types_of_service_enabled = $this->moduleUtil->isModuleEnabled('types_of_service');
 
-        $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled);
-        $register_sales = $this->cashRegisterUtil->getRegisterSales($register_details->id ?? null, $user_id, $open_time, $close_time, $business_id);
+        $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled, $register_details->location_id);
+        $register_sales = $this->cashRegisterUtil->getRegisterSales($register_details->id ?? null, $user_id, $open_time, $close_time, $business_id, $register_details->location_id);
 
         $payment_types = $this->cashRegisterUtil->payment_types($register_details->location_id, true, $business_id);
 
@@ -134,22 +179,14 @@ class CashRegisterController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        if (empty($id) || $id == 0) {
-            $register_details = $this->cashRegisterUtil->getRegisterDetails();
-            $id = $register_details->id ?? null;
-        } else {
-            $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
-        }
-
-        if (empty($register_details)) {
-            abort(404, 'Registro de caja no encontrado.');
-        }
+        $id = $this->findRegister($id)->id;
+        $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
 
         $user_id = $register_details->user_id;
         $open_time = $register_details->open_time;
         $close_time = ! empty($register_details->closed_at) ? $register_details->closed_at : Carbon::now()->toDateTimeString();
 
-        $register_sales = $this->cashRegisterUtil->getRegisterSales($id, $user_id, $open_time, $close_time, $business_id);
+        $register_sales = $this->cashRegisterUtil->getRegisterSales($id, $user_id, $open_time, $close_time, $business_id, $register_details->location_id);
         $transaction_ids = $register_sales->pluck('id')->filter()->unique()->toArray();
 
         $products_sold = collect([]);
@@ -277,7 +314,7 @@ class CashRegisterController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        $register_details = $this->cashRegisterUtil->getRegisterDetails($id);
+        $register_details = $this->cashRegisterUtil->getRegisterDetails($this->findRegister($id)->id);
 
         $user_id = $register_details->user_id;
         $open_time = $register_details['open_time'];
@@ -285,7 +322,7 @@ class CashRegisterController extends Controller
 
         $is_types_of_service_enabled = $this->moduleUtil->isModuleEnabled('types_of_service');
 
-        $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled);
+        $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled, $register_details->location_id);
 
         $payment_types = $this->cashRegisterUtil->payment_types($register_details->location_id, true, $business_id);
 
@@ -301,6 +338,9 @@ class CashRegisterController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        abort_if(empty($request->input('register_id')), 404);
+        $register = $this->findRegister($request->input('register_id'));
+
         try {
             if (config('app.env') == 'demo') {
                 $output = ['success' => 0,
@@ -312,16 +352,15 @@ class CashRegisterController extends Controller
 
             $input = $request->only(['closing_amount', 'total_card_slips', 'total_cheques', 'closing_note']);
             $input['closing_amount'] = $this->cashRegisterUtil->num_uf($input['closing_amount']);
-            $user_id = $request->input('user_id');
             $input['closed_at'] = Carbon::now()->format('Y-m-d H:i:s');
             $input['status'] = 'close';
             $input['denominations'] = ! empty(request()->input('denominations')) ? json_encode(request()->input('denominations')) : null;
 
-            CashRegister::where('user_id', $user_id)
+            $closed = CashRegister::where('id', $register->id)
                 ->where('status', 'open')
                 ->update($input);
-            $output = ['success' => 1,
-                'msg' => __('cash_register.close_success'),
+            $output = ['success' => $closed,
+                'msg' => $closed ? __('cash_register.close_success') : 'Esta caja ya estaba cerrada.',
             ];
         } catch (\Exception $e) {
             Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

@@ -9,22 +9,14 @@ use Illuminate\Support\Facades\DB;
 
 class CashRegisterUtil extends Util
 {
-    public function countOpenedRegister()
+    public function countOpenedRegister($location_id = null)
     {
-        $user_id = auth()->user()->id;
-        $count = CashRegister::where('user_id', $user_id)
-            ->where('status', 'open')
-            ->count();
-
-        return $count;
+        return $this->getCurrentCashRegister(auth()->user()->id, $location_id) ? 1 : 0;
     }
 
     public function addSellPayments($transaction, $payments)
     {
-        $user_id = auth()->user()->id;
-        $register = CashRegister::where('user_id', $user_id)
-            ->where('status', 'open')
-            ->first();
+        $register = $this->getCurrentCashRegister(auth()->user()->id, $transaction->location_id);
         $payments_formatted = [];
         foreach ($payments as $payment) {
             $payment_amount = (isset($payment['is_return']) && $payment['is_return'] == 1) ? (-1 * $this->num_uf($payment['amount'])) : $this->num_uf($payment['amount']);
@@ -53,10 +45,7 @@ class CashRegisterUtil extends Util
 
     public function updateSellPayments($status_before, $transaction, $payments)
     {
-        $user_id = auth()->user()->id;
-        $register = CashRegister::where('user_id', $user_id)
-            ->where('status', 'open')
-            ->first();
+        $register = $this->getCurrentCashRegister(auth()->user()->id, $transaction->location_id);
         if ($status_before == 'draft' && $transaction->status == 'final') {
             $this->addSellPayments($transaction, $payments);
         } elseif ($status_before == 'final' && $transaction->status == 'draft') {
@@ -135,10 +124,7 @@ class CashRegisterUtil extends Util
 
     public function refundSell($transaction)
     {
-        $user_id = auth()->user()->id;
-        $register = CashRegister::where('user_id', $user_id)
-            ->where('status', 'open')
-            ->first();
+        $register = $this->getCurrentCashRegister(auth()->user()->id, $transaction->location_id);
 
         $total_payment = CashRegisterTransaction::where('transaction_id', $transaction->id)
             ->select(
@@ -283,9 +269,10 @@ class CashRegisterUtil extends Util
         return $register_details;
     }
 
-    public function getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled = false)
+    public function getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled = false, $location_id = null)
     {
         $product_details = Transaction::where('transactions.created_by', $user_id)
+            ->when($location_id, fn ($q) => $q->where('transactions.location_id', $location_id))
             ->whereBetween('transactions.created_at', [$open_time, $close_time])
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
@@ -303,6 +290,7 @@ class CashRegisterUtil extends Util
             ->get();
 
         $service_details = Transaction::where('transactions.created_by', $user_id)
+            ->when($location_id, fn ($q) => $q->where('transactions.location_id', $location_id))
             ->whereBetween('transactions.created_at', [$open_time, $close_time])
             ->where('transactions.type', 'sell')
             ->where('transactions.status', 'final')
@@ -318,6 +306,7 @@ class CashRegisterUtil extends Util
         $types_of_service_details = null;
         if ($is_types_of_service_enabled) {
             $types_of_service_details = Transaction::where('transactions.created_by', $user_id)
+                ->when($location_id, fn ($q) => $q->where('transactions.location_id', $location_id))
                 ->whereBetween('transaction_date', [$open_time, $close_time])
                 ->where('transactions.is_direct_sale', 0)
                 ->where('transactions.type', 'sell')
@@ -333,6 +322,7 @@ class CashRegisterUtil extends Util
         }
 
         $transaction_details = Transaction::where('transactions.created_by', $user_id)
+            ->when($location_id, fn ($q) => $q->where('transactions.location_id', $location_id))
             ->whereBetween('transactions.created_at', [$open_time, $close_time])
             ->where('transactions.type', 'sell')
             ->where('transactions.is_direct_sale', 0)
@@ -341,6 +331,11 @@ class CashRegisterUtil extends Util
                 DB::raw('SUM(tax_amount) as total_tax'),
                 DB::raw('SUM(IF(discount_type = "percentage", total_before_tax*discount_amount/100, discount_amount)) as total_discount'),
                 DB::raw('SUM(final_total) as total_sales'),
+                DB::raw("SUM(CASE WHEN transactions.sub_type = 'repair' THEN final_total ELSE 0 END) as total_repair_sales"),
+                // Ventas cuyos productos fueron eliminados del catálogo: conservan el monto, no el detalle.
+                DB::raw('SUM(CASE WHEN NOT EXISTS (SELECT 1 FROM transaction_sell_lines AS tsl WHERE tsl.transaction_id = transactions.id)
+                    AND NOT EXISTS (SELECT 1 FROM transaction_service_lines AS svc WHERE svc.transaction_id = transactions.id)
+                    THEN final_total ELSE 0 END) as total_without_lines'),
                 DB::raw('SUM(shipping_charges) as total_shipping_charges')
             )
             ->first();
@@ -351,19 +346,26 @@ class CashRegisterUtil extends Util
         ];
     }
 
-    public function getCurrentCashRegister($user_id)
+    /**
+     * Caja abierta del usuario en la sucursal. Una caja antigua sin sucursal sirve para todas hasta que se cierre.
+     */
+    public function getCurrentCashRegister($user_id, $location_id = null)
     {
-        $register = CashRegister::where('user_id', $user_id)
+        return CashRegister::where('user_id', $user_id)
             ->where('status', 'open')
+            ->when($location_id, function ($query) use ($location_id) {
+                $query->where(function ($q) use ($location_id) {
+                    $q->where('location_id', $location_id)->orWhereNull('location_id');
+                })->orderByRaw('location_id IS NULL');
+            })
+            ->orderByDesc('id')
             ->first();
-
-        return $register;
     }
 
-    public function getRegisterSales($register_id, $user_id, $open_time, $close_time, $business_id)
+    public function getRegisterSales($register_id, $user_id, $open_time, $close_time, $business_id, $location_id = null)
     {
         return Transaction::where('transactions.business_id', $business_id)
-            ->where(function ($q) use ($register_id, $user_id, $open_time, $close_time) {
+            ->where(function ($q) use ($register_id, $user_id, $open_time, $close_time, $location_id) {
                 if (! empty($register_id)) {
                     $q->whereIn('transactions.id', function ($sub) use ($register_id) {
                         $sub->select('transaction_id')
@@ -371,14 +373,16 @@ class CashRegisterUtil extends Util
                             ->where('cash_register_id', $register_id)
                             ->whereNotNull('transaction_id');
                     })
-                    ->orWhere(function ($q2) use ($user_id, $open_time, $close_time) {
+                    ->orWhere(function ($q2) use ($user_id, $open_time, $close_time, $location_id) {
                         $q2->where('transactions.created_by', $user_id)
+                            ->when($location_id, fn ($q3) => $q3->where('transactions.location_id', $location_id))
                             ->where('transactions.type', 'sell')
                             ->where('transactions.status', 'final')
                             ->whereBetween('transactions.created_at', [$open_time, $close_time]);
                     });
                 } else {
                     $q->where('transactions.created_by', $user_id)
+                        ->when($location_id, fn ($q3) => $q3->where('transactions.location_id', $location_id))
                         ->where('transactions.type', 'sell')
                         ->where('transactions.status', 'final')
                         ->whereBetween('transactions.created_at', [$open_time, $close_time]);

@@ -37,7 +37,16 @@ $total_amount += $detail->total_amount;
 </td>
 </tr>
 @endforeach
+@if($details['transaction_details']->total_without_lines > 0)
+<tr>
+<td>–</td>
+<td>Ventas sin detalle (producto eliminado)</td>
+<td>–</td>
+<td><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_without_lines }}</span></td>
+</tr>
+@endif
 @php
+$total_amount += $details['transaction_details']->total_without_lines;
 $total_amount += ($details['transaction_details']->total_tax - $details['transaction_details']->total_discount);
 $total_amount += $details['transaction_details']->total_shipping_charges;
 @endphp

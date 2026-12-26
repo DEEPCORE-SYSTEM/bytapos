@@ -184,6 +184,7 @@ return [
     'show_sale_description' => 'Mostrar descrição da venda',
     'product_imei_or_sn' => "(Produto IMEI ou Número de Série)",
     'purchase_already_exist' => "O produto não pode ser excluído porque há compras relacionadas a este produto",
+"sale_already_exist" => "O produto não pode ser excluído porque já tem vendas. Desative-o para ocultá-lo sem perder o histórico.",
     'opening_stock_sold' => "O produto não pode ser excluído porque algum estoque foi vendido",
     'stock_adjusted' => "O produto não pode ser excluído porque algumas ações são ajustadas",
     'product_delete_success' => 'Produto excluído com sucesso',

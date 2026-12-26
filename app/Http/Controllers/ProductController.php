@@ -911,6 +911,12 @@ class ProductController extends Controller
                     }
                 }
 
+                // Borrar el producto borra en cascada sus líneas en las ventas ya hechas.
+                if (! empty($product) && $product->sell_lines()->exists()) {
+                    $can_be_deleted = false;
+                    $error_msg = __('lang_v1.sale_already_exist');
+                }
+
                 if ($can_be_deleted) {
                     if (! empty($product)) {
                         DB::beginTransaction();
@@ -1440,7 +1446,7 @@ class ProductController extends Controller
                         $can_be_deleted = ! $exists_as_ingredient;
                     }
 
-                    if (empty($product->purchase_lines->toArray()) && $can_be_deleted) {
+                    if (empty($product->purchase_lines->toArray()) && $can_be_deleted && ! $product->sell_lines()->exists()) {
                         VariationLocationDetails::where('product_id', $product->id)
                             ->delete();
                         $product->delete();

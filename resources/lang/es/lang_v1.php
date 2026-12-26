@@ -182,6 +182,7 @@ return [
 "show_sale_description" => "Mostrar descripción de venta",
 "product_imei_or_sn" => "(Producto IMEI o Número de serie)",
 "purchase_already_exist" => "El producto no se puede eliminar porque existen compras relacionadas con este producto",
+"sale_already_exist" => "El producto no se puede eliminar porque ya tiene ventas. Desactívalo para que deje de aparecer sin perder el historial.",
 "opening_stock_sold" => "El producto no se puede eliminar porque se vendieron algunas existencias", /* modified */
 "stock_adjusted" => "El producto no puede eliminarse porque algunas existencias están ajustadas",
 "product_delete_success" => "Producto eliminado con éxito",

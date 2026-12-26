@@ -185,6 +185,7 @@ return [
     'product_imei_or_sn' => '(Product IMEI or Serial Number)',
     'purchase_already_exist' => "Product can't be deleted because purchases related to 
 								this product exist",
+    "sale_already_exist" => "Product can't be deleted because it already has sales. Deactivate it to hide it without losing its history.",
     'opening_stock_sold' => "Product can't be deleted because some stocks are sold",
     'stock_adjusted' => "Product can't be deleted because some stocks are adjusted",
     'product_delete_success' => 'Product deleted successfully',

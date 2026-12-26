@@ -182,6 +182,7 @@ return [
 "show_sale_description" => "Afficher la description de la vente",
 "product_imei_or_sn" => "(IMEI de produit ou numéro de série)",
 "purchase_already_exist" => "Le produit ne peut pas être supprimé car les achats liés à ce produit existent",
+"sale_already_exist" => "Le produit ne peut pas être supprimé car il a déjà des ventes. Désactivez-le pour le masquer sans perdre son historique.",
 "opening_stock_sold" => "Le produit ne peut pas être supprimé car certains stocks sont vendus",
 "stock_adjusted" => "Le produit ne peut pas être supprimé car certains stocks sont ajustés",
 "product_delete_success" => "Produit supprimé avec succès",

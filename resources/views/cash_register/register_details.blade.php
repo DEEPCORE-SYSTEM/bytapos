@@ -1,12 +1,12 @@
 <div class="modal-dialog modal-lg" role="document">
 <div class="modal-content">
 <div class="modal-header">
-<h3 class="modal-title fs-5 fw-semibold">@lang( 'cash_register.register_details' ) ( {{ format_date($register_details->open_time, true) }} -  {{format_date($close_time, true)}} )</h3>
+<h3 class="modal-title fs-5 fw-semibold">@lang( 'cash_register.register_details' ){{ $register_details->location_name ? ' – '.$register_details->location_name : '' }} ( {{ format_date($register_details->open_time, true) }} -  {{format_date($close_time, true)}} )</h3>
 <button type="button" class="d-print-none btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 
 </div>
 <div class="modal-body">
-@include('cash_register.payment_details')
+@include('cash_register.payment_details', ['payment_types' => $location_payment_types ?? $payment_types])
 <hr>
 @if(!empty($register_details->denominations))
 @php
@@ -51,6 +51,7 @@ $total += ($key * $value);
 </div>
 </div>
 @endif
+@include('cash_register.register_product_details')
 <div class="row">
 <div class="col-6">
 <b>@lang('report.user'):</b> {{ $register_details->user_name}}<br>

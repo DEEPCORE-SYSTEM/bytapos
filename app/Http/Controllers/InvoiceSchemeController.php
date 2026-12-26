@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InvoiceLayout;
 use App\Models\InvoiceScheme;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -169,7 +170,12 @@ class InvoiceSchemeController extends Controller
             try {
                 $business_id = request()->session()->get('user.business_id');
                 $invoice = InvoiceScheme::where('business_id', $business_id)->findOrFail($id);
-                if ($invoice->is_default != 1) {
+                // Borrar el esquema borraría en cascada las sucursales que lo usan.
+                if (DB::table('business_locations')->where('invoice_scheme_id', $invoice->id)->exists()) {
+                    $output = ['success' => false,
+                        'msg' => 'No se puede eliminar porque una sucursal usa esta numeración. Cámbiala primero en la sucursal.',
+                    ];
+                } elseif ($invoice->is_default != 1) {
                     $invoice->delete();
                     $output = ['success' => true,
                         'msg' => __('invoice.deleted_success'),

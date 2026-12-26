@@ -457,6 +457,12 @@ class ManageUserController extends Controller
                 ->where('business_id', $business_id)
                 ->findOrFail($id);
 
+            if ($user->hasRecords()) {
+                return redirect()->route('manage_user.trashed')->with('status', ['success' => 0,
+                    'msg' => 'Este usuario tiene ventas, cajas u otros registros: borrarlo definitivamente los eliminaría. Déjalo en esta lista; ya no puede ingresar.',
+                ]);
+            }
+
             $this->moduleUtil->activityLog($user, 'permanently_deleted', null, ['name' => $user->user_full_name, 'id' => $user->id]);
 
             $user->forceDelete();

@@ -246,8 +246,19 @@ class ModifierSetsController extends Controller
         }
 
         try {
-            DB::beginTransaction();
             $business_id = $request->session()->get('user.business_id');
+
+            // Borrar el modificador borra en cascada sus líneas en las ventas ya hechas.
+            $has_sales = Product::where('business_id', $business_id)
+                ->where('type', 'modifier')
+                ->where('id', $id)
+                ->whereHas('sell_lines')
+                ->exists();
+            if ($has_sales) {
+                return ['success' => 0, 'msg' => 'El modificador no se puede eliminar porque ya tiene ventas.'];
+            }
+
+            DB::beginTransaction();
 
             Product::where('business_id', $business_id)
                 ->where('type', 'modifier')

@@ -717,6 +717,16 @@ class PurchaseController extends Controller
             if (request()->ajax()) {
                 $business_id = request()->session()->get('user.business_id');
 
+                // Esta ruta solo exige permiso de compras: nunca debe alcanzar ventas u otros documentos.
+                $transaction = Transaction::where('id', $id)
+                    ->where('business_id', $business_id)
+                    ->where('type', 'purchase')
+                    ->with(['purchase_lines'])
+                    ->first();
+                if (empty($transaction)) {
+                    return ['success' => false, 'msg' => 'La compra no existe.'];
+                }
+
                 if ($this->transactionUtil->isReturnExist($id)) {
                     $output = [
                         'success' => false,
@@ -725,11 +735,6 @@ class PurchaseController extends Controller
 
                     return $output;
                 }
-
-                $transaction = Transaction::where('id', $id)
-                    ->where('business_id', $business_id)
-                    ->with(['purchase_lines'])
-                    ->first();
 
                 $tracks_purchase_line = request()->session()->get('business.enable_lot_number') == 1
                     || request()->session()->get('business.enable_product_expiry') == 1;

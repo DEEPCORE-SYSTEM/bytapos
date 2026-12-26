@@ -585,6 +585,14 @@ class ProjectController extends Controller
             $project = Project::where('business_id', $business_id)
                 ->findOrFail($project);
 
+            // Las facturas del proyecto se borrarían en cascada.
+            if (\App\Models\Transaction::where('pjt_project_id', $project->id)->exists()) {
+                return [
+                    'success' => false,
+                    'msg' => 'El proyecto no se puede eliminar porque tiene facturas.',
+                ];
+            }
+
             $project->delete();
 
             $output = [

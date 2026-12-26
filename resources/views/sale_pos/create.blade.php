@@ -89,6 +89,19 @@
     @endif
 @stop
 @section('javascript')
+	<script>
+		// Cada sucursal tiene su caja: al cambiarla se carga el POS con la caja de esa sucursal.
+		$(function () {
+			$('select#select_location_id').on('change', function () {
+				if ($(this).val() && $(this).val() != @json($default_location->id ?? null)) {
+					var url = new URL(window.location.href);
+					url.searchParams.set('location_id', $(this).val());
+					window.onbeforeunload = null;
+					window.location = url.toString();
+				}
+			});
+		});
+	</script>
 <script src="{{ frontend_asset('js/product-equivalences.js') }}"></script>
 	<script src="{{ frontend_asset('js/pos.js') }}"></script>
 	<script src="{{ frontend_asset('js/printer.js') }}"></script>

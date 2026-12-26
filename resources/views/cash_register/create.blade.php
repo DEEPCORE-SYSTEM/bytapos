@@ -13,6 +13,7 @@
 <div class="card-body">
 <br><br><br>
 <input type="hidden" name="sub_type" value="{{ $sub_type }}">
+<input type="hidden" name="job_sheet_id" value="{{ $job_sheet_id }}">
 <div class="row">
 @if ($business_locations->count() > 0)
 <div class="col-sm-8 offset-sm-2">
@@ -26,11 +27,11 @@ placeholder="@lang('cash_register.enter_amount')" required>
 <div class="clearfix"></div>
 <div class="col-sm-8 offset-sm-2">
 <div class="mb-3">
-<label for="location_id" class="form-label">@lang('business.business_location')</label>
-<select name="location_id" id="location_id" class="form-select form-select-sm select2 w-100">
+<label for="location_id" class="form-label">@lang('business.business_location') *</label>
+<select name="location_id" id="location_id" class="form-select form-select-sm select2 w-100" required>
 <option value="">@lang('lang_v1.select_location')</option>
 @foreach ($business_locations as $id => $location)
-<option value="{{ $id }}">{{ $location }}</option>
+<option value="{{ $id }}" @selected($id == $location_id)>{{ $location }}</option>
 @endforeach
 </select>
 </div>

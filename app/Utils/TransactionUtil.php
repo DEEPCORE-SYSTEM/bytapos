@@ -3926,6 +3926,16 @@ class TransactionUtil extends Util
             ->with(['sell_lines', 'payment_lines'])
             ->first();
 
+        // Borrarla cambiaría un cierre de caja ya contado.
+        if (! empty($transaction) && $transaction->cash_register_payments()
+            ->join('cash_registers as cr', 'cr.id', '=', 'cash_register_transactions.cash_register_id')
+            ->where('cr.status', 'close')->exists()) {
+            return [
+                'success' => false,
+                'msg' => 'La venta pertenece a una caja ya cerrada y no puede eliminarse. Registra una devolución.',
+            ];
+        }
+
         if (! empty($transaction)) {
             $log_properities = [
                 'id' => $transaction->id,

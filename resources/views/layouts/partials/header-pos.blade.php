@@ -3,6 +3,7 @@
     $transaction_sub_type = '';
     $view_suspended_sell_url = action('SellController@index') . '?suspended=1';
     $pos_redirect_url = action('SellPosController@create');
+    $register_location = ['location_id' => $transaction->location_id ?? $default_location->id ?? null];
 @endphp
 @if (!empty($pos_module_data))
     @foreach ($pos_module_data as $value)
@@ -35,7 +36,7 @@
             @if (empty($transaction->location_id))
                 @if (count($business_locations) > 1)
                     @php $selected_location = old('select_location_id', $default_location->id ?? null); @endphp
-                    <select name="select_location_id" class="form-select form-select-sm w-auto bg-light border-0 fw-semibold" id="select_location_id"
+                    <select name="select_location_id" class="form-select form-select-sm w-auto bg-light border-0 fw-semibold" id="select_location_id" autocomplete="off"
                         style="max-width: 170px;" required autofocus>
                         @foreach ($business_locations as $location_id => $location_name)
                             <option value="{{ $location_id }}" {{ $selected_location == $location_id ? 'selected' : '' }}
@@ -73,7 +74,7 @@
             @can('close_cash_register')
                 <button type="button" id="close_register" title="{{ __('cash_register.close_register') }}"
                     class="btn btn-sm btn-danger rounded-2 btn-modal px-2" data-container=".close_register_modal"
-                    data-href="{{ action('CashRegisterController@getCloseRegister') }}">
+                    data-href="{{ action('CashRegisterController@getCloseRegister', $register_location) }}">
                     <i class="fa fa-window-close" aria-hidden="true"></i>
                 </button>
             @endcan
@@ -81,7 +82,7 @@
             @can('view_cash_register')
                 <button type="button" id="register_details" title="{{ __('cash_register.register_details') }}"
                     class="btn btn-sm btn-success rounded-2 btn-modal px-2" data-container=".register_details_modal"
-                    data-href="{{ action('CashRegisterController@getRegisterDetails') }}">
+                    data-href="{{ action('CashRegisterController@getRegisterDetails', $register_location) }}">
                     <i class="fa fa-briefcase" aria-hidden="true"></i>
                 </button>
             @endcan

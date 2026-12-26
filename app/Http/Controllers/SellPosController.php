@@ -142,11 +142,15 @@ class SellPosController extends Controller
 
         $sub_type = request()->get('sub_type');
 
-        if ($this->cashRegisterUtil->countOpenedRegister() == 0) {
-            return redirect()->action('CashRegisterController@create', ['sub_type' => $sub_type]);
+        // Sucursal pedida en el selector; si no, la última usada o cualquier caja abierta.
+        $location_id = request()->get('location_id');
+        $register_details = $this->cashRegisterUtil->getCurrentCashRegister($this->user->id, $location_id ?: request()->session()->get('pos_location_id'));
+        if (empty($register_details) && empty($location_id)) {
+            $register_details = $this->cashRegisterUtil->getCurrentCashRegister($this->user->id);
         }
-
-        $register_details = $this->cashRegisterUtil->getCurrentCashRegister($this->user->id);
+        if (empty($register_details)) {
+            return redirect()->action('CashRegisterController@create', ['sub_type' => $sub_type, 'location_id' => $location_id, 'job_sheet_id' => request()->get('job_sheet_id')]);
+        }
 
         $walk_in_customer = $this->contactUtil->getWalkInCustomer($business_id);
 
@@ -162,11 +166,10 @@ class SellPosController extends Controller
         $business_locations = $business_locations['locations'];
 
         if (empty($default_location)) {
-            foreach ($business_locations as $id => $name) {
-                $default_location = BusinessLocation::findOrFail($id);
-                break;
-            }
+            $id = $business_locations->has($location_id) ? $location_id : $business_locations->keys()->first();
+            $default_location = ! empty($id) ? BusinessLocation::findOrFail($id) : null;
         }
+        request()->session()->put('pos_location_id', $default_location->id ?? null);
 
         $payment_types = $this->productUtil->payment_types(null, true, $business_id);
 
@@ -249,6 +252,15 @@ class SellPosController extends Controller
             ));
     }
 
+    private function registerRequired($location_id)
+    {
+        if (request()->ajax()) {
+            return ['success' => 0, 'msg' => 'No tienes una caja abierta en esta sucursal. Ábrela para continuar.'];
+        }
+
+        return redirect()->action('CashRegisterController@create', ['location_id' => $location_id]);
+    }
+
     public function store(Request $request)
     {
         if (! $this->user->can('sell.create') && ! $this->user->can('direct_sell.access') && ! $this->user->can('so.create')) {
@@ -260,8 +272,8 @@ class SellPosController extends Controller
             $is_direct_sale = true;
         }
 
-        if (! $is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
-            return redirect()->action('CashRegisterController@create');
+        if (! $is_direct_sale && $this->cashRegisterUtil->countOpenedRegister($request->input('location_id')) == 0) {
+            return $this->registerRequired($request->input('location_id'));
         }
 
         $saleCommitted = false;
@@ -709,8 +721,9 @@ class SellPosController extends Controller
                     'msg' => __('messages.transaction_edit_not_allowed', ['days' => $edit_days])]);
         }
 
-        if ($this->cashRegisterUtil->countOpenedRegister() == 0) {
-            return redirect()->action('CashRegisterController@create');
+        $sale_location_id = Transaction::where('business_id', $business_id)->where('id', $id)->value('location_id');
+        if ($this->cashRegisterUtil->countOpenedRegister($sale_location_id) == 0) {
+            return $this->registerRequired($sale_location_id);
         }
 
         if ($this->transactionUtil->isReturnExist($id)) {
@@ -1021,8 +1034,8 @@ class SellPosController extends Controller
                     }
                 }
 
-                if (! $is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
-                    return redirect()->action('CashRegisterController@create');
+                if (! $is_direct_sale && $this->cashRegisterUtil->countOpenedRegister($transaction_before->location_id) == 0) {
+                    return $this->registerRequired($transaction_before->location_id);
                 }
 
                 $this->validateSellInputOwnership($business_id, $input);
@@ -2422,10 +2435,10 @@ class SellPosController extends Controller
                     ->with('status', $output);
             }
 
-            DB::beginTransaction();
-            if (! $is_direct_sale && $this->cashRegisterUtil->countOpenedRegister() == 0) {
-                return redirect()->action('CashRegisterController@create');
+            if (! $is_direct_sale && $this->cashRegisterUtil->countOpenedRegister($transaction->location_id) == 0) {
+                return $this->registerRequired($transaction->location_id);
             }
+            DB::beginTransaction();
 
             $invoice_no = $this->transactionUtil->getInvoiceNumber($business_id, 'final', $transaction->location_id);
 
