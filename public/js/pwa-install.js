@@ -17,6 +17,8 @@
   };
   let installPrompt = null;
   if (ios) showBanner();
+  // En caja, dejar la instalación al navegador sin mostrar un segundo aviso.
+  if (!ios && document.currentScript?.hasAttribute('data-native-install')) return;
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     installPrompt = event;

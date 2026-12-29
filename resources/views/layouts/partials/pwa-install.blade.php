@@ -15,4 +15,4 @@
     <p style="font-size:.9rem">Luego abre BytaPOS desde su icono. Necesitas conexión a internet para usar el sistema.</p>
     <form method="dialog" style="text-align:right"><button type="submit" autofocus style="border:0;border-radius:.5rem;background:#25143d;color:#fff;padding:.65rem 1rem;cursor:pointer">Entendido</button></form>
 </dialog>
-<script defer src="{{ asset('js/pwa-install.js') }}?v=2"></script>
+<script defer @if(!empty($pos_layout)) data-native-install @endif src="{{ asset('js/pwa-install.js') }}?v=3"></script>

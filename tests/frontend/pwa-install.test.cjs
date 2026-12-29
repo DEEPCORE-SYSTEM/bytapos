@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const source = fs.readFileSync('public/js/pwa-install.js', 'utf8');
-function setup(overrides = {}) {
+function setup(overrides = {}, nativeInstall = false) {
     const events = {};
     const nodes = {};
     for (const id of ['bytapos-install', 'bytapos-install-banner', 'bytapos-install-dismiss', 'bytapos-ios-install']) {
@@ -12,7 +12,7 @@ function setup(overrides = {}) {
     vm.runInNewContext(source, {
         navigator: {serviceWorker: {}, userAgent: 'iPhone', platform: 'iPhone', ...overrides},
         window: {isSecureContext: true, matchMedia: () => ({matches: false}), addEventListener: (type, fn) => events[type] = fn},
-        document: {getElementById: id => nodes[id]},
+        document: {currentScript: {hasAttribute: () => nativeInstall}, getElementById: id => nodes[id]},
         sessionStorage: {getItem: () => null, setItem() {}},
     });
     return {nodes, events};
@@ -39,4 +39,11 @@ test('other browsers keep their native install prompt', async () => {
     await nodes['bytapos-install'].handlers.click();
     assert.equal(prompted, 1);
     assert.equal(nodes['bytapos-ios-install'].open, false);
+});
+
+test('POS leaves the installation event to the browser and registers the service worker', () => {
+    const {nodes, events} = setup({userAgent: 'Android', platform: 'Linux'}, true);
+    assert.equal(events.beforeinstallprompt, undefined);
+    assert.equal(nodes['bytapos-install-banner'].hidden, true);
+    assert.equal(typeof events.load, 'function');
 });
