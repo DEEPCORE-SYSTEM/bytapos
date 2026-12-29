@@ -35,6 +35,7 @@
         </div>
     </div>
 </div>
+<script data-prefixes='@json(\App\Utils\BarcodeSku::PREFIXES)' src="{{ frontend_asset('js/barcode-sku.js') }}"></script>
 <script src="{{ frontend_asset('js/camera-scan-gate.js') }}"></script>
 <script src="{{ frontend_asset('js/camera-scan-quantity.js') }}"></script>
 <script src="{{ frontend_asset('js/camera-scanner.js') }}"></script>

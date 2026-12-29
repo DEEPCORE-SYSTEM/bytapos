@@ -549,7 +549,7 @@ $(document).ready(function() {
             suffixKeyCodes: [13], // enter-key expected at the end of a scan
             reactToPaste: true, // Compatibility to built-in scanners in paste-mode (as opposed to keyboard-mode)
             onScan: function(sCode, iQty) {
-                $('input#sku').val(sCode);
+                $('input#sku').val(window.BarcodeSku.normalize(sCode)).trigger('change');
             },
             onScanError: function(oDebug) {
                 console.log(oDebug);

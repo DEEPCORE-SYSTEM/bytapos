@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Utils\BarcodeSku;
 use App\Models\Brands;
 use App\Models\Business;
 use App\Models\BusinessLocation;
@@ -256,9 +257,11 @@ class ProductController extends Controller
                 )
                 ->filterColumn('products.sku', function ($query, $keyword) {
                     $query->whereHas('variations', function ($q) use ($keyword) {
-                        $q->where('sub_sku', 'like', "%{$keyword}%");
-                    })
-                        ->orWhere('products.sku', 'like', "%{$keyword}%");
+                        $q->where(function ($nested) use ($keyword) {
+                            BarcodeSku::orWhereLike($nested, 'sub_sku', $keyword);
+                        });
+                    });
+                    BarcodeSku::orWhereLike($query, 'products.sku', $keyword);
                 })
                 ->setRowAttr([
                     'data-href' => function ($row) {
@@ -390,10 +393,17 @@ class ProductController extends Controller
             'barcode_type' => ['required', 'string'],
             'type' => ['required', Rule::in(['single', 'variable', 'combo'])],
             'tax_type' => ['required', Rule::in(['inclusive', 'exclusive'])],
-            'sku' => ['nullable', 'string', Rule::unique('products', 'sku')->where('business_id', $request->session()->get('user.business_id'))->ignore($id)],
+            'sku' => ['bail', 'nullable', 'string', function ($attribute, $value, $fail) use ($request, $id) {
+                $businessId = $request->session()->get('user.business_id');
+                if ($id && Product::where('business_id', $businessId)->whereKey($id)->where('sku', $value)->exists()) {
+                    return;
+                }
+                if ($this->skuExists($businessId, $value, $id)) {
+                    $fail('Este SKU o su equivalente con prefijo de lector ya está registrado.');
+                }
+            }],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:'.$maximumImageSize, 'dimensions:max_width=6000,max_height=6000'],
         ], [
-            'sku.unique' => 'Este SKU ya esta registrado.',
             'image.image' => 'Selecciona una imagen válida para el producto.',
             'image.mimes' => 'La imagen debe ser JPG, PNG, GIF o WebP.',
             'image.max' => 'La imagen no puede superar los 5 MB.',
@@ -433,7 +443,7 @@ class ProductController extends Controller
                 $product_details['sub_category_id'] = $request->input('sub_category_id');
             }
 
-            if (empty($product_details['sku'])) {
+            if (trim((string) ($product_details['sku'] ?? '')) === '') {
                 $product_details['sku'] = ' ';
             }
 
@@ -463,7 +473,7 @@ class ProductController extends Controller
 
             $product = Product::create($product_details);
 
-            if (empty(trim($request->input('sku')))) {
+            if (trim((string) $request->input('sku')) === '') {
                 $sku = $this->productUtil->generateProductSku($product->id);
                 $product->sku = $sku;
                 $product->save();
@@ -664,7 +674,7 @@ class ProductController extends Controller
             $product->category_id = $product_details['category_id'];
             $product->tax = $product_details['tax'];
             $product->barcode_type = $product_details['barcode_type'];
-            $product->sku = ! empty(trim((string) $product_details['sku']))
+            $product->sku = trim((string) $product_details['sku']) !== ''
                 ? $product_details['sku']
                 : $this->productUtil->generateProductSku($product->id);
             $product->alert_quantity = $this->productUtil->num_uf($product_details['alert_quantity']);
@@ -1163,8 +1173,8 @@ class ProductController extends Controller
             if (! empty($term)) {
                 $products->where(function ($query) use ($term) {
                     $query->where('products.name', 'like', '%'.$term.'%');
-                    $query->orWhere('sku', 'like', '%'.$term.'%');
-                    $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    BarcodeSku::orWhereLike($query, 'sku', $term);
+                    BarcodeSku::orWhereLike($query, 'sub_sku', $term);
                 });
             }
 
@@ -1183,40 +1193,33 @@ class ProductController extends Controller
         }
     }
 
+    private function skuExists($businessId, string $sku, $productId = null, $variationId = null): bool
+    {
+        $aliases = BarcodeSku::aliases($sku);
+        $products = Product::where('business_id', $businessId)->whereIn('sku', $aliases);
+        $variations = Variation::join('products', 'variations.product_id', '=', 'products.id')
+            ->where('products.business_id', $businessId)->whereIn('sub_sku', $aliases);
+        if ($productId) {
+            $products->where('products.id', '!=', $productId);
+            $variations->where('variations.product_id', '!=', $productId);
+        }
+        if ($variationId) {
+            $variations->where('variations.id', '!=', $variationId);
+        }
+
+        return $products->exists() || $variations->exists();
+    }
+
     public function checkProductSku(Request $request)
     {
-        $business_id = $request->session()->get('user.business_id');
-        $sku = $request->input('sku');
-        $product_id = $request->input('product_id');
+        $exists = $this->skuExists(
+            $request->session()->get('user.business_id'),
+            (string) $request->input('sku'),
+            $request->input('product_id'),
+            $request->input('variation_id')
+        );
 
-        $query = Product::where('business_id', $business_id)
-            ->where('sku', $sku);
-        if (! empty($product_id)) {
-            $query->where('id', '!=', $product_id);
-        }
-        $count = $query->count();
-
-        if ($count == 0) {
-            $query2 = Variation::where('sub_sku', $sku)
-                ->join('products', 'variations.product_id', '=', 'products.id')
-                ->where('business_id', $business_id);
-
-            if (! empty($product_id)) {
-                $query2->where('product_id', '!=', $product_id);
-            }
-
-            if (! empty($request->input('variation_id'))) {
-                $query2->where('variations.id', '!=', $request->input('variation_id'));
-            }
-            $count = $query2->count();
-        }
-        if ($count == 0) {
-            echo 'true';
-            exit;
-        } else {
-            echo 'false';
-            exit;
-        }
+        return response()->json(! $exists);
     }
 
     public function quickAdd()
@@ -1290,7 +1293,7 @@ class ProductController extends Controller
             if (! empty($request->input('not_for_selling')) && $request->input('not_for_selling') == 1) {
                 $product_details['not_for_selling'] = 1;
             }
-            if (empty($product_details['sku'])) {
+            if (trim((string) ($product_details['sku'] ?? '')) === '') {
                 $product_details['sku'] = ' ';
             }
 
@@ -1314,7 +1317,7 @@ class ProductController extends Controller
 
             $product = Product::create($product_details);
 
-            if (empty(trim($request->input('sku')))) {
+            if (trim((string) $request->input('sku')) === '') {
                 $sku = $this->productUtil->generateProductSku($product->id);
                 $product->sku = $sku;
                 $product->save();

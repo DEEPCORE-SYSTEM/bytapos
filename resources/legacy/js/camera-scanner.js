@@ -18,6 +18,28 @@
     var elements = {};
     var detectionGate = new window.CameraScanGate(600);
 
+    // Keyboard-wedge readers type a burst followed by Enter or Tab.
+    // Leave ordinary typing, paste and existing values alone.
+    var burst = null;
+    document.addEventListener("keydown", function (event) {
+        var input = event.target;
+        if (!(input instanceof HTMLInputElement) || input.name !== "sku" || event.isComposing) return;
+        if (event.key === "Shift") return;
+        if (!burst || burst.input !== input || event.timeStamp - burst.last > 50) {
+            burst = { input: input, text: "" };
+        }
+        burst.last = event.timeStamp;
+        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+            burst.text += event.key;
+            return;
+        }
+        if ((event.key === "Enter" || event.key === "Tab") && burst.text === input.value) {
+            var sku = window.BarcodeSku.normalize(input.value);
+            if (sku !== input.value) setInputValue(input, sku);
+        }
+        burst = null;
+    }, true);
+
     function cacheElements() {
         elements.modal = document.getElementById("global_qr_scanner_modal");
         elements.video = document.getElementById("global_qr_scanner_video");
@@ -113,7 +135,7 @@
     }
 
     function extractValue(rawValue) {
-        var value = String(rawValue || "").trim();
+        var value = window.BarcodeSku.normalize(rawValue);
         if (!/^https?:\/\//i.test(value)) return value;
         try {
             var url = new URL(value);
@@ -172,8 +194,7 @@
         return name && window.CameraScanHandlers ? window.CameraScanHandlers[name] : null;
     }
 
-    async function processCode(rawValue) {
-        var value = extractValue(rawValue);
+    async function processCode(value) {
         if (!value || !state.input || state.processing) return;
         var now = Date.now();
         if (value === state.lastCode && now - state.lastCodeAt < 500) return;

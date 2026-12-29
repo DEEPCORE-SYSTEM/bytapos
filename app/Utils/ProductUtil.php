@@ -1271,7 +1271,7 @@ class ProductUtil extends Util
             $query->leftjoin('purchase_lines as pl', 'variations.id', '=', 'pl.variation_id');
         }
 
-        if (!empty($search_term)) {
+        if ($search_term !== null && $search_term !== '') {
 
             if($search_type == 'like'){
                 $query->where(function ($query) use ($search_term, $search_fields) {
@@ -1281,11 +1281,11 @@ class ProductUtil extends Util
                     }
                     
                     if (in_array('sku', $search_fields)) {
-                        $query->orWhere('sku', 'like', '%' . $search_term .'%');
+                        BarcodeSku::orWhereLike($query, 'sku', $search_term);
                     }
 
                     if (in_array('sub_sku', $search_fields)) {
-                        $query->orWhere('sub_sku', 'like', '%' . $search_term .'%');
+                        BarcodeSku::orWhereLike($query, 'sub_sku', $search_term);
                     }
 
                     if (in_array('lot', $search_fields)) {
@@ -1315,11 +1315,11 @@ class ProductUtil extends Util
                     }
                     
                     if (in_array('sku', $search_fields)) {
-                        $query->orWhere('sku', $search_term);
+                        $query->orWhereIn('sku', BarcodeSku::aliases($search_term));
                     }
 
                     if (in_array('sub_sku', $search_fields)) {
-                        $query->orWhere('sub_sku', $search_term);
+                        $query->orWhereIn('sub_sku', BarcodeSku::aliases($search_term));
                     }
 
                     if (in_array('lot', $search_fields)) {

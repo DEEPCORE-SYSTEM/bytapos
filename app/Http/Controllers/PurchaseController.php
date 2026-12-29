@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Utils\BarcodeSku;
 use App\Models\AccountTransaction;
 use App\Models\Business;
 use App\Models\BusinessLocation;
@@ -875,8 +876,8 @@ class PurchaseController extends Controller
             )
                 ->where(function ($query) use ($term) {
                     $query->where('products.name', 'like', '%'.$term.'%');
-                    $query->orWhere('sku', 'like', '%'.$term.'%');
-                    $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    BarcodeSku::orWhereLike($query, 'sku', $term);
+                    BarcodeSku::orWhereLike($query, 'sub_sku', $term);
                 })
                 ->active()
                 ->where('business_id', $business_id)

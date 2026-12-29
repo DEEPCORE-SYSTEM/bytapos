@@ -210,6 +210,10 @@
     "file": "assets/auth-vendor-RoliuhtB.js",
     "src": "resources/legacy/js/auth-vendor.js"
   },
+  "resources/legacy/js/barcode-sku.js": {
+    "file": "assets/barcode-sku-DtcGvovB.js",
+    "src": "resources/legacy/js/barcode-sku.js"
+  },
   "resources/legacy/js/camera-scan-gate.js": {
     "file": "assets/camera-scan-gate-C7yA3wzT.js",
     "src": "resources/legacy/js/camera-scan-gate.js"
@@ -219,7 +223,7 @@
     "src": "resources/legacy/js/camera-scan-quantity.js"
   },
   "resources/legacy/js/camera-scanner.js": {
-    "file": "assets/camera-scanner-CjFkAYeP.js",
+    "file": "assets/camera-scanner-Cn-5Y2cM.js",
     "src": "resources/legacy/js/camera-scanner.js"
   },
   "resources/legacy/js/common.js": {
@@ -263,7 +267,7 @@
     "src": "resources/legacy/js/payment.js"
   },
   "resources/legacy/js/pos.js": {
-    "file": "assets/pos-DabjrVqH.js",
+    "file": "assets/pos-DVfm_sBJ.js",
     "src": "resources/legacy/js/pos.js"
   },
   "resources/legacy/js/printer.js": {
@@ -283,7 +287,7 @@
     "src": "resources/legacy/js/product.js"
   },
   "resources/legacy/js/purchase.js": {
-    "file": "assets/purchase-DZ1Pse-U.js",
+    "file": "assets/purchase-sw_1bBn0.js",
     "src": "resources/legacy/js/purchase.js"
   },
   "resources/legacy/js/purchase_return.js": {

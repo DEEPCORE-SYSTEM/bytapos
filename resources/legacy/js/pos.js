@@ -1779,14 +1779,9 @@ window.CameraScanHandlers.pos = function(context) {
             search_fields: ['sku', 'sub_sku'],
         })
             .done(function(products) {
-                var normalizedCode = code.toLowerCase();
-                var product = (products || []).find(function(item) {
-                    return String(item.sub_sku || item.sku || '').toLowerCase() === normalizedCode;
-                });
-
-                if (!product && products && products.length === 1) product = products[0];
+                var product = window.BarcodeSku.match(products, code);
                 if (!product) {
-                    reject(new Error('No se encontró un producto con el SKU: ' + code));
+                    reject(new Error('No se encontró una coincidencia única para el SKU: ' + code));
                     return;
                 }
 

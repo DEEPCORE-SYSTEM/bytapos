@@ -8,6 +8,7 @@ const rootDir = dirname(fileURLToPath(import.meta.url));
 const hotFilePath = resolve(rootDir, "public/hot");
 const legacyScriptAssets = [
     "app",
+    "barcode-sku",
     "camera-scan-gate",
     "camera-scan-quantity",
     "camera-scanner",

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Utils\BarcodeSku;
 use App\Models\Account;
 use App\Models\Brands;
 use App\Models\Business;
@@ -1652,8 +1653,8 @@ class SellPosController extends Controller
             if (! empty($term)) {
                 $products->where(function ($query) use ($term) {
                     $query->where('p.name', 'like', '%'.$term.'%');
-                    $query->orWhere('sku', 'like', '%'.$term.'%');
-                    $query->orWhere('sub_sku', 'like', '%'.$term.'%');
+                    BarcodeSku::orWhereLike($query, 'sku', $term);
+                    BarcodeSku::orWhereLike($query, 'sub_sku', $term);
                 });
             }
 
@@ -2361,7 +2362,8 @@ class SellPosController extends Controller
 
             $qty = (float) $qty_int + (float) $qty_decimal;
 
-            $result = $this->productUtil->filterProduct($business_id, $sku, null, false, null, [], ['sub_sku'], false, 'exact')->first();
+            $matches = $this->productUtil->filterProduct($business_id, $sku, null, false, null, [], ['sub_sku'], false, 'exact');
+            $result = $matches->count() === 1 ? $matches->first() : null;
 
             if (! empty($result)) {
                 return ['variation_id' => $result->variation_id,
