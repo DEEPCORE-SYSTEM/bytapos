@@ -57,7 +57,7 @@
     .label-price { font-size: 9pt; font-weight: 700; white-space: nowrap; }
     .label-code { width: 100%; margin-top: .02in; flex-shrink: 0; }
     .label-code img { display: block; width: auto; max-width: 94%; height: {{ min(0.3, $labelHeight * 0.26) }}in; margin: 0 auto; }
-    .label-sku { font-size: 7pt; font-weight: 600; white-space: nowrap; overflow: hidden; }
+    .label-sku { margin-top: .02in; font-size: 9pt; font-weight: 600; white-space: nowrap; overflow: hidden; }
     .product-label-compact .label-business { font-size: 6pt; }
     .product-label-compact .label-name { font-size: 7pt; }
     .product-label-compact .label-price { font-size: 8pt; }

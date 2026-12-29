@@ -163,16 +163,16 @@
                             </div>
                             <div class="col-md-5">
                                 <div class="mb-3">
-                                    <label class="form-label" for="ambiente">Unidad SUNAT (Catálogo 03)</label>
+                                    <label class="form-label" for="unidad_sunat_default">Productos sin control de stock se envían como</label>
                                     @php($unidadSunat = old('unidad_sunat_default', $settings['unidad_sunat_default'] ?? 'ZZ'))
-                                    <select name="unidad_sunat_default" class="form-select form-select-sm" required>
+                                    <select name="unidad_sunat_default" id="unidad_sunat_default" class="form-select form-select-sm" required>
                                         @foreach($unidadesSunat as $codigo => $descripcion)
                                             <option value="{{ $codigo }}" {{ $unidadSunat === $codigo ? 'selected' : '' }}>
-                                                {{ $codigo }} — {{ $descripcion }}
+                                                {{ $descripcion }}
                                             </option>
                                         @endforeach
                                     </select>
-                                    <small class="text-muted">Para lavado y otros servicios normalmente corresponde ZZ.</small>
+                                    <small class="text-muted">Los productos con stock salen como bien y la mano de obra como servicio, automáticamente.</small>
                                 </div>
                             </div>
                         </div>

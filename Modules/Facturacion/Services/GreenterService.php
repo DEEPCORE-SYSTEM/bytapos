@@ -964,13 +964,9 @@ class GreenterService
             $unitCode = $unitShort;
         } elseif ($product !== null && (int) $product->enable_stock === 1) {
             $unitCode = 'NIU';
-        } elseif ($product !== null && (int) $product->enable_stock === 0) {
-            $unitCode = 'ZZ';
         } else {
-            $unitCode = strtoupper(trim((string) ($this->settings['unidad_sunat_default'] ?? 'ZZ')));
-        }
-        if (! in_array($unitCode, self::SUPPORTED_UNITS, true)) {
-            $unitCode = 'ZZ';
+            // Sin control de stock: bien o servicio según la configuración de facturación.
+            $unitCode = ($this->settings['unidad_sunat_default'] ?? 'ZZ') === 'NIU' ? 'NIU' : 'ZZ';
         }
 
         $detail = (new SaleDetail)

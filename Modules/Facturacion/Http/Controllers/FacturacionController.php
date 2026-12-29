@@ -15,7 +15,6 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Modules\Facturacion\Services\CertificateService;
 use Modules\Facturacion\Services\FacturacionAccess;
-use Modules\Facturacion\Services\GreenterService;
 
 class FacturacionController extends Controller
 {
@@ -33,19 +32,8 @@ class FacturacionController extends Controller
             : [];
 
         $unidadesSunat = [
-            'ZZ' => 'Unidad de servicio',
-            'NIU' => 'Unidad (bien)',
-            'HUR' => 'Hora',
-            'DAY' => 'Día',
-            'MON' => 'Mes',
-            'LTR' => 'Litro',
-            'KGM' => 'Kilogramo',
-            'MTR' => 'Metro',
-            'MTK' => 'Metro cuadrado',
-            'MTQ' => 'Metro cúbico',
-            'C62' => 'Pieza',
-            'BX' => 'Caja',
-            'PK' => 'Paquete',
+            'ZZ' => 'Servicio (ZZ)',
+            'NIU' => 'Bien (NIU)',
         ];
 
         $user = auth()->user();
@@ -115,7 +103,7 @@ class FacturacionController extends Controller
             'distrito' => 'required|string|max:100',
             'direccion' => 'required|string|max:255',
             'afectacion_igv_default' => 'required|in:10,20,30',
-            'unidad_sunat_default' => ['required', Rule::in(GreenterService::SUPPORTED_UNITS)],
+            'unidad_sunat_default' => ['required', Rule::in(['ZZ', 'NIU'])],
             'campo_placa' => 'nullable|in:repair_serial_no,custom_field_1,custom_field_2,custom_field_3,custom_field_4',
             // The certificate service validates the actual X.509/PKCS#12
             // contents. Here we only constrain the client extension and size;
