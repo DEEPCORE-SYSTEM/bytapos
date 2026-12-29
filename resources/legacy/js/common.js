@@ -120,11 +120,11 @@ $(document).ready(function () {
     //Toastr setting
     if (typeof toastr !== "undefined" && toastr.options) {
         toastr.options.preventDuplicates = true;
-        toastr.options.timeOut = "3000";
-        // Botón X para cerrar a mano si la notificación se queda pegada
-        // (por ejemplo, cuando el cursor quedó encima y pausó el temporizador).
+        // El hover táctil puede quedar activo y cancelar el temporizador de Toastr.
+        toastr.options.closeOnHover = false;
+        toastr.options.timeOut = 3000;
+        toastr.options.hideDuration = 200;
         toastr.options.closeButton = true;
-        toastr.options.extendedTimeOut = "1000";
 
         //Play notification sound on success, error and warning
         toastr.options.onShown = function () {

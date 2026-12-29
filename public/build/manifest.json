@@ -195,7 +195,7 @@
     ]
   },
   "resources/legacy/css/camera-scanner.css": {
-    "file": "assets/camera-scanner-NLmHzq7D.css",
+    "file": "assets/camera-scanner-cPf2s4-F.css",
     "src": "resources/legacy/css/camera-scanner.css"
   },
   "resources/legacy/css/product-image-camera.css": {
@@ -223,11 +223,11 @@
     "src": "resources/legacy/js/camera-scan-quantity.js"
   },
   "resources/legacy/js/camera-scanner.js": {
-    "file": "assets/camera-scanner-Cn-5Y2cM.js",
+    "file": "assets/camera-scanner-lngW6Gd6.js",
     "src": "resources/legacy/js/camera-scanner.js"
   },
   "resources/legacy/js/common.js": {
-    "file": "assets/common-B8M1gbBQ.js",
+    "file": "assets/common-C7upbyDw.js",
     "src": "resources/legacy/js/common.js"
   },
   "resources/legacy/js/documents_and_note.js": {
@@ -267,7 +267,7 @@
     "src": "resources/legacy/js/payment.js"
   },
   "resources/legacy/js/pos.js": {
-    "file": "assets/pos-DVfm_sBJ.js",
+    "file": "assets/pos-BalDvbzd.js",
     "src": "resources/legacy/js/pos.js"
   },
   "resources/legacy/js/printer.js": {

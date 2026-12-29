@@ -102,9 +102,11 @@
 
         if (typeof window.toastr !== 'undefined') {
             toastr.options.preventDuplicates = true;
-            toastr.options.timeOut = '3000';
+            // El hover táctil puede quedar activo y cancelar el temporizador de Toastr.
+            toastr.options.closeOnHover = false;
+            toastr.options.timeOut = 3000;
+            toastr.options.hideDuration = 200;
             toastr.options.closeButton = true;
-            toastr.options.extendedTimeOut = '1000';
         }
 
         if (window.jQuery && window.jQuery.validator) {

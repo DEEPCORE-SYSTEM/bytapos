@@ -4,6 +4,8 @@
 
     var state = {
         input: null,
+        searchGroup: null,
+        session: 0,
         stream: null,
         animationFrame: null,
         html5Scanner: null,
@@ -42,13 +44,17 @@
 
     function cacheElements() {
         elements.modal = document.getElementById("global_qr_scanner_modal");
+        elements.inline = document.getElementById("pos_inline_scanner");
+        if (!elements.modal || !elements.inline) return false;
+        elements.body = elements.modal.querySelector(".modal-body");
+        elements.footer = elements.modal.querySelector(".modal-footer");
         elements.video = document.getElementById("global_qr_scanner_video");
         elements.reader = document.getElementById("global_qr_reader");
         elements.loading = document.getElementById("global_qr_loading");
         elements.alert = document.getElementById("global_qr_scanner_alert");
         elements.retry = document.getElementById("global_qr_retry");
         elements.status = document.getElementById("global_qr_status");
-        return Boolean(elements.modal && elements.video);
+        return Boolean(elements.video);
     }
 
     function inputDescriptor(input) {
@@ -124,13 +130,39 @@
         }
     }
 
+    function closeInline() {
+        if (!state.searchGroup) return;
+        stop();
+        elements.inline.classList.add("d-none");
+        elements.footer.before(elements.body);
+        elements.footer.prepend(elements.retry);
+        elements.modal.after(elements.inline);
+        state.searchGroup.classList.remove("d-none");
+        state.searchGroup = null;
+        state.input = null;
+    }
+
     function open(input) {
+        closeInline();
         state.input = input;
         state.scanCount = 0;
         state.lastCode = "";
         state.lastCodeAt = 0;
         detectionGate.reset();
         setStatus("Enfoca un código QR o código de barras dentro del recuadro.", false);
+        var group = input.closest(".input-group");
+        if (group && input.dataset.cameraScanHandler === "pos" && window.matchMedia("(max-width: 991.98px)").matches) {
+            input.blur();
+            state.searchGroup = group;
+            group.classList.add("d-none");
+            group.after(elements.inline);
+            elements.inline.prepend(elements.body);
+            elements.inline.append(elements.retry);
+            elements.inline.classList.remove("d-none");
+            setStatus("Enfoca el código de barras", false);
+            start();
+            return;
+        }
         modal("show");
     }
 
@@ -185,7 +217,7 @@
 
     function notifySuccess(message) {
         playScanBeep();
-        if (window.toastr) window.toastr.success(message);
+        if (!state.searchGroup && window.toastr) window.toastr.success(message);
         try { navigator.vibrate(55); } catch (error) {}
     }
 
@@ -200,27 +232,38 @@
         if (value === state.lastCode && now - state.lastCodeAt < 500) return;
         state.lastCode = value;
         state.lastCodeAt = now;
+        var session = state.session;
         state.processing = true;
         setStatus("Procesando: " + value, false);
 
         try {
             var handler = handlerFor(state.input);
             var result;
-            if (typeof handler === "function") result = await handler({ code: value, input: state.input });
+            if (typeof handler === "function") result = await handler({
+                code: value,
+                input: state.input,
+                isActive: function () { return session === state.session; },
+            });
             else {
                 setInputValue(state.input, value);
                 result = { keepOpen: false, message: "Código capturado" };
             }
+            if (state.session !== session) return;
             state.scanCount += 1;
             var successMessage = (result && result.message) || (state.scanCount + " producto(s) escaneado(s)");
             setStatus(successMessage, true);
             notifySuccess(successMessage);
-            if (!result || result.keepOpen !== true) modal("hide");
+            if (!result || result.keepOpen !== true) {
+                if (state.searchGroup) closeInline();
+                else modal("hide");
+            }
         } catch (error) {
+            if (state.session !== session) return;
             setStatus(error && error.message ? error.message : "No se pudo procesar el código.", false);
-            if (window.toastr) window.toastr.error(elements.status.textContent);
+            if (state.searchGroup) elements.status.className = "small text-danger";
+            if (!state.searchGroup && window.toastr) window.toastr.error(elements.status.textContent);
         } finally {
-            state.processing = false;
+            if (state.session === session) state.processing = false;
         }
     }
 
@@ -270,7 +313,7 @@
         return window.__html5QrcodePromise;
     }
 
-    async function startNative() {
+    async function startNative(session) {
         var portrait = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
         var videoConstraints = portrait ? {
             facingMode: { ideal: "environment" },
@@ -283,12 +326,18 @@
             height: { ideal: 720 },
             aspectRatio: { ideal: 1.7778 },
         };
-        state.stream = await navigator.mediaDevices.getUserMedia({
+        var stream = await navigator.mediaDevices.getUserMedia({
             video: videoConstraints,
             audio: false,
         });
-        elements.video.srcObject = state.stream;
+        if (session !== state.session) {
+            stream.getTracks().forEach(function (track) { track.stop(); });
+            return;
+        }
+        state.stream = stream;
+        elements.video.srcObject = stream;
         await elements.video.play();
+        if (session !== state.session) return;
         elements.loading.classList.add("d-none");
         state.scanning = true;
         state.starting = false;
@@ -296,29 +345,65 @@
         var detector;
         try { detector = new window.BarcodeDetector({ formats: formats }); }
         catch (error) { detector = new window.BarcodeDetector(); }
+        // Only decode the central strip actually visible in the compact video.
+        var canvas = state.searchGroup ? document.createElement("canvas") : null;
+        function visibleFrame() {
+            var video = elements.video;
+            if (!canvas) return video;
+            var ratio = video.clientWidth / video.clientHeight;
+            var width = Math.min(video.videoWidth, Math.round(video.videoHeight * ratio));
+            var height = Math.min(video.videoHeight, Math.round(video.videoWidth / ratio));
+            if (canvas.width !== width) canvas.width = width;
+            if (canvas.height !== height) canvas.height = height;
+            canvas.getContext("2d").drawImage(video, (video.videoWidth - width) / 2,
+                (video.videoHeight - height) / 2, width, height, 0, 0, width, height);
+            return canvas;
+        }
         async function detect() {
-            if (!state.scanning) return;
+            if (!state.scanning || session !== state.session) return;
             try {
-                var results = await detector.detect(elements.video);
+                var results = await detector.detect(visibleFrame());
+                if (session !== state.session) return;
                 if (results && results[0]) registerDetection(results[0].rawValue);
                 else registerEmptyFrame();
             } catch (error) {}
-            state.animationFrame = window.requestAnimationFrame(detect);
+            if (session === state.session) state.animationFrame = window.requestAnimationFrame(detect);
         }
         detect();
     }
 
-    async function startFallback() {
+    async function startFallback(session) {
         await loadFallback();
+        if (session !== state.session) return;
         elements.video.classList.add("d-none");
         elements.reader.classList.remove("d-none");
-        state.html5Scanner = new window.Html5Qrcode("global_qr_reader");
+        var mount = document.createElement("div");
+        mount.id = "camera_reader_" + session;
+        elements.reader.append(mount);
+        var scanner = new window.Html5Qrcode(mount.id);
         var portrait = window.matchMedia && window.matchMedia("(orientation: portrait)").matches;
-        await state.html5Scanner.start({ facingMode: "environment" }, {
+        var settings = {
             fps: 12,
             qrbox: portrait ? { width: 220, height: 260 } : { width: 220, height: 180 },
             aspectRatio: portrait ? 0.75 : 1.2,
-        }, registerDetection, registerEmptyFrame);
+        };
+        if (state.searchGroup) {
+            var previewHeight = elements.reader.clientHeight;
+            settings.aspectRatio = elements.reader.clientWidth / previewHeight;
+            settings.qrbox = function (width, height) {
+                return { width: Math.floor(width * 0.88), height: Math.max(50, Math.floor(Math.min(height, previewHeight) * 0.8)) };
+            };
+        }
+        await scanner.start({ facingMode: "environment" }, settings, function (value) {
+            if (session === state.session) registerDetection(value);
+        }, function () {
+            if (session === state.session) registerEmptyFrame();
+        });
+        if (session !== state.session) {
+            await scanner.stop();
+            return;
+        }
+        state.html5Scanner = scanner;
         elements.loading.classList.add("d-none");
         state.scanning = true;
         state.starting = false;
@@ -326,6 +411,7 @@
 
     async function start() {
         if (state.starting || state.scanning) return;
+        var session = ++state.session;
         state.starting = true;
         elements.alert.classList.add("d-none");
         elements.retry.classList.add("d-none");
@@ -334,15 +420,17 @@
         elements.reader.classList.add("d-none");
         try {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("Este navegador no permite usar la cámara.");
-            if ("BarcodeDetector" in window) await startNative();
-            else await startFallback();
+            if ("BarcodeDetector" in window) await startNative(session);
+            else await startFallback(session);
         } catch (error) {
+            if (session !== state.session) return;
             stop();
             showCameraError(error);
         }
     }
 
     function stop() {
+        state.session++;
         state.scanning = false;
         state.starting = false;
         state.processing = false;
@@ -364,6 +452,22 @@
 
     function initialize() {
         if (!cacheElements()) return;
+        elements.inline.querySelector(".pos-scan-keyboard").addEventListener("click", function () {
+            var input = state.input;
+            closeInline();
+            if (input) input.focus();
+        });
+        window.addEventListener("pagehide", closeInline);
+        document.addEventListener("show.bs.modal", closeInline);
+        document.addEventListener("visibilitychange", function () {
+            if (document.hidden) closeInline();
+        });
+        document.addEventListener("reset", function (event) {
+            if (state.searchGroup && event.target === state.input.form) closeInline();
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") closeInline();
+        });
         elements.modal.addEventListener("shown.bs.modal", start);
         elements.modal.addEventListener("hidden.bs.modal", function () { stop(); if (state.input) state.input.focus(); });
         elements.retry.addEventListener("click", function () { stop(); start(); });

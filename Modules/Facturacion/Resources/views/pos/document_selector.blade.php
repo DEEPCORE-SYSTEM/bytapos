@@ -8,7 +8,6 @@
                     id="sunat_voucher_type"
                     class="form-select form-select-sm border-0 shadow-sm rounded-2"
                     data-dynamic-options="true"
-                    data-sunat-configured="{{ !empty($view_data['configured']) ? '1' : '0' }}"
                 >
                     <option value="ticket" @selected(($view_data['selected_type'] ?? 'ticket') === 'ticket')>Ticket </option>
                     @if(in_array('03', $view_data['allowed_types'] ?? [], true))
@@ -43,9 +42,6 @@
                     </script>
                 @endif
             </div>
-            @if(!empty($view_data['configured']))
-                <small id="sunat_voucher_info" class="form-text" style="display:none; font-weight: 500; margin-top: 4px;"></small>
-            @endif
         </div>
     </div>
 <input type="hidden" name="has_module_data" value="1">

@@ -325,6 +325,12 @@
 
 @yield('javascript')
 <script>
+    // Bootstrap oculta el diálogo antes de que se dispare hidden.bs.modal.
+    document.addEventListener('hide.bs.modal', function (event) {
+        if (event.target.matches('.contact_modal') && event.target.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+    });
     $(function () { window.InlineForms.initialize(); });
 </script>
 

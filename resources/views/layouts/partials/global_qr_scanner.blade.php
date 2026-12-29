@@ -35,6 +35,11 @@
         </div>
     </div>
 </div>
+<section id="pos_inline_scanner" class="d-none" aria-label="Escáner de productos">
+    <button type="button" class="btn btn-light btn-sm pos-scan-keyboard">
+        <i class="fas fa-keyboard me-1" aria-hidden="true"></i>Teclado
+    </button>
+</section>
 <script data-prefixes='@json(\App\Utils\BarcodeSku::PREFIXES)' src="{{ frontend_asset('js/barcode-sku.js') }}"></script>
 <script src="{{ frontend_asset('js/camera-scan-gate.js') }}"></script>
 <script src="{{ frontend_asset('js/camera-scan-quantity.js') }}"></script>

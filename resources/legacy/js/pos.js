@@ -1779,6 +1779,10 @@ window.CameraScanHandlers.pos = function(context) {
             search_fields: ['sku', 'sub_sku'],
         })
             .done(function(products) {
+                if (context.isActive && !context.isActive()) {
+                    resolve();
+                    return;
+                }
                 var product = window.BarcodeSku.match(products, code);
                 if (!product) {
                     reject(new Error('No se encontró una coincidencia única para el SKU: ' + code));
