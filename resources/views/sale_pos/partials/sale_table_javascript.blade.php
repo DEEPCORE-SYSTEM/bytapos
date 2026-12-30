@@ -18,9 +18,7 @@ sell_table = $('#sell_table').DataTable({
 processing: true,
 serverSide: true,
 aaSorting: [[1, 'desc']],
-scrollY: "75vh",
-scrollX:        true,
-scrollCollapse: true,
+@include('components.native_table_scroll')
 "ajax": {
 "url": "/sells",
 "data": function ( d ) {

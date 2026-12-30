@@ -1,5 +1,5 @@
 @if(!empty($__subscription) && env('APP_ENV') != 'demo')
-<li class="nav-item"><button type="button" class="nav-link border-0 bg-transparent text-success" aria-label="@lang('superadmin::lang.active_package_description')" data-bs-toggle="popover" data-bs-html="true" title="@lang('superadmin::lang.active_package_description')" data-bs-placement="right" data-bs-trigger="hover" data-bs-content="
+<li class="nav-item d-none d-lg-block"><button type="button" class="nav-link border-0 bg-transparent text-success" aria-label="@lang('superadmin::lang.active_package_description')" data-bs-toggle="popover" data-bs-html="true" title="@lang('superadmin::lang.active_package_description')" data-bs-placement="right" data-bs-trigger="hover" data-bs-content="
     <table class='table table-sm'>
      <tr class='text-center'> 
         <td colspan='2'>

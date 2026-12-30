@@ -179,9 +179,7 @@
                 aaSorting: [
                     [3, 'asc']
                 ],
-                scrollY: "75vh",
-                scrollX: true,
-                scrollCollapse: true,
+                @include('components.native_table_scroll')
                 "ajax": {
                     "url": "/products",
                     "data": function(d) {

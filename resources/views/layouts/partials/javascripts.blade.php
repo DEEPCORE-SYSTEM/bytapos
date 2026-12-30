@@ -161,6 +161,7 @@
     Cargamos primero las librerías para que 'moment' y 'jquery' existan.
 --}}
 <script src="{{ frontend_asset('js/vendor.js') }}"></script>
+@include('layouts.partials.toastr')
 @if (!in_array($langPath, ['js/lang/en.js', 'js/lang/es.js'], true))
     <script src="{{ frontend_asset('js/lang/en.js') . '?v=' . $assetVersion }}"></script>
     <script>

@@ -408,6 +408,17 @@ export default defineConfig(async () => {
         publicDir: false,
         plugins: [
             vue(),
+            {
+                name: "pwa-release",
+                apply: "build",
+                generateBundle() {
+                    this.emitFile({
+                        type: "asset",
+                        fileName: "pwa-version.json",
+                        source: JSON.stringify({ version: new Date().toISOString() }) + "\n",
+                    });
+                },
+            },
             emitLegacyAssets(),
             serveLegacyDevAssets(),
             fullReloadOnBackendChanges(),

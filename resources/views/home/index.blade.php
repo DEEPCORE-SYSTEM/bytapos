@@ -1,5 +1,27 @@
 @extends('layouts.app')
 @section('title', __('home.home'))
+@section('css')
+    <style>
+        .dashboard-chart {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .dashboard-chart > div {
+            grid-area: 1 / 1;
+            min-width: 0;
+        }
+        .dashboard-table-scroll {
+            overflow: auto;
+            max-height: 75vh;
+        }
+        .dashboard-table-scroll > table > thead > tr > th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background-color: var(--bs-table-bg, var(--bs-body-bg, white));
+        }
+    </style>
+@stop
 @section('content')
     <section class="app-content-header bg-primary-subtle">
         <div class="container-fluid">
@@ -185,7 +207,7 @@
                                 'class' => 'card-primary card-outline',
                                 'title' => __('home.sells_last_30_days')
                             ])
-                                {!! $sells_chart_1->container() !!}
+                                <div class="dashboard-chart">{!! $sells_chart_1->container() !!}</div>
                             @endcomponent
                         </div>
                     </div>
@@ -202,7 +224,7 @@
                                 'class' => 'card-primary card-outline',
                                 'title' => __('home.sells_current_fy')
                             ])
-                                {!! $sells_chart_2->container() !!}
+                                <div class="dashboard-chart">{!! $sells_chart_2->container() !!}</div>
                             @endcomponent
                         </div>
                     </div>
@@ -642,26 +664,28 @@
     @includeIf('sales_order.common_js')
     @includeIf('purchase_order.common_js')
     @if (!empty($all_locations))
-        {!! $sells_chart_1->script() !!}
-        {!! $sells_chart_2->script() !!}
+        {!! $sells_chart_1->script()->with('deferOnDashboard', true) !!}
+        {!! $sells_chart_2->script()->with('deferOnDashboard', true) !!}
     @endif
     <script type="text/javascript">
         (function($) {
             'use strict';
-            function canInitializeDataTable(selector) {
-                return $(selector).length &&
-                    $.fn.DataTable &&
-                    !$.fn.DataTable.isDataTable(selector);
+            // Mantener los controles fuera del área desplazable de la tabla.
+            const tableDom = () => $.fn.dataTable.defaults.dom.replace('>t<', '><"dashboard-table-scroll"t><');
+            function loadTableWhenNear(selector, initialize) {
+                init_when_visible(selector, function () {
+                    if ($.fn.DataTable && !$.fn.DataTable.isDataTable(selector)) initialize();
+                });
             }
             $(function() {
-                if (canInitializeDataTable('#sales_order_table')) {
+                loadTableWhenNear('#sales_order_table', function () {
                     window.sales_order_table =
                         $('#sales_order_table').DataTable({
                             processing: true,
                             serverSide: true,
-                            scrollY: '75vh',
-                            scrollX: true,
-                            scrollCollapse: true,
+                            autoWidth: false,
+                            fixedHeader: false,
+                            dom: tableDom(),
                             order: [
                                 [1, 'desc']
                             ],
@@ -723,9 +747,9 @@
                                 }
                             ]
                         });
-                }
+                });
                 @if (!empty($common_settings['enable_purchase_order']))
-                    if (canInitializeDataTable('#purchase_order_table')) {
+                    loadTableWhenNear('#purchase_order_table', function () {
                         window.purchase_order_table =
                             $('#purchase_order_table').DataTable({
                                 processing: true,
@@ -733,9 +757,9 @@
                                 order: [
                                     [1, 'desc']
                                 ],
-                                scrollY: '75vh',
-                                scrollX: true,
-                                scrollCollapse: true,
+                                autoWidth: false,
+                                fixedHeader: false,
+                                dom: tableDom(),
                                 ajax: {
                                     url:
                                         '{{ action('PurchaseOrderController@index') }}',
@@ -781,9 +805,9 @@
                                     }
                                 ]
                             });
-                    }
+                    });
                 @endif
-                if (canInitializeDataTable('#shipments_table')) {
+                loadTableWhenNear('#shipments_table', function () {
                     window.sell_table =
                         $('#shipments_table').DataTable({
                             processing: true,
@@ -791,9 +815,9 @@
                             order: [
                                 [1, 'desc']
                             ],
-                            scrollY: '75vh',
-                            scrollX: true,
-                            scrollCollapse: true,
+                            autoWidth: false,
+                            fixedHeader: false,
+                            dom: tableDom(),
                             ajax: {
                                 url:
                                     '{{ action('SellController@index') }}',
@@ -890,7 +914,7 @@
                                     .addClass('clickable_td');
                             }
                         });
-                }
+                });
                 // Clientes activos y productos vendidos llegan con /home/get-totals (home.js).
             });
             function setMetricValue(elementId, value) {

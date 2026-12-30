@@ -41,7 +41,7 @@ test('other browsers keep their native install prompt', async () => {
     assert.equal(nodes['bytapos-ios-install'].open, false);
 });
 
-test('POS leaves the installation event to the browser and registers the service worker', () => {
+test('authenticated layout leaves the installation event to the browser and registers the service worker', () => {
     const {nodes, events} = setup({userAgent: 'Android', platform: 'Linux'}, true);
     assert.equal(events.beforeinstallprompt, undefined);
     assert.equal(nodes['bytapos-install-banner'].hidden, true);

@@ -1253,26 +1253,22 @@ $(document).ready(function () {
         }
     });
 
-    //REPAIR MODULE:check if repair module field is present send data to filter product
-    var is_enabled_stock = null;
-    if ($("#is_enabled_stock").length) {
-        is_enabled_stock = $("#is_enabled_stock").val();
+    var catalog = document.getElementById("product_list_body");
+    function loadInitialCatalog() {
+        get_product_suggestion_list(
+            $("#product_category").val(), $("#product_brand").val(), $("#location_id").val(),
+            null, $("#is_enabled_stock").val(), $("#repair_model_id").val()
+        );
     }
-
-    var device_model_id = null;
-    if ($("#repair_model_id").length) {
-        device_model_id = $("#repair_model_id").val();
+    if (catalog && catalog.dataset.catalog === "desktop") {
+        window.matchMedia("(min-width: 992px)").addEventListener("change", function (event) {
+            if (event.matches) {
+                $("#suggestion_page").val(1);
+                loadInitialCatalog();
+            }
+        });
     }
-
-    //Show product list.
-    get_product_suggestion_list(
-        $("select#product_category").val(),
-        $("select#product_brand").val(),
-        $("input#location_id").val(),
-        null,
-        is_enabled_stock,
-        device_model_id
-    );
+    loadInitialCatalog();
     $(
         "select#product_category, select#product_brand, select#select_location_id"
     ).on("change", function (e) {
@@ -1659,15 +1655,33 @@ function get_product_suggestion_list(
     is_enabled_stock = null,
     repair_model_id = null
 ) {
-    if ($("div#product_list_body").length == 0) {
+    var list = document.getElementById("product_list_body");
+    if (!list || list.dataset.catalog === "off" ||
+        (list.dataset.catalog === "desktop" && !window.matchMedia("(min-width: 992px)").matches)) {
         return false;
     }
-
+    var page = $("input#suggestion_page").val();
+    var filters = {
+        category_id: category_id, brand_id: brand_id, location_id: location_id,
+        page: page, is_enabled_stock: is_enabled_stock, repair_model_id: repair_model_id
+    };
+    var initial = list.initialCatalog;
+    if (initial && !initial.claimed && !url && Object.keys(filters).every(function (key) {
+        return initial.params.get(key) === String(filters[key] ?? "");
+    })) {
+        initial.claimed = true;
+        initial.ready.then(function (loaded) {
+            if (list.initialCatalog !== initial) return;
+            list.initialCatalog = null;
+            if (!loaded) pos_ajax_error({}, "No se pudo cargar la lista de productos.");
+        });
+        return;
+    }
+    list.initialCatalog = null;
     if (url == null) {
         url = base_path + "/sells/pos/get-product-suggestion";
     }
     $("#suggestion_page_loader").fadeIn(700);
-    var page = $("input#suggestion_page").val();
     if (page == 1) {
         $("div#product_list_body").html("");
     }
@@ -1678,14 +1692,7 @@ function get_product_suggestion_list(
     $.ajax({
         method: "GET",
         url: url,
-        data: {
-            category_id: category_id,
-            brand_id: brand_id,
-            location_id: location_id,
-            page: page,
-            is_enabled_stock: is_enabled_stock,
-            repair_model_id: repair_model_id,
-        },
+        data: filters,
         dataType: "html",
         success: function (result) {
             $("div#product_list_body").append(result);

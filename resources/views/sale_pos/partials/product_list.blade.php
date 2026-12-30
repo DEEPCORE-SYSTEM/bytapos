@@ -12,7 +12,12 @@
             @endphp
             <div class="image-container rounded-top-3 bg-white">
                 <img class="pos-product-image" src="{{ $imageUrl }}" alt="{{ $product->name }}"
-                    loading="lazy" decoding="async"
+                    @if($products->currentPage() === 1 && $loop->index < 3)
+                        loading="eager" fetchpriority="{{ $loop->first ? 'high' : 'auto' }}"
+                    @else
+                        loading="lazy"
+                    @endif
+                    decoding="async"
                     onerror="this.onerror=null;this.src='{{ asset('/img/default.png') }}';">
             </div>
             <div class="text_div text-start p-2">

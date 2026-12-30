@@ -615,6 +615,8 @@ class HomeController extends Controller
     private function __chartOptions($title)
     {
         return [
+            'chart' => ['animation' => false],
+            'plotOptions' => ['series' => ['animation' => false]],
             'yAxis' => [
                 'title' => [
                     'text' => $title,

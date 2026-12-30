@@ -15,7 +15,7 @@ $(document).ready(function () {
                     end.format("YYYY-MM-DD")
                 );
                 if (
-                    $("#quotation_table").length &&
+                    window.quotation_datatable &&
                     $("#dashboard_location").length
                 ) {
                     quotation_datatable.ajax.reload();
@@ -141,7 +141,7 @@ $(document).ready(function () {
         update_statistics(start, end);
     });
 
-    var home_dt_dom = '<"d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2"Bl>rt<"d-flex flex-wrap align-items-center justify-content-between px-2 py-2 mt-1 border-top"<"small text-muted"i><"pt-1"p>>';
+    var home_dt_dom = '<"d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2"Bl>r<"dashboard-table-scroll"t><"d-flex flex-wrap align-items-center justify-content-between px-2 py-2 mt-1 border-top"<"small text-muted"i><"pt-1"p>>';
 
     // Keep the shared export controls, excluding payment action links from files.
     function paymentExportButtons() {
@@ -159,9 +159,7 @@ $(document).ready(function () {
         serverSide: true,
         ordering: false,
         searching: false,
-        scrollY: "75vh",
-        scrollX: true,
-        scrollCollapse: true,
+        autoWidth: false,
         fixedHeader: false,
         dom: home_dt_dom,
         ajax: "/home/product-stock-alert",
@@ -177,9 +175,7 @@ $(document).ready(function () {
         serverSide: true,
         ordering: false,
         searching: false,
-        scrollY: "75vh",
-        scrollX: true,
-        scrollCollapse: true,
+        autoWidth: false,
         fixedHeader: false,
         dom: home_dt_dom,
         buttons: paymentExportButtons(),
@@ -197,9 +193,7 @@ $(document).ready(function () {
         serverSide: true,
         ordering: false,
         searching: false,
-        scrollY: "75vh",
-        scrollX: true,
-        scrollCollapse: true,
+        autoWidth: false,
         fixedHeader: false,
         dom: home_dt_dom,
         buttons: paymentExportButtons(),
@@ -216,9 +210,7 @@ $(document).ready(function () {
         processing: true,
         serverSide: true,
         searching: false,
-        scrollY: "75vh",
-        scrollX: true,
-        scrollCollapse: true,
+        autoWidth: false,
         fixedHeader: false,
         dom: home_dt_dom,
         ajax: {
@@ -241,8 +233,8 @@ $(document).ready(function () {
     });
     });
 
-    if ($("#quotation_table").length) {
-        quotation_datatable = $("#quotation_table").DataTable({
+    init_when_visible("#quotation_table", function () {
+        window.quotation_datatable = $("#quotation_table").DataTable({
             processing: true,
             serverSide: true,
             aaSorting: [[0, "desc"]],
@@ -269,7 +261,7 @@ $(document).ready(function () {
                 { data: "action", name: "action" },
             ],
         });
-    }
+    });
 });
 
 function update_statistics(start, end) {
@@ -286,16 +278,7 @@ function update_statistics(start, end) {
     $(".invoice_due").html(loader);
     $(".total_expense").html(loader);
 
-    $("#customersMetric").html(loader);
-    $("#productsMetric").html(loader);
-
-    // También actualizar las métricas de analytics (growth, margin, customers, products)
-    if ($("#growthMetric").length) {
-        $("#growthMetric").html(loader);
-        $("#marginMetric").html(loader);
-        $("#customersMetric").html(loader);
-        $("#productsMetric").html(loader);
-    }
+    $("#customersMetric, #productsMetric, #growthMetric, #marginMetric").html(loader);
 
     $.ajax({
         method: "get",
@@ -334,15 +317,49 @@ function update_statistics(start, end) {
     });
 }
 
-// Inicializa una tabla recién cuando se acerca a la pantalla: el inicio ya no pide
-// todas las tablas al abrir (cada una es una petición al servidor).
+// Iniciar como máximo una tabla o un gráfico por fotograma.
+const queueDashboardRender = (function () {
+    const queue = [];
+    function drawNext() {
+        try {
+            queue[0]();
+        } finally {
+            queue.shift();
+            if (queue.length) requestAnimationFrame(drawNext);
+        }
+    }
+    return function (draw) {
+        queue.push(draw);
+        if (queue.length === 1) requestAnimationFrame(drawNext);
+    };
+})();
+
+// Durante la transición del menú lateral, medir solo al estabilizarse el ancho.
+function observeDashboardChart(Highcharts, chart) {
+    let timer;
+    const observer = new ResizeObserver(function ([entry]) {
+        clearTimeout(timer);
+        const width = Math.round(entry.contentRect.width);
+        if (!width || width === chart.chartWidth) return;
+        timer = setTimeout(function () {
+            chart.reflow();
+        }, 120);
+    });
+    observer.observe(chart.renderTo);
+    Highcharts.addEvent(chart, "destroy", function () {
+        clearTimeout(timer);
+        observer.disconnect();
+    });
+}
+
+// Iniciar cada tabla o gráfico cuando esté cerca de la pantalla.
 function init_when_visible(selector, init) {
     var element = document.querySelector(selector);
     if (!element) {
         return;
     }
     if (!("IntersectionObserver" in window)) {
-        init();
+        queueDashboardRender(init);
         return;
     }
     var observer = new IntersectionObserver(
@@ -352,7 +369,7 @@ function init_when_visible(selector, init) {
             });
             if (visible) {
                 observer.disconnect();
-                init();
+                queueDashboardRender(init);
             }
         },
         { rootMargin: "200px" }

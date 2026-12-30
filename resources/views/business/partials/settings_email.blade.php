@@ -54,7 +54,7 @@
             <div class="col-12 col-md-6 col-xl-4">
                 <div class="mb-3">
                     <label for="mail_username" class="form-label">{{ __('lang_v1.mail_username') }}:</label>
-                    <input type="text" name="email_settings[mail_username]" id="mail_username"
+                    <input type="text" name="email_settings[mail_username]" id="mail_username" autocomplete="section-smtp username"
                            value="{{ $email_settings['mail_username'] ?? '' }}" 
                            class="form-control form-control-sm" placeholder="{{ __('lang_v1.mail_username') }}">
                 </div>
@@ -63,7 +63,7 @@
             <div class="col-12 col-md-6 col-xl-4">
                 <div class="mb-3">
                     <label for="mail_password" class="form-label">{{ __('lang_v1.mail_password') }}:</label>
-                    <input type="password" name="email_settings[mail_password]" id="mail_password"
+                    <input type="password" name="email_settings[mail_password]" id="mail_password" autocomplete="section-smtp current-password"
                            value="{{ $email_settings['mail_password'] ?? '' }}" 
                            class="form-control form-control-sm" placeholder="{{ __('lang_v1.mail_password') }}">
                 </div>

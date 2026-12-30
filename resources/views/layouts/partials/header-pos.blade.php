@@ -1,4 +1,5 @@
 @php
+    $businessLogo = session('business.logo');
     $go_back_url = action('SellPosController@index');
     $transaction_sub_type = '';
     $view_suspended_sell_url = action('SellController@index') . '?suspended=1';
@@ -23,20 +24,31 @@
         <input type="hidden" id="pos_redirect_url" value="{{ $pos_redirect_url }}">
         
         {{-- Brand / POS Home Link --}}
-        <a href="{{ $pos_redirect_url }}" class="d-flex align-items-center gap-2 text-decoration-none text-dark pe-2 pe-md-3 border-end">
-            <span class="btn btn-primary rounded-2 px-2 py-1"><i class="fas fa-shopping-cart"></i></span>
-            <span class="fw-bold fs-5 text-nowrap">
-                <span class="d-none d-sm-inline">{{ Session::get('business.name') }} </span><span class="text-primary">POS</span>
-            </span>
+        <a href="{{ $pos_redirect_url }}" aria-label="{{ __('sale.pos_sale') }}"
+            class="pos-home d-flex align-items-center gap-2 text-decoration-none text-dark pe-2 pe-md-3 border-end">
+            @if (!empty($businessLogo) && is_file(public_path('uploads/business_logos/'.$businessLogo)))
+                <img src="{{ asset('uploads/business_logos/'.$businessLogo) }}"
+                    alt="{{ session('business.name') }}"
+                    style="height: clamp(28px, 6vw, 38px); max-width: clamp(90px, 28vw, 150px); width: auto; object-fit: contain;">
+            @else
+                <span class="btn btn-primary rounded-2 px-2 py-1 d-md-none">
+                    <i class="fas fa-cash-register" aria-hidden="true"></i>
+                </span>
+                <span class="d-none d-md-block fw-bold text-truncate" style="max-width: 150px;">
+                    {{ session('business.name') ?: 'POS' }}
+                </span>
+            @endif
         </a>
 
         {{-- Location & Meta (Responsive) --}}
-        <div class="d-flex align-items-center gap-2 small text-nowrap flex-wrap flex-sm-nowrap">
-            <span class="text-primary"><i class="fas fa-map-marker-alt"></i></span>
+        <div class="pos-location d-flex align-items-center gap-2 small text-nowrap flex-wrap flex-sm-nowrap">
+            <span class="text-primary" title="{{ $transaction->location->name ?? $default_location->name ?? __('business.location') }}">
+                <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+            </span>
             @if (empty($transaction->location_id))
                 @if (count($business_locations) > 1)
                     @php $selected_location = old('select_location_id', $default_location->id ?? null); @endphp
-                    <select name="select_location_id" class="form-select form-select-sm w-auto bg-light border-0 fw-semibold" id="select_location_id" autocomplete="off"
+                    <select name="select_location_id" class="form-select form-select-sm w-auto bg-light border-0 fw-semibold" id="select_location_id" aria-label="{{ __('business.location') }}" autocomplete="off"
                         style="max-width: 170px;" required autofocus>
                         @foreach ($business_locations as $location_id => $location_name)
                             <option value="{{ $location_id }}" {{ $selected_location == $location_id ? 'selected' : '' }}
@@ -66,7 +78,7 @@
         </div>
 
         {{-- Toolbar Action Buttons (Compact & Responsive) --}}
-        <div class="d-flex align-items-center gap-1 ms-auto flex-wrap justify-content-end">
+        <div class="pos-actions d-flex align-items-center gap-1 ms-auto flex-wrap justify-content-end">
             <a href="{{ $go_back_url }}" title="{{ __('lang_v1.go_back') }}" class="btn btn-sm btn-info rounded-2 px-2">
                 <i class="fa fa-backward" aria-hidden="true"></i>
             </a>

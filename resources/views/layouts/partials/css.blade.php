@@ -11,6 +11,26 @@
 <link rel="stylesheet" href="{{ frontend_asset('css/app.css') }}">
 <link rel="stylesheet" href="{{ frontend_asset('css/camera-scanner.css') }}">
 <style type="text/css">
+    .native-table-scroll {
+        overflow: auto;
+        max-height: 75vh;
+    }
+    .native-table-scroll:has(tbody .dropdown-menu.show):not(:has(tbody tr:nth-child(4))) {
+        overflow: visible;
+    }
+    .native-table-scroll > table {
+        width: 100%;
+        margin: 0 !important;
+    }
+    .native-table-scroll > table > thead,
+    .native-table-scroll > table > tfoot {
+        position: sticky;
+        z-index: 1;
+        background-color: var(--bs-body-bg, white);
+    }
+    .native-table-scroll > table > thead { top: 0; }
+    .native-table-scroll > table > tfoot { bottom: 0; }
+
     .patt-wrap {
         z-index: 10;
     }

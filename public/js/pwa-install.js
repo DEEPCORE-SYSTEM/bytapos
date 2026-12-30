@@ -1,6 +1,6 @@
 (() => {
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {}));
   const button = document.getElementById('bytapos-install');
   const banner = document.getElementById('bytapos-install-banner');
   const dismiss = document.getElementById('bytapos-install-dismiss');
@@ -17,7 +17,7 @@
   };
   let installPrompt = null;
   if (ios) showBanner();
-  // En caja, dejar la instalación al navegador sin mostrar un segundo aviso.
+  // En las páginas internas, dejar la instalación al navegador sin mostrar un segundo aviso.
   if (!ios && document.currentScript?.hasAttribute('data-native-install')) return;
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();

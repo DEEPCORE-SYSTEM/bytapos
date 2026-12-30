@@ -84,7 +84,7 @@
 <div class="row mt-2">
 	<input type="hidden" id="suggestion_page" value="1">
 	<div class="col-md-12">
-		<div class="eq-height-row" id="product_list_body"></div>
+		<div class="eq-height-row" id="product_list_body" data-catalog="{{ empty($pos_settings['hide_product_suggestion']) ? 'desktop' : 'off' }}"></div>
 	</div>
 	<div class="col-md-12 text-center" id="suggestion_page_loader" style="display: none;">
 		<i class="fa fa-spinner fa-spin fa-2x"></i>
@@ -93,3 +93,38 @@
 </div>
 </div>
 </div>
+
+@if(empty($pos_settings['hide_product_suggestion']))
+<script>
+    // Empezar antes de descargar el paquete general de JavaScript.
+    (function () {
+        var list = document.getElementById('product_list_body');
+        if (!window.fetch || !list.getClientRects().length) return;
+        function value(id) {
+            var field = document.getElementById(id);
+            return field ? field.value : '';
+        }
+        var params = new URLSearchParams({
+            category_id: value('product_category'),
+            brand_id: value('product_brand'),
+            location_id: value('location_id'),
+            page: '1',
+            is_enabled_stock: value('is_enabled_stock'),
+            repair_model_id: value('repair_model_id')
+        });
+        if (!params.get('location_id')) return;
+        var initial = { params: params };
+        list.initialCatalog = initial;
+        initial.ready = fetch(@json(url('/sells/pos/get-product-suggestion')) + '?' + params, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (response) {
+            if (!response.ok || response.redirected) throw new Error('Catálogo no disponible');
+            return response.text();
+        }).then(function (html) {
+            if (list.initialCatalog !== initial) return;
+            list.innerHTML = html;
+            return true;
+        }).catch(function () { return false; });
+    })();
+</script>
+@endif

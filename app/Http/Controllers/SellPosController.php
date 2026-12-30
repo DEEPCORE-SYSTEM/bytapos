@@ -1685,6 +1685,7 @@ class SellPosController extends Controller
                 $products->where('p.repair_model_id', $request->get('repair_model_id'));
             }
 
+            $show_prices = ! empty($pos_settings['show_pricing_on_product_sugesstion']);
             $products = $products->select(
                 'p.id as product_id',
                 'p.name',
@@ -1697,20 +1698,20 @@ class SellPosController extends Controller
                 'variations.default_sell_price as selling_price',
                 'variations.sub_sku'
             )
-                ->with(['media', 'group_prices'])
+                ->with($show_prices ? ['media', 'group_prices'] : ['media'])
                 ->orderBy('p.name', 'asc')
-                ->paginate(50);
-
-            $price_groups = SellingPriceGroup::where('business_id', $business_id)->active()->pluck('name', 'id');
+                ->orderBy('variations.id')
+                ->simplePaginate(50);
 
             $allowed_group_prices = [];
-            foreach ($price_groups as $key => $value) {
-                if ($this->user->can('selling_price_group.'.$key)) {
-                    $allowed_group_prices[$key] = $value;
+            if ($show_prices) {
+                $price_groups = SellingPriceGroup::where('business_id', $business_id)->active()->pluck('name', 'id');
+                foreach ($price_groups as $key => $value) {
+                    if ($this->user->can('selling_price_group.'.$key)) {
+                        $allowed_group_prices[$key] = $value;
+                    }
                 }
             }
-
-            $show_prices = ! empty($pos_settings['show_pricing_on_product_sugesstion']);
 
             return view('sale_pos.partials.product_list')
                 ->with(compact('products', 'allowed_group_prices', 'show_prices'));

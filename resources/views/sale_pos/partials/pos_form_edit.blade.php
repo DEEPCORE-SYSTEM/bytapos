@@ -221,7 +221,7 @@ $hide_tax = 'hide';
 </th>
 @endif
 <th class="text-center col-md-2 {{$hide_tax}}">
-@lang('sale.price_inc_tax')
+<span class="d-md-none">Precio unit.</span><span class="d-none d-md-inline">@lang('sale.price_inc_tax')</span>
 </th>
 <th class="text-center col-md-2">
 @lang('sale.subtotal')

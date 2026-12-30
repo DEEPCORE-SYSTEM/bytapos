@@ -119,13 +119,6 @@ $(document).ready(function () {
 
     //Toastr setting
     if (typeof toastr !== "undefined" && toastr.options) {
-        toastr.options.preventDuplicates = true;
-        // El hover táctil puede quedar activo y cancelar el temporizador de Toastr.
-        toastr.options.closeOnHover = false;
-        toastr.options.timeOut = 3000;
-        toastr.options.hideDuration = 200;
-        toastr.options.closeButton = true;
-
         //Play notification sound on success, error and warning
         toastr.options.onShown = function () {
             if ($(this).hasClass("toast-success")) {

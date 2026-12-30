@@ -1977,3 +1977,65 @@ table.table-text-center th {
     width: 1% !important;
     min-width: 0;
 }
+
+@media screen and (max-width: 767.98px) {
+    .pos-header > .container-fluid {
+        --pos-button-size: clamp(26px, calc((100vw - 108px) / 8), 40px);
+        flex-wrap: nowrap !important;
+        gap: 3px !important;
+        padding-inline: 4px;
+    }
+
+    .pos-header .pos-home,
+    .pos-header .pos-actions {
+        gap: 3px !important;
+        flex-wrap: nowrap !important;
+    }
+
+    .pos-header .pos-home {
+        padding-right: 3px !important;
+    }
+
+    .pos-header .pos-home .fw-bold.fs-5 {
+        font-size: .9rem !important;
+    }
+
+    .pos-header .pos-home .fw-bold > .d-sm-inline,
+    .pos-header .pos-location .text-truncate {
+        display: none !important;
+    }
+
+    .pos-header .pos-actions > .btn,
+    .pos-header .pos-home > .btn,
+    .pos-header .pos-location {
+        width: var(--pos-button-size);
+        flex: none;
+        height: 36px;
+        padding: 0 !important;
+        align-content: center;
+        text-align: center;
+    }
+
+    .pos-header .pos-location {
+        order: 3;
+        position: relative;
+        justify-content: center;
+        background: var(--bs-primary-bg-subtle, #cfe2ff);
+        border-radius: .375rem;
+    }
+
+    .pos-header .pos-location:focus-within {
+        outline: 2px solid var(--bs-primary);
+    }
+
+    .pos-header .pos-location #select_location_id {
+        min-width: 0;
+        padding: 0;
+        position: absolute;
+        inset: 0;
+        width: 100% !important;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+}

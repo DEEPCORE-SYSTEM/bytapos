@@ -1,4 +1,9 @@
 @inject('request', 'Illuminate\Http\Request')
+@php
+    $business_logo = Session::get('business.logo');
+    $business_logo_exists = !empty($business_logo)
+        && file_exists(public_path('uploads/business_logos/' . $business_logo));
+@endphp
 <nav class="app-header navbar navbar-expand bg-body d-print-none" role="navigation">
     <div class="container-fluid">
         <ul class="navbar-nav align-items-center">
@@ -9,6 +14,16 @@
             </li>
             @if (app(\App\Utils\ModuleUtil::class)->isSuperadminInstalled())
                 @includeIf('superadmin::layouts.partials.active_subscription')
+            @endif
+            @if ($business_logo_exists)
+                <li class="nav-item d-lg-none">
+                    <a href="{{ route('home') }}" class="d-inline-flex align-items-center px-1 text-decoration-none"
+                        aria-label="{{ Session::get('business.name') }}">
+                        <img src="{{ asset('uploads/business_logos/' . $business_logo) }}"
+                            alt="{{ Session::get('business.name') }}"
+                            style="max-height: 30px; max-width: 140px; width: auto; object-fit: contain;">
+                    </a>
+                </li>
             @endif
         </ul>
 
@@ -101,8 +116,8 @@
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li class="user-header">
-                        @if (!empty(Session::get('business.logo')) && file_exists(public_path('uploads/business_logos/' . Session::get('business.logo'))))
-                            <img src="{{ asset('uploads/business_logos/' . Session::get('business.logo')) }}" alt="Logo">
+                        @if ($business_logo_exists)
+                            <img src="{{ asset('uploads/business_logos/' . $business_logo) }}" alt="Logo">
                         @endif
                         <p>{{ Auth::user()->first_name }} {{ Auth::user()->last_name }}</p>
                     </li>

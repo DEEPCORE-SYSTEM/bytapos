@@ -233,7 +233,7 @@
                 $hide_tax = 'hide';
             }
         @endphp
-        <div class="table-responsive border rounded-3 overflow-hidden bg-white">
+        <div class="table-responsive border rounded-3 bg-white">
         <table class="table table-sm align-middle table-hover mb-0" id="pos_table">
             <thead class="table-light">
                 <tr>
@@ -249,7 +249,7 @@
                         </th>
                     @endif
                     <th class="text-center col-md-2 {{ $hide_tax }}">
-                        @lang('sale.price_inc_tax')
+                        <span class="d-md-none">Precio unit.</span><span class="d-none d-md-inline">@lang('sale.price_inc_tax')</span>
                     </th>
                     <th class="text-center col-md-2">
                         @lang('sale.subtotal')

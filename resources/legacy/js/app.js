@@ -2123,7 +2123,7 @@ $(document).ready(function () {
     });
 
     setInterval(function () {
-        getTotalUnreadNotifications();
+        if (!document.hidden) getTotalUnreadNotifications();
     }, __new_notification_count_interval);
 
     discounts_table = $("#discounts_table").DataTable({

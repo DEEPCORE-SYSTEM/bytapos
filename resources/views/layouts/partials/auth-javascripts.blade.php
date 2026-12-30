@@ -75,6 +75,7 @@
 </script>
 
 <script src="{{ frontend_asset('js/auth-vendor.js') }}"></script>
+@include('layouts.partials.toastr')
 <script src="{{ $langUrl . '?v=' . $assetVersion }}"></script>
 
 <script type="text/javascript">
@@ -98,15 +99,6 @@
             $.fn.datepicker.defaults.todayHighlight = true;
             $.fn.datepicker.defaults.autoclose = true;
             $.fn.datepicker.defaults.format = datepicker_date_format;
-        }
-
-        if (typeof window.toastr !== 'undefined') {
-            toastr.options.preventDuplicates = true;
-            // El hover táctil puede quedar activo y cancelar el temporizador de Toastr.
-            toastr.options.closeOnHover = false;
-            toastr.options.timeOut = 3000;
-            toastr.options.hideDuration = 200;
-            toastr.options.closeButton = true;
         }
 
         if (window.jQuery && window.jQuery.validator) {

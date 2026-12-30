@@ -186,7 +186,7 @@
     ]
   },
   "resources/legacy/css/app.css": {
-    "file": "assets/app-DgKbLRhH.css",
+    "file": "assets/app-BoRubggQ.css",
     "src": "resources/legacy/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -203,7 +203,7 @@
     "src": "resources/legacy/css/product-image-camera.css"
   },
   "resources/legacy/js/app.js": {
-    "file": "assets/app-CuHV6_1c.js",
+    "file": "assets/app-DFVDJ9t5.js",
     "src": "resources/legacy/js/app.js"
   },
   "resources/legacy/js/auth-vendor.js": {
@@ -223,11 +223,11 @@
     "src": "resources/legacy/js/camera-scan-quantity.js"
   },
   "resources/legacy/js/camera-scanner.js": {
-    "file": "assets/camera-scanner-lngW6Gd6.js",
+    "file": "assets/camera-scanner-CWPzJg9i.js",
     "src": "resources/legacy/js/camera-scanner.js"
   },
   "resources/legacy/js/common.js": {
-    "file": "assets/common-C7upbyDw.js",
+    "file": "assets/common-DUsm87F_.js",
     "src": "resources/legacy/js/common.js"
   },
   "resources/legacy/js/documents_and_note.js": {
@@ -243,7 +243,7 @@
     "src": "resources/legacy/js/help-tour.js"
   },
   "resources/legacy/js/home.js": {
-    "file": "assets/home-D-Mc0KJk.js",
+    "file": "assets/home-DJs9Vnvv.js",
     "src": "resources/legacy/js/home.js"
   },
   "resources/legacy/js/inline-forms.js": {
@@ -267,7 +267,7 @@
     "src": "resources/legacy/js/payment.js"
   },
   "resources/legacy/js/pos.js": {
-    "file": "assets/pos-BalDvbzd.js",
+    "file": "assets/pos-qny54Itk.js",
     "src": "resources/legacy/js/pos.js"
   },
   "resources/legacy/js/printer.js": {

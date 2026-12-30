@@ -16,6 +16,7 @@
         lastCodeAt: 0,
         scanCount: 0,
         audioContext: null,
+        successToast: null,
     };
     var elements = {};
     var detectionGate = new window.CameraScanGate(600);
@@ -144,6 +145,7 @@
 
     function open(input) {
         closeInline();
+        prepareScanAudio();
         state.input = input;
         state.scanCount = 0;
         state.lastCode = "";
@@ -194,31 +196,61 @@
         elements.status.className = "small text-center mt-3 " + (success ? "text-success fw-semibold" : "text-muted");
     }
 
-    function playScanBeep() {
+    // Mobile browsers require audio activation during the camera button tap.
+    function prepareScanAudio() {
         try {
             var AudioContext = window.AudioContext || window.webkitAudioContext;
             if (!AudioContext) return;
-            state.audioContext = state.audioContext || new AudioContext();
-            if (state.audioContext.state === "suspended") state.audioContext.resume();
+            if (!state.audioContext || state.audioContext.state === "closed") {
+                state.audioContext = new AudioContext();
+            }
+            if (state.audioContext.state !== "running") {
+                state.audioContext.resume().catch(function () {});
+            }
+        } catch (error) {}
+    }
 
-            var now = state.audioContext.currentTime;
-            var oscillator = state.audioContext.createOscillator();
-            var gain = state.audioContext.createGain();
-            oscillator.type = "sine";
-            oscillator.frequency.setValueAtTime(720, now);
-            gain.gain.setValueAtTime(0.045, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    function playScanBeep() {
+        try {
+            var context = state.audioContext;
+            if (!context || context.state !== "running") {
+                var sound = document.getElementById("success-audio");
+                if (sound) {
+                    sound.currentTime = 0;
+                    sound.play().catch(function () {});
+                }
+                return;
+            }
+            var now = context.currentTime;
+            var oscillator = context.createOscillator();
+            var gain = context.createGain();
+            oscillator.frequency.setValueAtTime(1050, now);
+            gain.gain.setValueAtTime(0, now);
+            gain.gain.linearRampToValueAtTime(0.18, now + 0.008);
+            gain.gain.setValueAtTime(0.18, now + 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
             oscillator.connect(gain);
-            gain.connect(state.audioContext.destination);
+            gain.connect(context.destination);
             oscillator.start(now);
-            oscillator.stop(now + 0.11);
+            oscillator.stop(now + 0.18);
         } catch (error) {}
     }
 
     function notifySuccess(message) {
         playScanBeep();
-        if (!state.searchGroup && window.toastr) window.toastr.success(message);
         try { navigator.vibrate(55); } catch (error) {}
+        if (!window.toastr) return;
+        if (state.successToast) state.successToast.remove();
+        state.successToast = window.toastr.success(message, null, {
+            escapeHtml: true,
+            preventDuplicates: false,
+            closeOnHover: false,
+            timeOut: state.searchGroup ? 1500 : 3000,
+            showDuration: 100,
+            hideDuration: 150,
+            // The scanner already plays its own confirmation sound.
+            onShown: null,
+        });
     }
 
     function handlerFor(input) {
